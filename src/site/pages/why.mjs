@@ -7,7 +7,7 @@ import { pageUrl, siteData } from "../site-data.mjs";
 const url = pageUrl("why.html");
 const title = "为什么需要话术管理软件_多店铺话术统一更新 - 话术精灵";
 const share =
-  "开了很多家店的客服：平台自带的快捷短语按店铺存，改一句话术，20 家店就要改 20 次。40 秒短片讲清话术精灵的解法：话术只改一次，所有店铺都能用，节约时间，快速高效率。";
+  "开了很多家店的客服：平台自带的快捷短语按店铺存，改一句话术，20 家店就要改 20 次。32 秒短片讲清话术精灵的解法：话术只改一次，所有店铺都能用，节约时间，快速高效率。";
 
 export const whyPage = {
   outputFile: "why.html",

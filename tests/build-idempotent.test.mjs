@@ -87,3 +87,38 @@ test("内容变了→构建→以跨日时区提交→再构建，sitemap.xml �
     assert.equal(sitemap(), firstSitemap);
   }
 });
+
+test("只改了资源指纹（?v=），未变页面的 lastmod 不前移", () => {
+  const sitemap = () => readFileSync(join(work, "sitemap.xml"), "utf8");
+  const pages = git(["ls-files", "*.html"]).trim().split("\n");
+  const old = "2020-01-02";
+
+  // 造一段旧历史：页面先改一次再改回来，最后一次提交落在 2020-01-02，当作「页面上次发布」的日期。
+  for (const page of pages) appendFileSync(join(work, page), "<!-- old -->\n");
+  git(["commit", "--quiet", "-am", "test: 旧内容"], {
+    GIT_COMMITTER_DATE: "2020-01-01T12:00:00Z",
+    GIT_AUTHOR_DATE: "2020-01-01T12:00:00Z",
+  });
+  build();
+  git(["commit", "--quiet", "-am", "test: 改回"], {
+    GIT_COMMITTER_DATE: `${old}T12:00:00Z`,
+    GIT_AUTHOR_DATE: `${old}T12:00:00Z`,
+  });
+  build();
+  git(["add", "-A"]);
+  git(["commit", "--quiet", "--allow-empty", "-m", "test: sitemap 落定"]);
+  const before = sitemap();
+  assert.match(before, new RegExp(`<lastmod>${old}</lastmod>`));
+
+  // 只改 CSS：所有页面的 ?v= 都会变，但页面内容没变。
+  appendFileSync(join(work, "assets/css/site.css"), "\n/* fingerprint bump */\n");
+  build();
+  assert.notEqual(git(["diff", "--name-only", "--", "index.html"]).trim(), "", "指纹应当变化");
+  assert.equal(sitemap(), before, "只改指纹不该让 lastmod 前移");
+
+  // 把新指纹提交（今天）后再构建，lastmod 仍沿用旧日期。
+  git(["commit", "--quiet", "-am", "test: 提交新指纹"]);
+  build();
+  assert.equal(status(), "", "提交新指纹后再构建工作区不干净");
+  assert.equal(sitemap(), before);
+});

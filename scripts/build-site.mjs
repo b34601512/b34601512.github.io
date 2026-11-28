@@ -28,27 +28,47 @@ function utcDate(date) {
   return date.toISOString().slice(0, 10);
 }
 
-function commitDateUtc(file) {
-  const seconds = execSync(`git log -1 --format=%ct -- "${file}"`, {
+// 资源指纹（?v=<hash>）只说明 CSS/JS 变了，不代表页面内容变了，比较前一律去掉。
+function stripAssetVersions(html) {
+  return html.replace(/\?v=[0-9a-f]+/g, "");
+}
+
+function git(args) {
+  return execSync(`git ${args}`, {
     stdio: ["ignore", "pipe", "ignore"],
-  })
-    .toString()
-    .trim();
+    maxBuffer: 32 * 1024 * 1024,
+  }).toString();
+}
+
+// 从最新提交往回找：去掉指纹后内容与当前一致的那一段连续提交里最早的一次，取它的日期。
+// 只改了 ?v= 的提交会被跳过，lastmod 不会因为提交了新指纹而跳到当天。
+function contentDateUtc(file, stripped) {
+  const log = git(`log --format="%H %ct" -- "${file}"`).trim();
+  let seconds = "";
+  for (const line of log ? log.split("\n") : []) {
+    const [hash, ct] = line.split(" ");
+    let content;
+    try {
+      content = git(`show ${hash}:${file}`);
+    } catch {
+      break;
+    }
+    if (stripAssetVersions(content) !== stripped) break;
+    seconds = ct;
+  }
   return seconds ? utcDate(new Date(Number(seconds) * 1000)) : "";
 }
 
 const today = utcDate(new Date());
 
 // lastmod 不能写死「今天」：那样每次构建都会假装四个页面刚更新过，搜索引擎会当成噪声。
-// 规则：内容相对上一次提交真的变了才写今天，否则沿用这个文件上次发布的日期。
+// 规则：内容（不计 ?v= 指纹）相对上一次提交真的变了才写今天，否则沿用这段内容最早发布的日期。
 function lastmodFor(outputFile, rendered) {
   try {
-    const published = execSync(`git show HEAD:${outputFile}`, {
-      stdio: ["ignore", "pipe", "ignore"],
-      maxBuffer: 32 * 1024 * 1024,
-    }).toString();
-    if (published !== rendered) return today;
-    return commitDateUtc(outputFile) || today;
+    const stripped = stripAssetVersions(rendered);
+    const published = git(`show HEAD:${outputFile}`);
+    if (stripAssetVersions(published) !== stripped) return today;
+    return contentDateUtc(outputFile, stripped) || today;
   } catch {
     return today;
   }

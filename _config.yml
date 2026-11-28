@@ -1,0 +1,17 @@
+# GitHub Pages (Jekyll)：只发布公开页面、assets/、CNAME、robots.txt、sitemap.xml。
+# 下列内部文件与目录不进入线上站点。
+exclude:
+  - docs/
+  - tests/
+  - tools/
+  - scripts/
+  - src/
+  - AGENTS.md
+  - CLAUDE.md
+  - README.md
+  - package.json
+  - package-lock.json
+  - .claude/
+  - .pi/
+  - .shots/
+  - .vmark/

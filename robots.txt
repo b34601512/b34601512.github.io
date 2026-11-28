@@ -1,4 +1,9 @@
 User-agent: *
 Allow: /
+Disallow: /docs/
+Disallow: /tests/
+Disallow: /tools/
+Disallow: /scripts/
+Disallow: /src/
 
 Sitemap: https://luyao2089.cc/sitemap.xml
