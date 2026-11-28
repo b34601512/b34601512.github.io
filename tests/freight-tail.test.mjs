@@ -33,3 +33,16 @@ test("片尾：最后一句还是「好的谢谢」，之后没有新窗口；0.
   const endTurn = film.turns().at(-1);
   assert.ok(Math.abs(endTurn.to - TL.m.end[0]) < 1e-6 || Math.abs(endTurn.from - TL.m.end[0]) < 1e-6, `片尾翻页 ${JSON.stringify(endTurn)}`);
 });
+
+// issue #25：片尾标语换成「话术管理，就用话术精灵」，下面一行小字「支持跨平台、跨店铺使用。」；无障碍描述跟着改
+test("片尾标语与副标语、无障碍描述", () => {
+  assert.equal(film.L.value, "话术管理，就用话术精灵");
+  assert.equal(film.L.valueSub, "支持跨平台、跨店铺使用。");
+  const src = readFileSync(resolve(import.meta.dirname, "../assets/js/freight-film.js"), "utf8");
+  assert.ok(!src.includes("节约时间，快速高效率"), "旧标语还在");
+  assert.ok(src.includes("片尾：话术精灵，${L.value}；${L.valueSub}`"), "无障碍描述的片尾没跟着改");
+  const label = `片尾：话术精灵，${film.L.value}；${film.L.valueSub}`;
+  assert.equal(label, "片尾：话术精灵，话术管理，就用话术精灵；支持跨平台、跨店铺使用。");
+  const end = src.slice(src.indexOf("function sceneEnd("), src.indexOf("function vignette("));
+  assert.ok(end.includes("L.value,") && end.includes("L.valueSub,"), "片尾没画标语或副标语");
+});

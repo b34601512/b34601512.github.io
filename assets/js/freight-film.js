@@ -69,7 +69,8 @@
     h5: "然后从此发送这个话术后",
     thanks: "好的谢谢",
     montage: "通过话术精灵一次性双击话术，然后就把客户的问题解决了。",
-    value: "节约时间，快速高效率",
+    value: "话术管理，就用话术精灵",
+    valueSub: "支持跨平台、跨店铺使用。",
     wechat: "luyao2089",
   };
   // 登记之后的六轮：顾客问 → 客服手打 → 灵机一动，新增 / 编辑同一条话术
@@ -2485,16 +2486,18 @@
         const d = sm(t0 + 0.4 + i * 0.08, t0 + 0.8 + i * 0.08, u, easeBack);
         text(ctx, c, W / 2 + (i - 1.5) * 170, 930 - (1 - d) * 60, { size: 160, weight: 900, color: FG, alpha: clamp(d, 0, 1) });
       });
-      text(ctx, L.value, W / 2, 1080, { size: 64, weight: 800, color: ACCENT, alpha: sm(t0 + 1.2, t0 + 1.6, u) });
+      // issue #25：主标语 72px 十一个字约 792 宽，左右各留 140；maxW 兜底，换字体也不会顶到边
+      text(ctx, L.value, W / 2, 1085, { size: 72, weight: 800, color: ACCENT, alpha: sm(t0 + 1.2, t0 + 1.6, u), maxW: W - 160 });
+      text(ctx, L.valueSub, W / 2, 1170, { size: 42, weight: 500, color: FG, alpha: 0.85 * sm(t0 + 1.45, t0 + 1.85, u), maxW: W - 200 });
       const w = sm(t0 + 1.8, t0 + 2.3, u, easeBack);
       if (w > 0) {
         ctx.save();
         ctx.globalAlpha = clamp(w, 0, 1);
-        scaleAt(ctx, W / 2, 1220, 0.9 + 0.1 * w);
-        rr(ctx, W / 2 - 360, 1174, 720, 92, 46);
+        scaleAt(ctx, W / 2, 1300, 0.9 + 0.1 * w);
+        rr(ctx, W / 2 - 360, 1254, 720, 92, 46);
         ctx.fillStyle = ACCENT;
         ctx.fill();
-        text(ctx, L.wechat, W / 2, 1221, { size: 48, weight: 800, color: "#000" });
+        text(ctx, L.wechat, W / 2, 1301, { size: 48, weight: 800, color: "#000" });
         ctx.restore();
       }
       text(ctx, "Windows 本地永久免费", W / 2, 300, { size: 36, color: MUTED, alpha: sm(t0 + 2.4, t0 + 2.9, u) });
@@ -2551,7 +2554,7 @@
       return [...TL.turns.map((x) => ({ ...x, why: "customer" })), { from: m.end[0], to: m.end[0] + CUT, why: "end" }];
     }
 
-    return { TL, render, overlay, camera, cameraTrack, turns };
+    return { TL, render, overlay, camera, cameraTrack, turns, L };
   }
 
   // 小精灵图（标题栏与片尾）：加载好之前这两处先不画
@@ -2924,7 +2927,7 @@
       width: W,
       height: H,
       still: 2.6, // 封面：钩子标题条 + 顾客第一句 + 客服正在手打的回复，都已在画面里
-      label: `推广视频《补运费登记案例》（${Math.floor(base / 60)} 分 ${base % 60} 秒，有声）：开场一句「${L.hook.join("")}」，题目「${L.title}」从头挂到尾；没有话术时客服问一句、顾客等很久才回一句；用话术精灵新增一条话术一次问齐，点一下、发送，顾客一次给齐；顾客一句句追问，客服每次灵机一动把答案补进同一条话术；从此双击一下话术就发出去，气泡里六句话对上六次追问一起亮起，顾客一次性回「好的谢谢」；然后一个聊天窗接一个聊天窗、平台换着来：点一下话术左边的纸飞机直接发出，顾客道谢，窗口滑走，下一个落下来，越来越快，最后话术精灵像机枪一样把话术一发发打进聊天框，右上角好评数一路往上跳，钟从下午走到半夜；急停之后最后一位顾客回「好的谢谢」。片尾：话术精灵，节约时间，快速高效率。`,
+      label: `推广视频《补运费登记案例》（${Math.floor(base / 60)} 分 ${base % 60} 秒，有声）：开场一句「${L.hook.join("")}」，题目「${L.title}」从头挂到尾；没有话术时客服问一句、顾客等很久才回一句；用话术精灵新增一条话术一次问齐，点一下、发送，顾客一次给齐；顾客一句句追问，客服每次灵机一动把答案补进同一条话术；从此双击一下话术就发出去，气泡里六句话对上六次追问一起亮起，顾客一次性回「好的谢谢」；然后一个聊天窗接一个聊天窗、平台换着来：点一下话术左边的纸飞机直接发出，顾客道谢，窗口滑走，下一个落下来，越来越快，最后话术精灵像机枪一样把话术一发发打进聊天框，右上角好评数一路往上跳，钟从下午走到半夜；急停之后最后一位顾客回「好的谢谢」。片尾：话术精灵，${L.value}；${L.valueSub}`,
       cover: { text: "播放 · 补运费登记案例 · 有声", again: "再看一遍" },
       render: view.render, // 镜头与镜头外那一层由翻页模块按页各自走（翻页时一帧里有两页）
       score: film.TL.score,
