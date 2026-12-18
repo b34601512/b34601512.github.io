@@ -2,7 +2,8 @@
 // issue #28：不再是带黑框、封面、进度条和声音的竖屏播放器，而是无框、无声、自动循环的舞台，直接长在页面背景上，
 // 跟着网站白天 / 黑夜实时换色。画面 Canvas 现画（assets/js/why-film.js），舞台播放在 assets/js/film-stage.js，样式在 why-stage.css；
 // issue #29：桌面（视口 ≥ 768px）是原生 16:9 宽屏构图，手机是 9:16 竖版；舞台下面不再放下载 / 演示 / 价格按钮（左侧图标栏已有）。
-// freight / diff 仍用 film-engine.js + promo-film.css 的竖屏播放器。9:16 带声音的 MP4 照旧由 tools/export-films.mjs 出。
+// 不再受 32 秒配音短片的节奏限制：why-film.js 的 PACE 按幕放慢，每句字幕都停够读完（一圈约 65 秒）。
+// freight / diff 仍用 film-engine.js + promo-film.css 的竖屏播放器。
 // 爬虫不执行 JS，所以动画讲的事在 noscript 里留一段原文，搜索引擎照样有正文可索引。
 import { breadcrumb, ogImageUrl, seoHead } from "../seo.mjs";
 import { pageUrl, siteData } from "../site-data.mjs";
@@ -48,6 +49,5 @@ export const whyPage = {
   bodyEnd: `<script src="assets/js/film-engine.js" defer></script>
 <script src="assets/js/film-stage.js" defer></script>
 <script src="assets/js/platform-chat.js" defer></script>
-<script src="assets/js/film-page-turn.js" defer></script>
 <script src="assets/js/why-film.js" defer></script>`,
 };

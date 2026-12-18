@@ -5,8 +5,7 @@
 // 网站切白天 / 黑夜（<html data-theme>）时当场重画，片子自己按主题取色。
 //
 // 不改 film-engine.js（freight / diff / guide 三页照旧）：这里把 window.mountFilm 包一层，只接 clock: "stage"，
-// 其余原样交给引擎。片子仍把 9:16 出片要用的选项（width、height、render、score、createSynth…）一起交进来，
-// 所以 tools/export-films.mjs 挂在 mountFilm 上的钩子照样截得到、照样出带声音的竖屏 MP4；舞台本身一个音频节点都不建。
+// 其余原样交给引擎。舞台本身一个音频节点都不建。
 //
 //   mountFilm(root, { clock: "stage", base, stage: {
 //     frame(width) → { w, h, key }   // 容器所在那一栏宽 width（CSS px）时用哪种版式、设计尺寸多大
@@ -14,7 +13,7 @@
 //     fade: { in, out }              // 圈头淡入、圈尾淡出的秒数，循环接缝处不跳
 //     label                          // 画布的 aria-label
 //     classes: { canvas, controls, button }
-//   }, …出片用的其余选项 })
+//   } })
 //   → { play, pause, replay, seek(u), refresh, state() }
 (() => {
   const engine = window.mountFilm;

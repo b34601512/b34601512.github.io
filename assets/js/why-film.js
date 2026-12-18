@@ -1,25 +1,24 @@
-// why.html 的短片「改一句话术，要改 20 次？」（GitHub issue #6）：整片用 Canvas 2D 现画、声音用 Web Audio 现合成，没有视频文件、没有音频文件。
+// why.html 的动画「改一句话术，要改 20 次？」（GitHub issue #6）：整片用 Canvas 2D 现画，没有视频文件，也没有声音。
 // 讲的是老板原话里的事：京东、天猫、拼多多、抖音开了很多店，平台自带的快捷短语按店铺存，改一句话术每家店都要改一遍；
 // 话术精灵专门管话术，只改一次，所有店铺都能用。核心价值「节约时间，快速高效率」，片尾是作者账号。
-// 竖屏 1080×1920（给手机上刷短视频的人看）：远景看「多」、特写看「字」，镜头按关键帧推拉，字在手机上也读得清。
-// 片子从剧本第 8 秒放起（issue #20）：第 0 帧就是店铺和平台自带的快捷短语，封面也停在这一帧。
-// 画面与声音都是剧本时间 u（0–40 秒）的函数，播放时片子时间 = u − START（共 32 秒）：拖到哪一秒都能还原同一帧，声音按同一条时间线排程。
+// 手机上是竖屏 1080×1920：远景看「多」、特写看「字」，镜头按关键帧推拉，字在手机上也读得清。
+// issue #28：why.html 上是无框、无声、自动循环的舞台（assets/js/film-stage.js），画面按网站白天 / 黑夜换色（PALETTES）；
+// issue #29：桌面是原生 16:9（1600×900）另编排的宽屏版（renderWide），手机是 9:16 竖版（render）。
 //
-// issue #28：why.html 上不再是播放器，而是无框、无声、自动循环的舞台（assets/js/film-stage.js），画面按网站白天 / 黑夜换色（PALETTES）、
-// issue #29：桌面是原生 16:9（1600×900）另编排的宽屏版（renderWide），手机仍是 9:16 竖版（drawStage）。9:16 黑底带声音的版本仍交给 mountFilm，供 tools/export-films.mjs 出片。
+// 两条时间：剧本秒 u（START–SCRIPT，T / EDITS / 镜头都按它写）和舞台秒 s（0–BASE，页面上真实走的时间）。
+// issue #29：原来按 32 秒配音短片的节奏剪，有的字幕一闪就过；现在舞台不再受 32 秒限制，由 PACE 把剧本秒按幕放慢——
+// 每句字幕至少在屏幕上完整停 2.2 秒以上（按字数加长），关键几幕慢慢来。字幕的淡入淡出按舞台秒算，不跟着放慢的时间一起拖长。
 // 挂到页面：放一个容器 <div class="why-stage" data-why-film></div>，引 assets/css/why-stage.css 与
-// film-engine.js、film-stage.js、platform-chat.js、film-page-turn.js、why-film.js（都 defer，按这个顺序）。
+// film-engine.js、film-stage.js、platform-chat.js、why-film.js（都 defer，按这个顺序）。
 (() => {
-  // 剧本按旧的 40 秒时间线写（T / EDITS / 字幕 / 音效都用剧本秒 u）；片子从剧本第 START 秒开始放（issue #20：砍掉片头 0–8 秒），
-  // 只在播放入口统一偏移：画面 render(u + START)，翻页 / 音效减 START。不要改 T 的值来平移。
+  // 剧本从第 START 秒放起（issue #20：砍掉片头 0–8 秒，第 0 帧就是店铺和平台自带的快捷短语），到 SCRIPT 秒收住。
   const SCRIPT = 40;
   const START = 8;
-  const BASE = SCRIPT - START; // 32 秒
   const W = 1080;
   const H = 1920;
   const SANS = '"MiSans", "HarmonyOS Sans SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", system-ui, sans-serif';
   const MONO = 'ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace';
-  // 两套配色（issue #28）：出片（9:16 MP4）与黑夜主题用 dark；why.html 白天主题用 light——深墨字、象牙纸面、细墨线、
+  // 两套配色（issue #28）：黑夜主题用 dark；why.html 白天主题用 light——深墨字、象牙纸面、细墨线、
   // 品牌橙与压深的红，不洗白。hot 是橙色「字」的颜色（白天比 accent 压深一点，大字也要 ≥ 3:1）；accent 只管填色与描边。
   // 平台工作台、话术精灵主界面、键帽、Alt+Tab 面板是照真实界面画的，两套下都不变。
   const PALETTES = {
@@ -27,17 +26,12 @@
     light: { fg: "#2a1a12", muted: "#5c483b", dim: "#7a685b", accent: "#ff6b2c", hot: "#e2511a", red: "#d93829", surface: "#fffdf8", line: "rgba(42,26,18,0.3)", plate: "rgba(255,253,248,0.96)", stamp: "rgba(255,253,248,0.94)", veil: "rgba(250,248,245,0.6)", frame: "rgba(42,26,18,0.55)", onAccent: "#2a1a12", glow: 0.55 },
   };
   let ACCENT, HOT, FG, MUTED, DIM, RED, SURFACE, LINE, PLATE, STAMP, VEIL, FRAME, ON_ACCENT, GLOW;
-  // 舞台模式（why.html 的无框舞台）：底色透明，不画暗角、整屏闪白和黑字幕带；WORLD_CAPTIONS=false 时字幕由宽屏版式自己画在左栏
-  let STAGE = false;
-  let WORLD_CAPTIONS = true;
-  // 每次画之前定好这一帧用哪套颜色、什么模式（出片与舞台共用同一套画笔，同一页里可能交替调用）
-  function use(theme, stage, worldCaptions) {
+  // 每次画之前按网站主题定好这一帧用哪套颜色
+  function use(theme) {
     const p = PALETTES[theme] || PALETTES.dark;
     ({ accent: ACCENT, hot: HOT, fg: FG, muted: MUTED, dim: DIM, red: RED, surface: SURFACE, line: LINE, plate: PLATE, stamp: STAMP, veil: VEIL, frame: FRAME, onAccent: ON_ACCENT, glow: GLOW } = p);
-    STAGE = stage;
-    WORLD_CAPTIONS = worldCaptions;
   }
-  use("dark", false, true);
+  use("dark");
   // 话术精灵主界面：客户端白色主题（同 demo.css 的 --p-*，取样自客户端实机截图）
   const P = { frame: "#fbf6ec", paper: "#fffdf8", tab: "#f4eadb", peach: "#ffe4d1", ink: "#2a1a12", chip: "#f4ebde", digit: "#8c7b6b", answer: "#4a3a2e", base: "#75685f", badge: "#fff3e7", title: "#e53935" };
 
@@ -87,13 +81,10 @@
     dock: 21.85, // 「啪」地吸上
     use: 24.0, // 双击贴入、回车发出，Alt+Tab 换下一家店
     compare: 30.9, // 20 次 vs 1 次
-    value: 32.8, // 节约时间，快速高效率
-    end: 34.4, // 片尾：作者账号
+    value: 33.6, // 节约时间，快速高效率（对比多留 0.8 秒看清「现在」那一半）
+    end: 35.2, // 片尾：作者账号
   };
-  const BEAT = 0.5; // 120 BPM
-  const CUT = 0.12; // 换到不相干的画面（店铺墙 → 所以我做了一个软件 → 一屏一家店 → 20 次 vs 1 次）用快切，不慢慢淡（issue #16）；这一下现在被翻页盖住（issue #18，见 TURNS）
-  // 翻页（issue #18，assets/js/film-page-turn.js）：就在上面这几处快切上翻，from / to 是快切的头和尾
-  const TURNS = [T.turn, T.solve, T.compare].map((t) => ({ from: t - START, to: t + CUT - START })); // 片子时间（已减 START）
+  const CUT = 0.12; // 换到不相干的画面（店铺墙 → 所以我做了一个软件 → 一屏一家店 → 20 次 vs 1 次）用快切，不慢慢淡（issue #16）
   // 每家店改那句话术的时刻：前四家镜头一家家跟着，后十六家越改越快（间隔按平方根收紧）
   // 第三家（issue #20）改 0.9 秒、镜头停到保存之后，48→24 看得清；后面顺延，最后一家仍在 T.done 前保存（15.25 < 15.4）
   const EDITS = Array.from({ length: SHOPS }, (_, i) => {
@@ -106,6 +97,73 @@
   const savedAt = (i) => EDITS[i].s + EDITS[i].d;
   // 话术精灵里同一句只改一次；之后一家店一家店双击发出
   const SOLVE_EDIT = { s: 22.55, d: 1.0 };
+
+  // ---------- 节奏：剧本秒 → 舞台秒（issue #29） ----------
+  // 每一段 [剧本秒到哪儿, 舞台上走几秒]。没有声音要对，所以不再挤进 32 秒：字多的地方、关键的几幕放慢，
+  // 静着的画面（改完了、盖完章）几乎停住让人读字。段与段之间用单调三次插值接起来，速度不会突然一跳。
+  const PACE = [
+    [8.15, 5.0], // 20 家店的全景：先看清开了多少店
+    [8.75, 1.6], // 推近第一家
+    [8.9, 1.3], // 停在平台自带的快捷短语上
+    [10.2, 3.6], // 48 → 24，慢慢改
+    [13.45, 3.6], // 镜头一家家跟
+    [15.4, 3.0], // 拉远：后面 16 家一家家改
+    [16.3, 3.4], // 20 家店，终于改完了
+    [17.4, 3.2], // 下次再优化：全部打回原形
+    [17.8, 0.5], // 盖章「没必要」
+    [18.5, 2.9], // 工作量太大，而且完全没必要
+    [20.0, 3.0], // 所以，我做了一个软件
+    [21.5, 3.0], // 话术精灵：专门管理话术的软件
+    [22.55, 1.3], // 话术精灵吸上来
+    [23.75, 2.7], // 话术精灵里只改这一次
+    [25.4, 4.2], // 双击贴进输入框 / 连线出发
+    [27.4, 3.6], // 橙色连线一家家连到 20 家店
+    [30.9, 4.2], // 每家店都能用
+    [32.1, 3.0], // 以前：改 20 次
+    [33.6, 3.0], // 现在：改 1 次
+    [35.2, 3.5], // 节约时间，快速高效率
+    [37.3, 2.1], // 片尾：账号一个字一个字敲出来
+    [SCRIPT, 3.3], // 停在账号上
+  ];
+  const PACE_S = [0];
+  const PACE_U = [START];
+  PACE.forEach(([u, d]) => {
+    PACE_U.push(u);
+    PACE_S.push(PACE_S[PACE_S.length - 1] + d);
+  });
+  const BASE = PACE_S[PACE_S.length - 1]; // 舞台一圈多少秒（约 60 秒）
+  // Fritsch–Carlson 单调三次：每个节点的斜率取两边斜率的调和平均，两边方向不同（或一边为 0）就取 0
+  const PACE_M = PACE_U.map((_, i) => {
+    const dl = i > 0 ? (PACE_U[i] - PACE_U[i - 1]) / (PACE_S[i] - PACE_S[i - 1]) : null;
+    const dr = i < PACE_U.length - 1 ? (PACE_U[i + 1] - PACE_U[i]) / (PACE_S[i + 1] - PACE_S[i]) : null;
+    if (dl === null) return dr;
+    if (dr === null) return dl;
+    return dl * dr <= 0 ? 0 : (2 * dl * dr) / (dl + dr);
+  });
+  // 舞台秒 s（0–BASE）→ 剧本秒 u（START–SCRIPT）
+  function scriptAt(s) {
+    s = clamp(s, 0, BASE);
+    let i = 0;
+    while (i < PACE_S.length - 2 && s > PACE_S[i + 1]) i++;
+    const h = PACE_S[i + 1] - PACE_S[i];
+    const t = (s - PACE_S[i]) / h;
+    const t2 = t * t;
+    const t3 = t2 * t;
+    return (2 * t3 - 3 * t2 + 1) * PACE_U[i] + (t3 - 2 * t2 + t) * h * PACE_M[i] + (-2 * t3 + 3 * t2) * PACE_U[i + 1] + (t3 - t2) * h * PACE_M[i + 1];
+  }
+  // 剧本秒 → 舞台秒（反过来二分）：字幕的出现 / 消失时刻换成舞台秒，淡入淡出按真实时间算
+  function stageAt(u) {
+    let a = 0;
+    let b = BASE;
+    for (let n = 0; n < 40; n++) {
+      const m = (a + b) / 2;
+      if (scriptAt(m) < u) a = m;
+      else b = m;
+    }
+    return (a + b) / 2;
+  }
+  const CAP_FADE = 0.35; // 字幕淡入 / 淡出（舞台秒）
+  const onStage = (list) => list.map((c) => ({ ...c, s0: c.from <= START ? -1 : stageAt(c.from), s1: stageAt(c.to) }));
 
   // ---------- 画笔 ----------
   function rr(ctx, x, y, w, h, r) {
@@ -230,30 +288,10 @@
     ctx.translate(-cam.x, -cam.y);
   }
 
-  // 鼓点脉冲：每拍开头冲到 1、迅速衰减
-  const onBeat = (u) => (u >= T.shops && u < T.done) || (u >= T.solve && u < T.end);
-  const pulse = (u) => (onBeat(u) ? Math.exp(-((u - (u >= T.solve ? T.solve : T.shops)) % BEAT) * 9) : 0);
-
-  // ---------- 背景、冲击、暗角 ----------
-  function background(ctx, u) {
-    // 舞台上没有底色，也不画背后的大片橙光（会在页面上透出画面那一块的轮廓）
-    if (STAGE) return;
-    ctx.fillStyle = "#000";
-    ctx.fillRect(0, 0, W, H);
-    // 两道很淡的橙光在背后慢慢转，跟着鼓点亮一下
-    const p = pulse(u);
-    glow(ctx, W * (0.5 + 0.35 * Math.sin(u * 0.4)), H * 0.18, 900, "rgba(255,107,44,0.5)", 0.18 + p * 0.06);
-    glow(ctx, W * (0.5 - 0.35 * Math.sin(u * 0.33)), H * 0.86, 800, "rgba(255,107,44,0.45)", 0.12 + p * 0.05);
-  }
-
-  function impact(ctx, u, at, { color = "255,107,44", strength = 1, x = W / 2, y = H / 2, flash: lit = true } = {}) {
+  // ---------- 冲击：几圈橙色的环往外扩（舞台底色透明：不画底色、暗角和整屏闪白） ----------
+  function impact(ctx, u, at, { color = "255,107,44", strength = 1, x = W / 2, y = H / 2 } = {}) {
     const k = u - at;
     if (k < 0 || k > 1.1) return;
-    const flash = lit && !STAGE ? (1 - sm(0, 0.25, k)) * strength : 0;
-    if (flash > 0) {
-      ctx.fillStyle = `rgba(255,240,228,${flash * 0.7})`;
-      ctx.fillRect(0, 0, W, H);
-    }
     for (let ring = 0; ring < 3; ring++) {
       const kk = k - ring * 0.08;
       if (kk <= 0) continue;
@@ -266,20 +304,12 @@
     }
   }
 
-  function vignette(ctx) {
-    if (STAGE) return;
-    const g = ctx.createRadialGradient(W / 2, H / 2, H * 0.4, W / 2, H / 2, H * 0.85);
-    g.addColorStop(0, "rgba(0,0,0,0)");
-    g.addColorStop(1, "rgba(0,0,0,0.5)");
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, W, H);
-  }
-
-  // ---------- 字幕：屏幕上方两行，大字（手机上也读得清），后面压一道黑带不被镜头里的画面吃掉 ----------
-  const CAPTIONS = [
-    { from: 3.15, to: T.focus + 0.1, l1: "开了[好几个平台]", l2: "每个平台都开了好几家店" },
-    { from: T.focus + 0.2, to: 8.55, l1: "每家店都有", l2: "[平台自带的快捷短语]" },
-    { from: 8.65, to: T.grind, l1: "可话术要[经常优化]", l2: "比如发货时间改了" },
+  // ---------- 字幕：屏幕上方两行，大字（手机上也读得清），字幕后面的画面擦淡，不被镜头里的画面吃掉 ----------
+  // from / to 是剧本秒；画的时候换成舞台秒（onStage），每句都要完整停够（tests/why-stage.test.mjs 量）
+  const CAPTIONS = onStage([
+    { from: START - 1, to: 8.1, l1: "开了[好几个平台]", l2: "每个平台都开了好几家店" },
+    { from: 8.12, to: 8.88, l1: "每家店都有", l2: "[平台自带的快捷短语]" },
+    { from: 8.9, to: T.grind, l1: "可话术要[经常优化]", l2: "比如发货时间改了" },
     { from: T.grind + 0.1, to: T.done - 0.05, l1: "改一句话术", l2: "[每家店]都得重新编辑一遍" },
     { from: T.done, to: T.reset - 0.05, l1: "20 家店，终于改完了……", l2: "" },
     { from: T.reset, to: T.stamp - 0.05, l1: "下次再优化？", l2: "[再来 20 遍]", hot: RED },
@@ -288,28 +318,27 @@
     { from: T.use, to: 25.35, l1: "[双击]话术", l2: "贴进输入框，回车发出" },
     { from: 25.4, to: 27.8, l1: "[Alt+Tab] 换一家店", l2: "话术精灵跟着磁吸过去" },
     { from: 27.9, to: T.compare - 0.05, l1: "[每家店]都能用", l2: "同一句，不用再改" },
-  ];
+  ]);
 
   const captionBand = (u) => win(u, 3.0, T.turn, 0.3) + win(u, T.solve, T.compare, 0.3);
-  function captions(ctx, u) {
-    if (!WORLD_CAPTIONS) return;
+  function captions(ctx, u, s) {
     const band = captionBand(u);
     if (band > 0) {
-      // 片子里压一道黑带；舞台上没有黑底，就把字幕后面的画面擦淡（两种主题下都干净）
+      // 舞台上没有黑底：把字幕后面的画面擦淡（两种主题下都干净）
       const g = ctx.createLinearGradient(0, 0, 0, 640);
       g.addColorStop(0, `rgba(0,0,0,${0.92 * band})`);
       g.addColorStop(0.7, `rgba(0,0,0,${0.75 * band})`);
       g.addColorStop(1, "rgba(0,0,0,0)");
       ctx.save();
-      if (STAGE) ctx.globalCompositeOperation = "destination-out";
+      ctx.globalCompositeOperation = "destination-out";
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, W, 640);
       ctx.restore();
     }
     CAPTIONS.forEach((c) => {
-      const a = win(u, c.from, c.to, 0.18);
+      const a = win(s, c.s0, c.s1, CAP_FADE);
       if (a <= 0) return;
-      const pop = easeBack(clamp((u - c.from) / 0.28, 0, 1));
+      const pop = easeBack(clamp((s - c.s0) / 0.4, 0, 1));
       ctx.save();
       ctx.globalAlpha = a;
       ctx.translate(W / 2, 330);
@@ -522,7 +551,7 @@
       for (let p = 0; p < COLS; p++) {
         const pop = easeBack(clamp((u - T.morph - 0.25 - p * 0.12) / 0.4, 0, 1));
         if (pop <= 0) continue;
-        const k = (0.85 + 0.15 * pop) * (1 + pulse(u) * 0.008);
+        const k = (0.85 + 0.15 * pop);
         ctx.save();
         ctx.globalAlpha = out * clamp(pop, 0, 1);
         ctx.translate(W / 2, winY(p) + WIN_H / 2);
@@ -1301,448 +1330,23 @@
     }
   }
 
-  function render(ctx, u, opts) {
+  // u 剧本秒、s 舞台秒（字幕按舞台秒淡入淡出）
+  function render(ctx, u, s, opts) {
     ctx.save();
-    background(ctx, u);
     sceneShops(ctx, u);
     sceneHook(ctx, u);
     counter(ctx, u);
     sceneTurn(ctx, u, opts);
     sceneSolve(ctx, u, opts);
-    captions(ctx, u);
+    captions(ctx, u, s);
     sceneCompare(ctx, u);
     slogan(ctx, u);
     sceneEnd(ctx, u, opts);
     ctx.restore();
-    impact(ctx, u, 0, { strength: 0.5, y: 760, flash: false }); // 第 0 帧不闪白：那一帧就是问题本身
-    impact(ctx, u, T.shops, { strength: 0.6 });
     impact(ctx, u, T.stamp, { color: "255,59,48", strength: 0.8, y: 1130 });
     impact(ctx, u, T.brand, { strength: 0.7, y: 900 });
     impact(ctx, u, T.value, { strength: 1, y: 880 });
-    vignette(ctx);
     // 最后一帧不淡出：停在账号上
-  }
-
-  // ---------- 声音：Web Audio 现合成 ----------
-  // 120 BPM 的电子节拍：店铺段 Am–F–C–G（越改越急：加十六分镲和琶音），改完断拍、盖章；
-  // 话术精灵出场后换成 C–G–Am–F 的亮色进行，加上和画面对齐的音效（亮格、敲键、保存、发送、冲击、嗖一声）。
-  const NOTE = (n) => 440 * Math.pow(2, (n - 69) / 12);
-  const MINOR = [
-    { bass: 33, pad: [57, 60, 64] }, // Am
-    { bass: 29, pad: [53, 57, 60] }, // F
-    { bass: 36, pad: [55, 60, 64] }, // C
-    { bass: 31, pad: [55, 59, 62] }, // G
-  ];
-  const MAJOR = [
-    { bass: 36, pad: [60, 64, 67] }, // C
-    { bass: 31, pad: [59, 62, 67] }, // G
-    { bass: 33, pad: [57, 60, 64] }, // Am
-    { bass: 29, pad: [57, 60, 65] }, // F
-  ];
-
-  function buildScore() {
-    const ev = [];
-    const add = (u, type, arg = {}, dur = 0) => ev.push({ u, type, arg, dur });
-    const groove = (from, to, chords, { busy } = {}) => {
-      for (let b = 0; from + b * BEAT < to - 0.01; b++) {
-        const u = from + b * BEAT;
-        add(u, "kick", { v: 1 });
-        add(u + 0.25, "hat", { v: 0.5, open: b % 2 === 1 });
-        if (b % 2 === 1) add(u, "clap", {});
-        if (busy && u >= busy[0] && u < busy[1]) {
-          add(u + 0.125, "hat", { v: 0.22 });
-          add(u + 0.375, "hat", { v: 0.22 });
-        }
-      }
-      for (let k = 0; from + k * 0.25 < to - 0.01; k++) {
-        const u = from + k * 0.25;
-        const c = chords[Math.floor((u - from) / 2) % 4];
-        add(u, "bass", { n: c.bass + (k % 4 === 2 ? 12 : 0) + (k % 8 === 7 ? 7 : 0) }, 0.22);
-      }
-      for (let bar = 0; from + bar * 2 < to - 0.01; bar++) add(from + bar * 2, "pad", { notes: chords[bar % 4].pad, v: 0.5 }, Math.min(2, to - from - bar * 2));
-    };
-    const arp = (from, to, base, chords) => {
-      const seq = [0, 1, 2, 1, 2, 0, 2, 1];
-      for (let k = 0; from + k * 0.125 < to; k++) {
-        const u = from + k * 0.125;
-        const c = chords[Math.floor((u - base) / 2) % 4].pad;
-        add(u, "pluck", { n: c[seq[k % 8]] + 12 + (k % 16 >= 8 ? 12 : 0), v: 0.5 });
-      }
-    };
-    // ① 片头：一下冲击把人留住，20 个格子一格一声往上爬
-    add(0, "impact", { v: 0.8 });
-    add(0, "drone", {}, T.shops);
-    for (let i = 0; i < SHOPS; i++) add(sqLit(i), "blip", { n: 64 + i, v: 0.7 });
-    // 片头也不留空拍：半速底鼓 + 八分镲，越到 3 秒越密
-    [0, 1, 2, 2.5, 2.75].forEach((u) => add(u, "kick", { v: 0.8 }));
-    for (let u = 0.25; u < T.shops; u += 0.25) add(u, "hat", { v: 0.3 + u * 0.08, open: u > 2.5 });
-    add(1.8, "riser", { len: 1.2 }, 1.2);
-    add(T.morph, "whoosh", { len: 0.6, hi: 1 }, 0.6);
-    // ② 20 家店
-    add(T.shops, "impact", { v: 1 });
-    groove(T.shops, T.done, MINOR, { busy: [T.grind, T.done] });
-    arp(T.grind, T.done, T.shops, MINOR);
-    for (let i = 0; i < SHOPS; i++) add(T.shops + 0.05 + i * 0.03, "pop", { n: 72 + (i % 8) * 2 });
-    add(T.focus, "whoosh", { len: 0.9 }, 0.9);
-    [T.grind, 11.4, 12.85].forEach((u) => add(u, "whoosh", { len: 0.4, hi: 1 }, 0.4));
-    add(13.45, "whoosh", { len: 1.75 }, 1.75);
-    EDITS.forEach((e, i) => {
-      if (i < 4) {
-        add(e.s, "blip", { n: 76, v: 0.6 });
-        add(e.s + e.d * 0.4, "key", {});
-        add(e.s + e.d * 0.7, "key", {});
-        add(e.s + e.d, "snap", {});
-      } else add(e.s + e.d, "blip", { n: 72 + (i - 4) * 1.5, v: 0.55 });
-    });
-    // 改完了 → 下次再优化，全部打回原形 → 盖章
-    add(T.done, "chime", { n: 76, v: 0.6 });
-    add(T.done, "pad", { notes: [57, 60, 64], v: 0.6 }, T.turn - T.done);
-    add(T.reset, "zip", { up: 0 }, 0.5);
-    add(T.reset, "thud", { v: 0.7 });
-    for (let i = 0; i < 6; i++) add(T.reset + 0.1 + i * 0.12, "tick", { v: 0.6 });
-    add(T.stamp, "impact", { v: 0.9 });
-    add(T.stamp, "snap", {});
-    add(T.stamp, "clap", {});
-    // ③ 所以我做了一个软件
-    add(T.turn, "pad", { notes: [48, 55, 60, 64], v: 0.7, long: 1 }, T.solve - T.turn);
-    add(T.turn + 0.15, "chime", { n: 72, v: 0.6 });
-    add(T.brand, "impact", { v: 0.6 });
-    [0, 0.09, 0.18, 0.27].forEach((d, i) => add(T.brand + 0.05 + d, "chime", { n: [72, 76, 79, 84][i], v: 0.55 }));
-    add(T.brand + 0.3, "shimmer", {}, 0.8);
-    add(20.3, "riser", { len: 1.2 }, 1.2);
-    // ④ 话术精灵：改一次，所有店铺都能用
-    add(T.solve, "impact", { v: 0.8 });
-    groove(T.solve, T.end, MAJOR, { busy: [T.use, T.compare] });
-    arp(T.use, T.compare, T.solve, MAJOR);
-    add(T.solve + 0.15, "whoosh", { len: 0.5 }, 0.5);
-    add(T.dock, "snap", {});
-    add(22.2, "whoosh", { len: 0.4 }, 0.4);
-    add(SOLVE_EDIT.s - 0.3, "pop", { n: 79 });
-    add(SOLVE_EDIT.s, "blip", { n: 79, v: 0.6 });
-    add(SOLVE_EDIT.s + SOLVE_EDIT.d * 0.4, "key", {});
-    add(SOLVE_EDIT.s + SOLVE_EDIT.d * 0.7, "key", {});
-    add(SOLVE_EDIT.s + SOLVE_EDIT.d, "chime", { n: 84 });
-    // 每家店：双击两下 → 飞进输入框 → 回车 → 发出；Alt+Tab：Tab 一下、换到前台、话术精灵重新吸上
-    const PENTA = [76, 79, 81, 84];
-    USE_AT.forEach((_, k) => {
-      const b = useBeat(k);
-      add(b.d, "tick", { v: 0.7 });
-      add(b.d + 0.13, "tick", { v: 0.7 });
-      add(b.fly, "zip", { up: 1 }, 0.3);
-      add(b.enter, "key", {});
-      add(b.send, "send", { n: PENTA[k], v: 0.5 });
-      if (k < USE_AT.length - 1) {
-        add(altAt(k) + ALT.tab, "key", {});
-        add(altAt(k) + ALT.swap, "whoosh", { len: 0.3, hi: 1 }, 0.3);
-        add(altAt(k) + ALT.swap + 0.1, "snap", {});
-      }
-    });
-    // ⑤ 20 次 vs 1 次 → 节约时间，快速高效率
-    for (let i = 0; i < SHOPS; i++) add(T.compare + 0.2 + i * 0.04, "tick", { v: 0.5 });
-    add(T.compare + 1.3, "thud", { v: 0.8 });
-    add(T.compare + 1.3, "chime", { n: 88 });
-    add(T.value - 0.5, "riser", { len: 0.5 }, 0.5);
-    add(T.value, "impact", { v: 1.2 });
-    // ⑥ 片尾
-    add(T.end, "pad", { notes: [48, 60, 64, 67, 72], v: 0.9, long: 1 }, SCRIPT - T.end);
-    [0, 1, 2, 3].forEach((k) => add(T.end + k, "kick", { v: 0.5 }));
-    for (let i = 0; i < WECHAT.length; i++) add(T.end + 1.3 + i * 0.08, "type", { v: 0.6 });
-    add(T.end + 2.2, "chime", { n: 91, v: 0.5 });
-    add(T.end + 2.3, "shimmer", {}, 0.8);
-    // 换到片子时间（减 START）：START 之前结束的丢掉；跨过 START 的持续音（店铺段的和弦垫）从 0 开始、只留剩下的长度
-    return ev
-      .filter((e) => e.u >= START || e.u + e.dur > START + 0.05)
-      .map((e) => {
-        if (e.u >= START) return { ...e, u: e.u - START };
-        const cut = START - e.u;
-        return { ...e, u: 0, dur: e.dur - cut, arg: e.arg.len ? { ...e.arg, len: e.arg.len - cut } : e.arg };
-      })
-      .sort((a, b) => a.u - b.u);
-  }
-
-  class Synth {
-    constructor() {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      this.ctx = new AC();
-      this.master = this.ctx.createGain();
-      this.master.gain.value = 0.9;
-      this.comp = this.ctx.createDynamicsCompressor();
-      this.comp.threshold.value = -14;
-      this.comp.ratio.value = 4;
-      this.master.connect(this.comp);
-      this.comp.connect(this.ctx.destination);
-      const len = this.ctx.sampleRate * 2;
-      this.noise = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
-      const d = this.noise.getChannelData(0);
-      let seed = 1;
-      for (let i = 0; i < len; i++) {
-        seed = (seed * 16807) % 2147483647;
-        d[i] = (seed / 2147483647) * 2 - 1;
-      }
-      // 简单混响：两路延迟反馈
-      this.verb = this.ctx.createGain();
-      this.verb.gain.value = 0.25;
-      const d1 = this.ctx.createDelay(1);
-      d1.delayTime.value = 0.19;
-      const fb = this.ctx.createGain();
-      fb.gain.value = 0.35;
-      const lp = this.ctx.createBiquadFilter();
-      lp.type = "lowpass";
-      lp.frequency.value = 3000;
-      this.verb.connect(d1);
-      d1.connect(lp);
-      lp.connect(fb);
-      fb.connect(d1);
-      lp.connect(this.master);
-    }
-    bus() {
-      const g = this.ctx.createGain();
-      g.connect(this.master);
-      const v = this.ctx.createGain();
-      v.connect(this.verb);
-      g.connect(v);
-      return g;
-    }
-    env(g, t, a, peak, d) {
-      g.gain.setValueAtTime(0.0001, t);
-      g.gain.exponentialRampToValueAtTime(peak, t + a);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + a + d);
-    }
-    osc(type, f, t, end, out) {
-      const o = this.ctx.createOscillator();
-      o.type = type;
-      o.frequency.setValueAtTime(f, t);
-      o.connect(out);
-      o.start(t);
-      o.stop(end);
-      return o;
-    }
-    noiseSrc(t, end, out) {
-      const s = this.ctx.createBufferSource();
-      s.buffer = this.noise;
-      s.loop = true;
-      s.connect(out);
-      s.start(t, Math.random() * 1.5);
-      s.stop(end);
-      return s;
-    }
-    filter(type, f, q, out) {
-      const b = this.ctx.createBiquadFilter();
-      b.type = type;
-      b.frequency.value = f;
-      b.Q.value = q;
-      b.connect(out);
-      return b;
-    }
-    gain(out) {
-      const g = this.ctx.createGain();
-      g.connect(out);
-      return g;
-    }
-    // t：开始时刻；k：时间缩放（data-duration / 32）；skip：从中间开始时已经过去的秒数
-    play(e, t, k, out, skip = 0) {
-      const a = e.arg;
-      const v = a.v ?? 1;
-      switch (e.type) {
-        case "kick": {
-          const g = this.gain(out);
-          this.env(g, t, 0.003, 0.9 * v, 0.35);
-          const o = this.osc("sine", 150, t, t + 0.45, g);
-          o.frequency.exponentialRampToValueAtTime(42, t + 0.12);
-          break;
-        }
-        case "hat": {
-          const g = this.gain(out);
-          this.env(g, t, 0.002, 0.18 * v, a.open ? 0.18 : 0.05);
-          this.noiseSrc(t, t + 0.25, this.filter("highpass", 8000, 0.7, g));
-          break;
-        }
-        case "clap": {
-          const g = this.gain(out);
-          g.gain.setValueAtTime(0.0001, t);
-          [0, 0.012, 0.024].forEach((d) => {
-            g.gain.setValueAtTime(0.5, t + d);
-            g.gain.exponentialRampToValueAtTime(0.05, t + d + 0.01);
-          });
-          g.gain.setValueAtTime(0.45, t + 0.03);
-          g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
-          this.noiseSrc(t, t + 0.25, this.filter("bandpass", 1500, 1.2, g));
-          break;
-        }
-        case "bass": {
-          const g = this.gain(out);
-          this.env(g, t, 0.005, 0.32, 0.2 * k);
-          const f = this.filter("lowpass", 900, 6, g);
-          f.frequency.setValueAtTime(1400, t);
-          f.frequency.exponentialRampToValueAtTime(220, t + 0.18);
-          this.osc("sawtooth", NOTE(a.n), t, t + 0.3 * k, f);
-          this.osc("square", NOTE(a.n) / 2, t, t + 0.3 * k, this.filter("lowpass", 200, 1, g));
-          break;
-        }
-        case "pad": {
-          const len = e.dur * k - skip;
-          if (len <= 0.05) break;
-          const g = this.gain(out);
-          const peak = 0.05 * v;
-          g.gain.setValueAtTime(0.0001, t);
-          g.gain.exponentialRampToValueAtTime(peak, t + Math.min(0.4, len / 3));
-          g.gain.setValueAtTime(peak, t + len * 0.7);
-          g.gain.exponentialRampToValueAtTime(0.0001, t + len);
-          const f = this.filter("lowpass", a.long ? 2200 : 1300, 1, g);
-          a.notes.forEach((n) => {
-            [-7, 7].forEach((det) => {
-              const o = this.osc("sawtooth", NOTE(n), t, t + len + 0.05, f);
-              o.detune.value = det;
-            });
-          });
-          break;
-        }
-        case "pluck": {
-          const g = this.gain(out);
-          this.env(g, t, 0.003, 0.09 * v, 0.16);
-          const f = this.filter("lowpass", 3200, 4, g);
-          f.frequency.exponentialRampToValueAtTime(600, t + 0.15);
-          this.osc("square", NOTE(a.n), t, t + 0.2, f);
-          break;
-        }
-        case "drone": {
-          const len = e.dur * k - skip;
-          if (len <= 0.05) break;
-          const g = this.gain(out);
-          g.gain.setValueAtTime(0.0001, t);
-          g.gain.exponentialRampToValueAtTime(0.22, t + len * 0.9);
-          g.gain.exponentialRampToValueAtTime(0.0001, t + len + 0.05);
-          const f = this.filter("lowpass", 260, 3, g);
-          f.frequency.linearRampToValueAtTime(900, t + len);
-          [55, 55.6, 82.4].forEach((hz) => this.osc("sawtooth", hz, t, t + len + 0.1, f));
-          break;
-        }
-        case "tick": {
-          const g = this.gain(out);
-          this.env(g, t, 0.001, 0.15 * v, 0.03);
-          this.osc("square", 2400, t, t + 0.05, this.filter("highpass", 1500, 1, g));
-          break;
-        }
-        case "ping": {
-          const g = this.gain(out);
-          this.env(g, t, 0.004, 0.12, 0.18);
-          this.osc("sine", NOTE(a.n), t, t + 0.08, g);
-          this.osc("sine", NOTE(a.n - 5), t + 0.07, t + 0.25, g);
-          break;
-        }
-        case "riser": {
-          const len = a.len * k - skip;
-          if (len <= 0.05) break;
-          const g = this.gain(out);
-          g.gain.setValueAtTime(0.0001, t);
-          g.gain.exponentialRampToValueAtTime(0.35, t + len);
-          g.gain.setValueAtTime(0.0001, t + len + 0.01);
-          const f = this.filter("bandpass", 400, 4, g);
-          f.frequency.exponentialRampToValueAtTime(7000, t + len);
-          this.noiseSrc(t, t + len + 0.02, f);
-          const o = this.osc("sawtooth", 110, t, t + len + 0.02, this.filter("lowpass", 3000, 1, g));
-          o.frequency.exponentialRampToValueAtTime(880, t + len);
-          break;
-        }
-        case "impact": {
-          const g = this.gain(out);
-          this.env(g, t, 0.004, 1.0 * v, 1.6);
-          const o = this.osc("sine", 110, t, t + 1.8, g);
-          o.frequency.exponentialRampToValueAtTime(28, t + 1.4);
-          const n = this.gain(out);
-          this.env(n, t, 0.002, 0.7 * v, 0.9);
-          const f = this.filter("lowpass", 6000, 0.7, n);
-          f.frequency.exponentialRampToValueAtTime(300, t + 0.8);
-          this.noiseSrc(t, t + 1.0, f);
-          break;
-        }
-        case "thud": {
-          const g = this.gain(out);
-          this.env(g, t, 0.003, 0.6 * v, 0.25);
-          const o = this.osc("sine", 90, t, t + 0.3, g);
-          o.frequency.exponentialRampToValueAtTime(40, t + 0.2);
-          break;
-        }
-        case "key":
-        case "type": {
-          const g = this.gain(out);
-          this.env(g, t, 0.001, (e.type === "key" ? 0.5 : 0.3) * v, 0.05);
-          this.noiseSrc(t, t + 0.08, this.filter("bandpass", e.type === "key" ? 2500 : 4000, 2, g));
-          const o = this.osc("square", e.type === "key" ? 180 : 320, t, t + 0.04, this.filter("lowpass", 800, 1, g));
-          o.frequency.exponentialRampToValueAtTime(80, t + 0.04);
-          break;
-        }
-        case "whoosh": {
-          const len = a.len * k - skip;
-          if (len <= 0.05) break;
-          const g = this.gain(out);
-          g.gain.setValueAtTime(0.0001, t);
-          g.gain.exponentialRampToValueAtTime(0.32, t + len * 0.6);
-          g.gain.exponentialRampToValueAtTime(0.0001, t + len);
-          const f = this.filter("bandpass", a.hi ? 1200 : 500, 1.5, g);
-          f.frequency.exponentialRampToValueAtTime(a.hi ? 6000 : 2500, t + len * 0.6);
-          f.frequency.exponentialRampToValueAtTime(800, t + len);
-          this.noiseSrc(t, t + len + 0.02, f);
-          break;
-        }
-        case "blip": {
-          const g = this.gain(out);
-          this.env(g, t, 0.003, 0.16 * v, 0.12);
-          this.osc("triangle", NOTE(a.n), t, t + 0.16, g);
-          break;
-        }
-        case "send": {
-          const g = this.gain(out);
-          this.env(g, t, 0.004, 0.22 * v, 0.35);
-          const o = this.osc("sine", NOTE(a.n ?? 84), t, t + 0.4, g);
-          o.frequency.exponentialRampToValueAtTime(NOTE((a.n ?? 84) + 7), t + 0.06);
-          this.osc("sine", NOTE((a.n ?? 84) + 12), t + 0.05, t + 0.4, g);
-          break;
-        }
-        case "pop": {
-          const g = this.gain(out);
-          this.env(g, t, 0.002, 0.3, 0.1);
-          const o = this.osc("sine", NOTE(a.n ?? 79), t, t + 0.12, g);
-          o.frequency.exponentialRampToValueAtTime(NOTE((a.n ?? 79) + 12), t + 0.05);
-          break;
-        }
-        case "snap": {
-          const g = this.gain(out);
-          this.env(g, t, 0.001, 0.5, 0.12);
-          this.osc("square", 1800, t, t + 0.03, this.filter("highpass", 1000, 1, g));
-          const o = this.osc("sine", 140, t, t + 0.15, g);
-          o.frequency.exponentialRampToValueAtTime(60, t + 0.12);
-          break;
-        }
-        case "zip": {
-          const len = (a.up ? 0.4 : 0.5) * k - skip;
-          if (len <= 0.05) break;
-          const g = this.gain(out);
-          this.env(g, t, 0.01, 0.14, len);
-          const o = this.osc("sawtooth", a.up ? 300 : 1600, t, t + len + 0.02, this.filter("lowpass", 3000, 2, g));
-          o.frequency.exponentialRampToValueAtTime(a.up ? 1600 : 400, t + len);
-          break;
-        }
-        case "chime": {
-          const g = this.gain(out);
-          this.env(g, t, 0.003, 0.2 * v, 1.2);
-          [1, 2.01, 3.03].forEach((m, i) => {
-            const gi = this.gain(g);
-            gi.gain.value = [1, 0.4, 0.2][i];
-            this.osc("sine", NOTE(a.n) * m, t, t + 1.3, gi);
-          });
-          break;
-        }
-        case "shimmer": {
-          const g = this.gain(out);
-          this.env(g, t, 0.2, 0.08, 0.8);
-          this.noiseSrc(t, t + 1.1, this.filter("highpass", 9000, 1, g));
-          break;
-        }
-        default:
-          break;
-      }
-    }
   }
 
   // ---------- 无框舞台（issue #28 / #29）：why.html 上没有播放器外框、没有声音，画面直接长在页面背景上 ----------
@@ -1760,8 +1364,6 @@
   const FEATHER = 56; // 竖版羽化宽度（片子坐标）
   const FEATHER_W = 40; // 宽屏羽化宽度
   const EYE = { x: WD.w / 2, y: 380 }; // 宽屏镜头对准的点落在屏幕哪儿（底下留给字幕）
-  // 宽屏自己的口号 / 片尾时刻：舞台没有声音，对比多留 0.8 秒看清「现在」那一半，片尾照样在 40 秒前收住
-  const WT = { value: 33.6, end: 35.2 };
 
   // 店铺小窗：一家店一个工作台窗口（原生像素画好再缩放），顶上 5 个店铺页签亮着这一家，右边是平台自带的快捷短语
   const CN = { w: 420, h: 228 };
@@ -1893,11 +1495,7 @@
     applyCamW(ctx, cam);
     for (let i = 0; i < SHOPS; i++) {
       const c = cardAt(GRID_A, i);
-      const k = 1 + pulse(u) * 0.006;
       ctx.save();
-      ctx.translate(c.x + c.w / 2, c.y + c.h / 2);
-      ctx.scale(k, k);
-      ctx.translate(-(c.x + c.w / 2), -(c.y + c.h / 2));
       shopCard(ctx, i, u, c, "edit");
       const st = shopState(i, u);
       if (st.phase === "sel" || st.phase === "type") {
@@ -1989,7 +1587,7 @@
       ctx.save();
       ctx.globalAlpha = a * clamp(pop, 0, 1);
       ctx.translate(c.x + c.w / 2, c.y + c.h / 2);
-      const k = lerp(0.6, 1, pop) * (1 + pulse(u) * 0.006);
+      const k = lerp(0.6, 1, pop);
       ctx.scale(k, k);
       ctx.translate(-(c.x + c.w / 2), -(c.y + c.h / 2));
       shopCard(ctx, i, u, c, "use");
@@ -2056,7 +1654,7 @@
 
   // ④ 左右对比：以前改 20 次 ｜ 现在只改 1 次，全店都能用
   function wideCompare(ctx, u) {
-    const a = win(u, T.compare, WT.value + 0.3, CUT);
+    const a = win(u, T.compare, T.value + 0.3, CUT);
     if (a <= 0) return;
     const L = WD.w / 4;
     const R = (WD.w * 3) / 4;
@@ -2121,9 +1719,9 @@
 
   // 「节约时间，快速高效率」：一整行砸在正中，片尾缩到「话术精灵」下面
   function wideSlogan(ctx, u) {
-    if (u < WT.value) return;
-    const land = sm(WT.value, WT.value + 0.22, u, easeOut);
-    const settle = sm(WT.end, WT.end + 0.8, u);
+    if (u < T.value) return;
+    const land = sm(T.value, T.value + 0.22, u, easeOut);
+    const settle = sm(T.end, T.end + 0.8, u);
     const s = lerp(lerp(1.6, 1, land), 0.5, settle);
     ctx.save();
     ctx.globalAlpha = land;
@@ -2131,11 +1729,11 @@
     ctx.scale(s, s);
     segs(ctx, [{ t: "节约时间，", color: HOT }, { t: "快速高效率", color: FG }], 0, 0, { size: 128, weight: 900, align: "center" });
     ctx.restore();
-    if (u < WT.end + 0.4) glow(ctx, WD.w / 2, EYE.y, 640, "rgba(255,107,44,0.8)", 0.35 * land * (1 - settle));
+    if (u < T.end + 0.4) glow(ctx, WD.w / 2, EYE.y, 640, "rgba(255,107,44,0.8)", 0.35 * land * (1 - settle));
   }
 
   function wideEnd(ctx, u, opts) {
-    const a = sm(WT.end, WT.end + 0.6, u);
+    const a = sm(T.end, T.end + 0.6, u);
     if (a <= 0) return;
     ctx.save();
     ctx.globalAlpha = a;
@@ -2143,17 +1741,17 @@
     text(ctx, "话术精灵", WD.w / 2, 336, { size: 96, weight: 900 });
     text(ctx, "SoftTalk", WD.w / 2, 418, { size: 38, weight: 600, color: MUTED, font: MONO });
     ctx.restore();
-    const w2 = sm(WT.end + 0.8, WT.end + 1.3, u, easeOut);
+    const w2 = sm(T.end + 0.8, T.end + 1.3, u, easeOut);
     if (w2 > 0) {
       ctx.save();
       ctx.globalAlpha = w2;
-      const p = easeBack(clamp((u - WT.end - 1.0) / 0.4, 0, 1));
+      const p = easeBack(clamp((u - T.end - 1.0) / 0.4, 0, 1));
       ctx.translate(WD.w / 2, 680);
       ctx.scale(p, p);
       rr(ctx, -300, -72, 600, 144, 72);
       ctx.fillStyle = ACCENT;
       ctx.fill();
-      const n = clamp(Math.floor((u - WT.end - 1.3) / 0.08), 0, WECHAT.length);
+      const n = clamp(Math.floor((u - T.end - 1.3) / 0.08), 0, WECHAT.length);
       segs(ctx, [{ t: WECHAT.slice(0, n), color: ON_ACCENT }, { t: WECHAT.slice(n), color: "rgba(0,0,0,0)" }], 0, 4, { size: 72, weight: 800, align: "center" });
       ctx.restore();
       glow(ctx, WD.w / 2, 680, 460, "rgba(255,107,44,0.7)", 0.2 * w2);
@@ -2173,12 +1771,12 @@
     wideEnd(ctx, u, opts);
     impact(ctx, u, T.stamp, { color: "255,59,48", strength: 0.8, x: EYE.x, y: EYE.y });
     impact(ctx, u, T.brand, { strength: 0.7, x: WD.w / 2, y: 544 });
-    impact(ctx, u, WT.value, { strength: 1, x: WD.w / 2, y: EYE.y });
+    impact(ctx, u, T.value, { strength: 1, x: WD.w / 2, y: EYE.y });
   }
 
   // 宽屏字幕：画面底部一条通栏，左边一道竖的品牌橙；右边留给计数
-  const WIDE_CAPTIONS = [
-    { from: START - 1, to: 8.8, l1: "开了[好几个平台]，每个平台好几家店", l2: "每家店都有[平台自带的快捷短语]" },
+  const WIDE_CAPTIONS = onStage([
+    { from: START - 1, to: 8.85, l1: "开了[好几个平台]，每个平台好几家店", l2: "每家店都有[平台自带的快捷短语]" },
     { from: 8.9, to: T.grind, l1: "可话术要[经常优化]", l2: "比如发货时间改了" },
     { from: T.grind + 0.1, to: T.done - 0.05, l1: "改一句话术", l2: "[每家店]都得重新编辑一遍" },
     { from: T.done, to: T.reset - 0.05, l1: "20 家店，终于改完了……", l2: "" },
@@ -2187,15 +1785,15 @@
     { from: T.solve + 0.1, to: SYNC.s - 0.1, l1: "用话术精灵", l2: "话术[只改一次]" },
     { from: SYNC.s, to: 27.4, l1: "改好的这一句，[每家店]都能用", l2: "双击贴进输入框，回车发出" },
     { from: 27.5, to: T.compare - 0.05, l1: "[20 家店]，用的是同一句", l2: "不用再一家家去改" },
-  ];
+  ]);
   const wideBand = (u) => win(u, START - 1, T.turn, 0.3) + win(u, T.solve, T.compare, 0.3);
   const CAP = { x: 104, bar: 76, l1: 792, l2: 850, maxW: 1000 };
-  function wideCaptions(ctx, u) {
+  function wideCaptions(ctx, s) {
     WIDE_CAPTIONS.forEach((c) => {
-      const a = win(u, c.from, c.to, 0.18);
+      const a = win(s, c.s0, c.s1, CAP_FADE);
       if (a <= 0) return;
       const hot = c.red ? RED : HOT;
-      const rise = easeOut(clamp((u - c.from) / 0.3, 0, 1));
+      const rise = easeOut(clamp((s - c.s0) / 0.45, 0, 1));
       ctx.save();
       ctx.globalAlpha = a;
       ctx.translate(0, (1 - rise) * 14);
@@ -2301,26 +1899,25 @@
   }
 
   // 版式按视口宽度挑（同 CSS 的 768px 断点）；没有 matchMedia 时退回看那一栏的宽度
-  const wideQuery = window.matchMedia ? window.matchMedia(WIDE_MQ) : null;
+  const wideQuery = globalThis.matchMedia ? globalThis.matchMedia(WIDE_MQ) : null;
   function stageFrame(width) {
     const wide = wideQuery ? wideQuery.matches : width >= 768;
     return wide ? { key: "wide", ...WD } : { key: "portrait", w: W, h: H };
   }
 
-  // u 是片子时间（0–BASE）；ctx 已经按设计坐标缩放好
-  function drawStage(ctx, u, key, opts) {
-    const su = u + START;
+  // s 是舞台时间（0–BASE），按 PACE 换成剧本秒再画；ctx 已经按设计坐标缩放好
+  function drawStage(ctx, s, key, opts) {
+    const su = scriptAt(s);
     const k = ctx.getTransform().a; // 设计坐标 → 画布像素
+    use(themeNow());
     if (key === "portrait") {
-      use(themeNow(), true, true);
       const img = feathered(Math.round(W * k), Math.round(H * k), FEATHER * k, (g) => {
         g.setTransform(k, 0, 0, k, 0, 0);
-        render(g, su, opts);
+        render(g, su, s, opts);
       });
       ctx.drawImage(img, 0, 0, W, H);
       return;
     }
-    use(themeNow(), true, false);
     const img = feathered(Math.round(WD.w * k), Math.round(WD.h * k), FEATHER_W * k, (g) => {
       g.setTransform(k, 0, 0, k, 0, 0);
       renderWide(g, su, opts);
@@ -2328,43 +1925,35 @@
       eraseStrip(g, su);
     });
     ctx.drawImage(img, 0, 0, WD.w, WD.h);
-    wideCaptions(ctx, su);
+    wideCaptions(ctx, s);
     wideCounter(ctx, su);
   }
 
-  // ---------- 挂载：why.html 走无框舞台（assets/js/film-stage.js）；出片工具从同一次 mountFilm 调用里截 9:16 选项 ----------
+  // ---------- 挂载：why.html 走无框舞台（assets/js/film-stage.js） ----------
   function mount(root) {
     const opts = { logo: new Image() };
     opts.logo.src = root.dataset.logo || "assets/logo.png";
-    const video = globalThis.FilmPageTurn.compose({ width: W, height: H, render: (ctx, u) => render(ctx, u + START, opts), turns: TURNS }).render;
     const summary = `开了很多家店的客服，京东、天猫、拼多多、抖音每个平台都有好几家店，每家店都有平台自带的快捷短语；话术要经常优化，改一句就得每家店都重新编辑一遍，20 家店改 20 次，下次再优化又是 20 遍，工作量太大，而且完全没必要。所以我做了一个专门管理话术的软件——话术精灵：话术只改一次，所有店铺都能用，一屏一家店：话术精灵磁吸在聊天窗口右边，双击话术贴进输入框、回车发出，按 Alt+Tab 换到下一家店，同一句接着用。以前改 20 次，现在改 1 次。节约时间，快速高效率。作者账号 ${WECHAT}。`;
     const film = window.mountFilm(root, {
       clock: "stage",
+      base: BASE,
       stage: {
         frame: stageFrame,
-        draw: (ctx, u, key) => drawStage(ctx, u, key, opts),
+        draw: (ctx, s, key) => drawStage(ctx, s, key, opts),
         fade: { in: 0.45, out: 0.7 },
         label: `循环动画「改一句话术，要改 20 次？」（无声）：${summary}`,
         classes: { canvas: "why-stage-canvas", controls: "why-stage-controls", button: "why-stage-btn" },
       },
-      // 下面是 9:16 竖屏出片（tools/export-films.mjs）用的：黑底片子配色、翻页、声音。舞台不用它们，也不建任何音频节点。
-      base: BASE,
-      duration: BASE,
-      width: W,
-      height: H,
-      still: 0,
-      label: `短片「改一句话术，要改 20 次？」（${BASE} 秒，有声）：${summary}`,
-      render: (ctx, u) => {
-        use("dark", false, true);
-        video(ctx, u);
-      },
-      score: buildScore(),
-      createSynth: () => new Synth(),
     });
     // 小精灵图加载好了再画一次
     opts.logo.addEventListener("load", () => film.refresh());
     root.whyFilm = film;
   }
 
+  // Node 测试（tests/why-stage.test.mjs）不挂页面，只取节奏与字幕时刻来量
+  if (typeof document === "undefined") {
+    globalThis.__whyFilm = { BASE, START, SCRIPT, T, scriptAt, stageAt, CAP_FADE, captions: { portrait: CAPTIONS, wide: WIDE_CAPTIONS } };
+    return;
+  }
   document.querySelectorAll("[data-why-film]").forEach(mount);
 })();

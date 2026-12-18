@@ -1,10 +1,10 @@
 // why.html 的无框舞台（issue #28 / #29）：没有播放器外框、封面、进度条与声音；一打开就自动循环；跟着网站主题换色；
 // 桌面是原生 16:9 宽屏构图、手机是 9:16；舞台下面不再有按钮；
-// 9:16 出片（tools/export-films.mjs）要的选项仍交给 mountFilm；diff / freight / guide 三页不受影响。
+// 不再有 MP4 出片与声音；节奏不受 32 秒限制，每句字幕都停够读完；diff / freight / guide 三页不受影响。
 // 读的是已提交的构建产物与源文件；真实播放、换色、四角透明由浏览器验收（docs/ai-context/build-test-deploy.md）。
 // 运行：node --test tests/
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { test } from "node:test";
 import vm from "node:vm";
@@ -25,7 +25,7 @@ test("why.html 用无框舞台，不再挂竖屏播放器", () => {
   const main = html.slice(html.indexOf("<main"), html.indexOf("</main>"));
   assert.doesNotMatch(main, /class="actions"|先看演示|下载 Windows 版/);
   const order = scripts(html).filter((s) => /film|platform-chat/.test(s));
-  assert.deepEqual(order, ["assets/js/film-engine.js", "assets/js/film-stage.js", "assets/js/platform-chat.js", "assets/js/film-page-turn.js", "assets/js/why-film.js"]);
+  assert.deepEqual(order, ["assets/js/film-engine.js", "assets/js/film-stage.js", "assets/js/platform-chat.js", "assets/js/why-film.js"]);
 });
 
 test("舞台播放器：不建声音、自动循环、主题一换就重画、小按钮有 aria-label", () => {
@@ -158,7 +158,7 @@ test("why-film 宽屏：原生 1600×900 另编排，不再把 9:16 画面贴在
   for (const copy of ["改 1 句，改 ", " 次，全店都能用", "节约时间，", "快速高效率"]) assert.ok(js.includes(copy), copy);
 });
 
-test("why-film：白天 / 黑夜两套配色，舞台按 data-theme 取色；出片仍是 1080×1920 黑夜配色带声音", () => {
+test("why-film：白天 / 黑夜两套配色，舞台按 data-theme 取色；没有声音、出片和翻页", () => {
   const js = read("assets/js/why-film.js");
   const light = js.match(/light: \{([^}]*)\}/)[1];
   for (const c of ['fg: "#2a1a12"', 'surface: "#fffdf8"', 'accent: "#ff6b2c"', 'red: "#d93829"']) assert.ok(light.includes(c), c);
@@ -166,12 +166,48 @@ test("why-film：白天 / 黑夜两套配色，舞台按 data-theme 取色；出
   for (const c of ['fg: "#f5f5f5"', 'accent: "#ff6b2c"']) assert.ok(dark.includes(c), c);
   assert.match(js, /dataset\.theme === "dark" \? "dark" : "light"/);
   assert.match(js, /clock: "stage"/);
-  // 出片选项
-  assert.match(js, /const W = 1080;/);
-  assert.match(js, /const H = 1920;/);
-  assert.match(js, /width: W,\s*height: H,/);
-  assert.match(js, /use\("dark", false, true\);\s*video\(ctx, u\);/);
-  assert.match(js, /score: buildScore\(\),\s*createSynth: \(\) => new Synth\(\),/);
+  // issue #29：MP4 出片工具删了，why-film 不再带 Web Audio 合成、配乐、翻页和出片选项
+  const code = strip(js);
+  assert.doesNotMatch(code, /AudioContext|Synth|buildScore|score:|createSynth|FilmPageTurn|TURNS|duration:|\bSTAGE\b|pulse\(/);
+  assert.ok(!existsSync(resolve(repo, "tools/export-films.mjs")), "tools/export-films.mjs 应已删除");
+  assert.ok(!existsSync(resolve(repo, "tools/film-export")), "tools/film-export/ 应已删除");
+});
+
+// 节奏（issue #29）：舞台秒 → 剧本秒由 PACE 决定；每句字幕完整（不透明）停留的舞台秒数按字数定，最少 2.2、最多要求 3.8 秒
+test("why-film 节奏：不再挤进 32 秒，每句字幕都停够读完，时间单调往前走", () => {
+  const sandbox = {};
+  sandbox.globalThis = sandbox;
+  vm.runInNewContext(read("assets/js/why-film.js"), sandbox);
+  const f = sandbox.__whyFilm;
+  assert.ok(f.BASE >= 48 && f.BASE <= 75, `一圈 ${f.BASE} 秒`);
+  assert.ok(Math.abs(f.scriptAt(0) - f.START) < 1e-9 && Math.abs(f.scriptAt(f.BASE) - f.SCRIPT) < 1e-9, "首尾对齐剧本");
+  let prev = f.scriptAt(0);
+  for (let s = 0.02; s <= f.BASE; s += 0.02) {
+    const u = f.scriptAt(s);
+    assert.ok(u >= prev - 1e-9, `${s.toFixed(2)} 秒时间倒退`);
+    assert.ok(u - prev <= 0.02 * 1.5, `${s.toFixed(2)} 秒比原速快太多`);
+    prev = u;
+  }
+  const LOOP_FADE_IN = 0.45; // 舞台圈头淡入
+  for (const [layout, list] of Object.entries(f.captions)) {
+    assert.ok(list.length >= 9, layout);
+    for (const c of list) {
+      const chars = (c.l1 + c.l2).replace(/[[\] ]/g, "").length;
+      const need = Math.min(3.8, Math.max(2.2, 1.2 + 0.1 * chars));
+      const full = c.s1 - f.CAP_FADE - Math.max(c.s0 + f.CAP_FADE, LOOP_FADE_IN);
+      assert.ok(full >= need, `${layout}「${c.l1}」只完整停 ${full.toFixed(2)} 秒，要 ${need.toFixed(2)} 秒`);
+    }
+    for (let i = 1; i < list.length; i++) assert.ok(list[i].s0 >= list[i - 1].s1 - 1e-6, `${layout}「${list[i].l1}」和上一句叠在一起`);
+  }
+  // 关键几幕放慢：48 → 24、16 家一家家改、话术精灵只改一次、左右对比、口号、片尾账号都至少几秒
+  const span = (a, b) => f.stageAt(b) - f.stageAt(a);
+  assert.ok(span(8.9, 10.2) >= 3, "第一家 48 → 24");
+  assert.ok(span(13.45, 15.4) >= 2.8, "后面 16 家一家家改");
+  assert.ok(span(22.55, 23.75) >= 2.5, "话术精灵里只改一次");
+  assert.ok(span(24.35, 27.4) >= 4, "橙色连线连到 20 家店");
+  assert.ok(span(f.T.compare, f.T.value) >= 5.5, "左右对比");
+  assert.ok(span(f.T.value, f.T.end) >= 3.2, "节约时间，快速高效率");
+  assert.ok(span(f.T.end + 2.1, f.SCRIPT) >= 3, "片尾账号");
 });
 
 test("diff / freight / guide 不受影响：不加载舞台脚本与样式", () => {
