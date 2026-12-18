@@ -1,6 +1,7 @@
 // 无框舞台（issue #28，先在 why.html 试点）：画面直接长在页面背景上——没有黑框、封面、进度条，也没有声音。
-// 进入视野就自动播、首尾淡出淡入地循环；角上只留两颗低对比的小按钮（暂停 / 继续、从头播放）。
-// prefers-reduced-motion 时不自动播，停在片子给的干净一帧，访客点「继续播放」照样能播。
+// 页面一打开就从第 0 秒自动播（issue #29：不等点击、也不等 IntersectionObserver 第一次回调）、首尾淡出淡入地循环；
+// 整个滚出视野或标签页切到后台才暂停，回来接着播。角上只留两颗低对比的小按钮（暂停 / 继续、从头播放）。
+// 不看 prefers-reduced-motion：Windows / 远程桌面上关掉系统窗口动画，Chrome / Edge 就报 reduce，舞台会一打开就定住（issue #29）。
 // 网站切白天 / 黑夜（<html data-theme>）时当场重画，片子自己按主题取色。
 //
 // 不改 film-engine.js（freight / diff / guide 三页照旧）：这里把 window.mountFilm 包一层，只接 clock: "stage"，
@@ -10,7 +11,6 @@
 //   mountFilm(root, { clock: "stage", base, stage: {
 //     frame(width) → { w, h, key }   // 容器所在那一栏宽 width（CSS px）时用哪种版式、设计尺寸多大
 //     draw(ctx, u, key)              // 按设计坐标画第 u 秒（0 ≤ u < base），底色透明
-//     still                          // 减少动效时停的那一帧
 //     fade: { in, out }              // 圈头淡入、圈尾淡出的秒数，循环接缝处不跳
 //     label                          // 画布的 aria-label
 //     classes: { canvas, controls, button }
@@ -53,10 +53,9 @@
     root.replaceChildren(canvas, bar);
 
     const ctx = canvas.getContext("2d");
-    const reduce = window.matchMedia ? matchMedia("(prefers-reduced-motion: reduce)") : { matches: false };
-    let u = reduce.matches ? s.still : 0;
-    let userPaused = reduce.matches;
-    let onScreen = false;
+    let u = 0;
+    let userPaused = false;
+    let onScreen = true; // 先当作看得见：一打开就播，IntersectionObserver 只负责「整个滚出去」时停
     let running = false;
     let raf = 0;
     let last = 0;
@@ -146,9 +145,6 @@
       draw();
       setPaused(false);
     });
-    reduce.addEventListener?.("change", () => {
-      if (reduce.matches) setPaused(true);
-    });
 
     if ("IntersectionObserver" in window) {
       new IntersectionObserver(
@@ -156,10 +152,8 @@
           onScreen = entry.isIntersecting;
           sync();
         },
-        { threshold: 0.2 },
+        { threshold: 0 },
       ).observe(root);
-    } else {
-      onScreen = true;
     }
     document.addEventListener("visibilitychange", sync);
     // 网站主题一换就重画（暂停时也一样，下一帧不用等）

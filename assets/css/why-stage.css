@@ -1,5 +1,5 @@
 /* ==========================================================================
-   why.html 的无框舞台（issue #28）：why-film.js 在透明画布上现画，经 film-stage.js 自动循环播放。
+   why.html 的无框舞台（issue #28；#29 起桌面是原生 16:9 宽屏）：why-film.js 在透明画布上现画，经 film-stage.js 自动循环播放。
    没有外框、黑底、封面、进度条与声音；画面四边已在画布里羽化，直接长在页面背景上。
    画面配色由 why-film.js 按 <html data-theme> 现取；这里只管尺寸和角上的两颗小按钮（跟网站变量走）。
    ========================================================================== */
@@ -9,13 +9,13 @@
   margin: 0 auto;
 }
 
-/* 宽屏：3:2 舞台铺满内容宽，桌面上不超过一屏高 */
-.why-stage[data-layout="landscape"] {
-  width: min(100%, calc((100svh - 150px) * 3 / 2));
-  min-width: min(100%, 600px);
+/* 桌面（视口 ≥ 768px，issue #29）：原生 16:9 宽屏构图，铺满内容宽；矮屏上不超过一屏高 */
+.why-stage[data-layout="wide"] {
+  width: min(100%, calc((100svh - 150px) * 16 / 9));
+  min-width: min(100%, 640px);
 }
 
-/* 窄屏（手机）：9:16 竖版，居中 */
+/* 手机（视口 < 768px）：9:16 竖版，居中 */
 .why-stage[data-layout="portrait"] {
   width: min(100%, 480px);
 }
@@ -78,18 +78,13 @@
   stroke-linecap: round;
 }
 
-/* 舞台下面那行按钮跟舞台一起居中 */
-.why-stage ~ .actions {
-  justify-content: center;
-}
-
 /* 还没跑 JS 时先占住位置，不跳版 */
 .why-stage:not([data-layout]) {
-  aspect-ratio: 3 / 2;
-  width: min(100%, calc((100svh - 150px) * 3 / 2));
+  aspect-ratio: 16 / 9;
+  width: min(100%, calc((100svh - 150px) * 16 / 9));
 }
 
-@media (max-width: 700px) {
+@media (max-width: 767px) {
   .why-stage:not([data-layout]) {
     aspect-ratio: 9 / 16;
     width: min(100%, 480px);

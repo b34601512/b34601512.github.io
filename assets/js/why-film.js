@@ -6,7 +6,7 @@
 // 画面与声音都是剧本时间 u（0–40 秒）的函数，播放时片子时间 = u − START（共 32 秒）：拖到哪一秒都能还原同一帧，声音按同一条时间线排程。
 //
 // issue #28：why.html 上不再是播放器，而是无框、无声、自动循环的舞台（assets/js/film-stage.js），画面按网站白天 / 黑夜换色（PALETTES）、
-// 宽屏另有 3:2 版式（drawStage）。9:16 黑底带声音的版本仍交给 mountFilm，供 tools/export-films.mjs 出片。
+// issue #29：桌面是原生 16:9（1600×900）另编排的宽屏版（renderWide），手机仍是 9:16 竖版（drawStage）。9:16 黑底带声音的版本仍交给 mountFilm，供 tools/export-films.mjs 出片。
 // 挂到页面：放一个容器 <div class="why-stage" data-why-film></div>，引 assets/css/why-stage.css 与
 // film-engine.js、film-stage.js、platform-chat.js、film-page-turn.js、why-film.js（都 defer，按这个顺序）。
 (() => {
@@ -1745,42 +1745,523 @@
     }
   }
 
-  // ---------- 无框舞台（issue #28）：why.html 上没有播放器外框、没有声音，画面直接长在页面背景上 ----------
-  // 两种版式（按页面那一栏的宽度挑）：
-  //   portrait  窄屏（手机）：整片 9:16 照画，字幕在画面上方，字幕后面的画面擦淡
-  //   landscape 宽屏（≥ STAGE_WIDE）：3:2，片子的画面占右边一块（取景按场景上下平移，只裁掉空白），字幕放大摆在左栏；
-  //             没有字幕的段落（「所以我做了一个软件」、20 次 vs 1 次、口号、片尾）画面滑回正中
+  // ---------- 无框舞台（issue #28 / #29）：why.html 上没有播放器外框、没有声音，画面直接长在页面背景上 ----------
+  // 两种版式（按视口宽度挑）：
+  //   portrait 手机（视口 < 768px）：整片 9:16 照画，字幕在画面上方，字幕后面的画面擦淡
+  //   wide     桌面（视口 ≥ 768px，issue #29）：原生 16:9（1600×900）另编排的一版。同一个故事、同一套文案与配色、
+  //            同样的平台工作台（platform-chat.js）和话术精灵主界面，但每一幕都按宽屏重新构图——
+  //            ① 20 家店 5 列 × 4 行铺满整幅（一行一个平台），推近一家看 48 → 24，再拉远看后面的店一家家亮起来、又一家家改；
+  //            ② 话术精灵主界面站在左边，20 家店排在它右边，48 → 24 只改这一次；
+  //            ③ 橙色的连线从那一行出发，一家家连到 20 家店，每家聊天栏里发出的都是同一句「24 小时」；
+  //            ④ 左右对比「以前 / 现在」→ 口号 → 片尾账号。字幕是画面底部一条通栏，不再是「左栏字幕 + 右边一块竖屏」。
   // 画面先画到一张离屏图层上、四边羽化（镜头推近时窗口被裁的地方也是软边），再贴到舞台上，页面上看不到任何矩形边。
-  const STAGE_WIDE = 640;
-  const LAND = { w: 1800, h: 1200 };
-  const CROP_H = 1440; // 宽屏里画面这一块显示片子的多高（片子坐标）
-  const PANE_K = LAND.h / CROP_H;
-  const PANE_W = W * PANE_K;
-  const FEATHER = 56; // 羽化宽度（片子坐标）
-  // 宽屏取景：片子坐标里从 y0 往下 CROP_H 高（剧本秒；同一时刻写两条 = 在快切处一下换过去）
-  const CROP = [
-    { u: START, y: 440 }, // 四个工作台 + 计数
-    { u: T.turn, y: 440 },
-    { u: T.turn, y: 150 }, // 所以我做了一个软件 → 话术精灵
-    { u: T.solve, y: 150 },
-    { u: T.solve, y: 420 }, // 一屏一家店 + 磁吸的话术精灵
-    { u: T.compare, y: 420 },
-    { u: T.compare, y: 200 }, // 20 次 vs 1 次
-    { u: T.value - 0.2, y: 200 },
-    { u: T.value + 0.2, y: 160 }, // 口号
-    { u: T.end - 0.1, y: 160 },
-    { u: T.end + 0.7, y: 80 }, // 片尾
-  ];
-  function cropY(u) {
-    let i = 0;
-    while (i + 1 < CROP.length && CROP[i + 1].u <= u) i++;
-    const a = CROP[i];
-    const b = CROP[i + 1];
-    if (!b || u <= a.u) return a.y;
-    return lerp(a.y, b.y, easeIO((u - a.u) / (b.u - a.u)));
+  const WIDE_MQ = "(min-width: 768px)";
+  const WD = { w: 1600, h: 900 };
+  const FEATHER = 56; // 竖版羽化宽度（片子坐标）
+  const FEATHER_W = 40; // 宽屏羽化宽度
+  const EYE = { x: WD.w / 2, y: 380 }; // 宽屏镜头对准的点落在屏幕哪儿（底下留给字幕）
+  // 宽屏自己的口号 / 片尾时刻：舞台没有声音，对比多留 0.8 秒看清「现在」那一半，片尾照样在 40 秒前收住
+  const WT = { value: 33.6, end: 35.2 };
+
+  // 店铺小窗：一家店一个工作台窗口（原生像素画好再缩放），顶上 5 个店铺页签亮着这一家，右边是平台自带的快捷短语
+  const CN = { w: 420, h: 228 };
+  const cardOpts = { list: false, side: "quick", compact: true, sideW: 176, headH: 28, inputH: 42, notice: false, agent: false, pddAlert: false, tabW: 62 };
+  function cardChat(p) {
+    const d = PCX().dims(PLATS[p], cardOpts);
+    return { x: d.left, y: d.top, w: CN.w - d.left - cardOpts.sideW, h: CN.h - d.top };
   }
-  // 画面在左右的位置：有字幕时靠右，没有时回到正中
-  const paneX = (u) => lerp((LAND.w - PANE_W) / 2, LAND.w - PANE_W, clamp(captionBand(u), 0, 1));
+  let cardGeoCache = null;
+  const cardGeo = (p) => {
+    if (!cardGeoCache) {
+      const ctx = document.createElement("canvas").getContext("2d");
+      const shops = Array.from({ length: ROWS }, () => ({}));
+      cardGeoCache = PLATS.map((plat, i) => PCX().draw(ctx, plat, cardChat(i), { ...cardOpts, shops }));
+    }
+    return cardGeoCache[p];
+  };
+  // 第 i 家店：一行一个平台（platOf），一列一家店（tabOf）。A＝第一幕铺满整幅；B＝第二、三幕排在话术精灵右边
+  const GRID_A = { x: 56, y: 44, k: 280 / CN.w, gx: 22, gy: 20 };
+  const GRID_B = { x: 484, y: 165, k: 196 / CN.w, gx: 14, gy: 14 };
+  const cardAt = (g, i) => {
+    const w = CN.w * g.k;
+    const h = CN.h * g.k;
+    return { x: g.x + tabOf(i) * (w + g.gx), y: g.y + platOf(i) * (h + g.gy), w, h, k: g.k };
+  };
+
+  // 我们发出去的那句（聊天栏右边，平台自己的「己方」气泡色，24 用品牌橙压深）
+  function ownBubble(ctx, plat, r, pop) {
+    if (pop <= 0) return;
+    const sk = PCX().SKINS[plat];
+    ctx.font = `400 10px ${SANS}`;
+    const w = ctx.measureText(PRE + NEW + POST).width + 14;
+    const x = r.x + r.w - 30 - w;
+    const y = r.y + 40;
+    ctx.save();
+    ctx.translate(x + w, y + 11);
+    ctx.scale(pop, pop);
+    ctx.translate(-(x + w), -(y + 11));
+    PCX().face(ctx, r.x + r.w - 26, y, 18, { shape: sk.avatar, bg: sk.accent });
+    rr(ctx, x, y, w, 22, 4);
+    ctx.fillStyle = sk.own;
+    ctx.fill();
+    segs(ctx, [{ t: PRE, color: "#1f2329" }, { t: NEW, color: "#c2410c" }, { t: POST, color: "#1f2329" }], x + 7, y + 11.5, { size: 10, weight: 400 });
+    ctx.restore();
+  }
+
+  // 一家店的小窗。mode = "edit"：第一幕，在右边平台自带的快捷短语里改那一句；mode = "use"：第三幕，聊天栏里发出话术精灵那一句
+  function shopCard(ctx, i, u, c, mode) {
+    const p = platOf(i);
+    const plat = PLATS[p];
+    const done = (j) => (mode === "edit" ? shopState(j, u).phase === "saved" : u >= arriveAt(j));
+    const shops = Array.from({ length: ROWS }, (_, t) => ({ done: done(t * COLS + p) }));
+    ctx.save();
+    ctx.translate(c.x, c.y);
+    ctx.scale(c.k, c.k);
+    const g = PCX().draw(ctx, plat, cardChat(p), { ...cardOpts, shops, active: tabOf(i), customer: "小陈", frame: FRAME });
+    ctx.save();
+    rr(ctx, g.msgs.x, g.msgs.y, g.msgs.w, g.msgs.h, 0);
+    ctx.clip();
+    askBubble(ctx, plat, g.msgs);
+    if (mode === "use") ownBubble(ctx, plat, g.msgs, easeBack(clamp((u - arriveAt(i)) / 0.25, 0, 1)));
+    ctx.restore();
+    if (mode === "edit") quickRows(ctx, g.side, i, u);
+    ctx.restore();
+  }
+
+  // 卡片角上的完成章 + 刚完成那一下的光
+  function cardDone(ctx, c, at, u, lw) {
+    if (u < at) return;
+    const pop = easeBack(clamp((u - at) / 0.25, 0, 1));
+    const flash = 1 - sm(0, 0.5, u - at);
+    if (flash > 0) glow(ctx, c.x + c.w / 2, c.y + c.h / 2, c.w * 0.7, "rgba(255,107,44,0.9)", flash * 0.45);
+    rr(ctx, c.x, c.y, c.w, c.h, 4);
+    ctx.lineWidth = lw;
+    ctx.strokeStyle = `rgba(255,107,44,${0.35 + 0.55 * flash})`;
+    ctx.stroke();
+    ctx.save();
+    ctx.translate(c.x + c.w - 4, c.y + 4);
+    ctx.scale(pop, pop);
+    check(ctx, 0, 0, c.w * 0.05);
+    ctx.restore();
+  }
+
+  // 镜头：对准点落在 EYE；z = 1 时就是原样
+  function applyCamW(ctx, cam) {
+    ctx.translate(EYE.x, EYE.y);
+    ctx.scale(cam.z, cam.z);
+    ctx.translate(-cam.x, -cam.y);
+  }
+  const WV = (u, z = 1) => ({ u, x: EYE.x, y: EYE.y, z });
+  // 推近某一家：对准它快捷短语里「发货时间」那一行，左边带一点聊天栏
+  const W_FOCUS = 3.4;
+  function focusW(i, u, z = W_FOCUS) {
+    const c = cardAt(GRID_A, i);
+    const s = cardGeo(platOf(i)).side;
+    return { u, x: c.x + (s.x + s.w / 2 - 34) * c.k, y: c.y + (s.y + 4 + editSlot(s.h) * QROW + 16) * c.k, z };
+  }
+  let camShopsW = null;
+  const CAM_SHOPS_W = () =>
+    (camShopsW ||= [
+      WV(START),
+      WV(START + 0.15),
+      focusW(0, 8.75),
+      focusW(0, T.grind),
+      { ...focusW(1, 10.8), dip: 0.35 },
+      focusW(1, 11.4),
+      { ...focusW(2, 11.8), dip: 0.3 },
+      focusW(2, 12.85),
+      { ...focusW(3, 13.1), dip: 0.25 },
+      focusW(3, 13.45),
+      WV(14.2),
+      WV(T.stamp),
+      WV(T.stamp + 0.12, 1.04),
+      WV(T.turn),
+      WV(T.turn + 0.6, 0.85),
+    ]);
+
+  // ① 20 家店铺满整幅：推近第一家改 48 → 24，镜头一家家跟，拉远后剩下的店一家家亮起来；改完又全部打回原形、盖章「没必要」
+  function wideShops(ctx, u) {
+    if (u > T.turn + CUT) return;
+    const out = 1 - sm(T.turn, T.turn + CUT, u);
+    const cam = camAt(CAM_SHOPS_W(), u);
+    const shake = (1 - sm(T.stamp, T.stamp + 0.35, u)) * (u >= T.stamp ? 18 : 0);
+    const lw = 3 / cam.z;
+    const reset = u >= T.reset ? win(u, T.reset, T.reset + 0.9, 0.15) : 0;
+    ctx.save();
+    ctx.globalAlpha = out;
+    ctx.translate(Math.sin(u * 83) * shake, Math.cos(u * 61) * shake);
+    applyCamW(ctx, cam);
+    for (let i = 0; i < SHOPS; i++) {
+      const c = cardAt(GRID_A, i);
+      const k = 1 + pulse(u) * 0.006;
+      ctx.save();
+      ctx.translate(c.x + c.w / 2, c.y + c.h / 2);
+      ctx.scale(k, k);
+      ctx.translate(-(c.x + c.w / 2), -(c.y + c.h / 2));
+      shopCard(ctx, i, u, c, "edit");
+      const st = shopState(i, u);
+      if (st.phase === "sel" || st.phase === "type") {
+        rr(ctx, c.x, c.y, c.w, c.h, 4);
+        ctx.lineWidth = lw * 1.4;
+        ctx.strokeStyle = ACCENT;
+        ctx.stroke();
+      }
+      if (u < T.reset) cardDone(ctx, c, savedAt(i), u, lw);
+      if (reset > 0) {
+        rr(ctx, c.x, c.y, c.w, c.h, 4);
+        ctx.lineWidth = lw * 1.2;
+        ctx.strokeStyle = `rgba(255,59,48,${reset})`;
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+    ctx.restore();
+    // 「没必要」章：斜盖在整面店铺墙正中
+    const st = sm(T.stamp, T.stamp + 0.18, u, easeOut);
+    if (st > 0 && out > 0) {
+      ctx.save();
+      ctx.globalAlpha = out * (1 - sm(T.turn - 0.2, T.turn + 0.2, u));
+      ctx.translate(EYE.x, EYE.y);
+      ctx.rotate(-0.12);
+      const s = lerp(2.4, 1, st);
+      ctx.scale(s, s);
+      rr(ctx, -330, -110, 660, 220, 26);
+      ctx.fillStyle = STAMP;
+      ctx.fill();
+      ctx.lineWidth = 14;
+      ctx.strokeStyle = RED;
+      ctx.stroke();
+      text(ctx, "没必要", 0, 8, { size: 150, weight: 900, color: RED });
+      ctx.restore();
+    }
+  }
+
+  // ②③ 话术精灵主界面站在左边（按竖版 DOCK 的坐标画好再缩放），20 家店排在右边
+  const DOCK_W = { x: 96, y: 60, k: 0.64 };
+  const dockPt = (x, y) => ({ x: DOCK_W.x + x * DOCK_W.k, y: DOCK_W.y + (y - DOCK.y) * DOCK_W.k });
+  const ROW_W = dockPt(DOCK.w / 2, ROW1_Y + ROW1_H / 2); // 要改的那一行（宽屏坐标）
+  const SRC_W = dockPt(DOCK.w - 10, ROW1_Y + ROW1_H / 2); // 连线从这一行的右端出发
+  // 话术改好以后，一家家连过去：第 i 家（从左到右一列列、每列从上到下）收到的时刻
+  const SYNC = { s: 24.35, gap: 0.1, fly: 0.55 };
+  const arriveAt = (i) => SYNC.s + SYNC.fly + i * SYNC.gap;
+  let camSolveW = null;
+  const CAM_SOLVE_W = () =>
+    (camSolveW ||= [
+      WV(T.solve, 0.96),
+      WV(22.2),
+      { u: 22.5, x: ROW_W.x + 70, y: ROW_W.y, z: 1.9 },
+      { u: 23.75, x: ROW_W.x + 70, y: ROW_W.y, z: 1.9 },
+      WV(24.15),
+      WV(27.5),
+      WV(T.compare, 1.02),
+    ]);
+
+  // 连线：二次贝塞尔，从那一行右端拱到店铺聊天栏
+  function syncPath(i) {
+    const c = cardAt(GRID_B, i);
+    const m = cardGeo(platOf(i)).msgs;
+    const to = { x: c.x + (m.x + m.w * 0.55) * c.k, y: c.y + (m.y + m.h * 0.45) * c.k };
+    const mid = { x: (SRC_W.x + to.x) / 2, y: (SRC_W.y + to.y) / 2 - 0.22 * Math.abs(to.x - SRC_W.x) };
+    return (t) => ({ x: (1 - t) * (1 - t) * SRC_W.x + 2 * (1 - t) * t * mid.x + t * t * to.x, y: (1 - t) * (1 - t) * SRC_W.y + 2 * (1 - t) * t * mid.y + t * t * to.y });
+  }
+  function strokePath(ctx, f, a, b) {
+    ctx.beginPath();
+    for (let n = 0; n <= 28; n++) {
+      const p = f(lerp(a, b, n / 28));
+      if (n) ctx.lineTo(p.x, p.y);
+      else ctx.moveTo(p.x, p.y);
+    }
+    ctx.stroke();
+  }
+
+  function wideSolve(ctx, u, opts) {
+    const a = win(u, T.solve, T.compare + CUT, CUT);
+    if (a <= 0) return;
+    const cam = camAt(CAM_SOLVE_W(), u);
+    ctx.save();
+    ctx.globalAlpha = a;
+    applyCamW(ctx, cam);
+    // 20 家店从右边一列列弹上来
+    for (let i = 0; i < SHOPS; i++) {
+      const pop = easeBack(clamp((u - T.solve - 0.2 - i * 0.03) / 0.4, 0, 1));
+      if (pop <= 0) continue;
+      const c = cardAt(GRID_B, i);
+      ctx.save();
+      ctx.globalAlpha = a * clamp(pop, 0, 1);
+      ctx.translate(c.x + c.w / 2, c.y + c.h / 2);
+      const k = lerp(0.6, 1, pop) * (1 + pulse(u) * 0.006);
+      ctx.scale(k, k);
+      ctx.translate(-(c.x + c.w / 2), -(c.y + c.h / 2));
+      shopCard(ctx, i, u, c, "use");
+      cardDone(ctx, c, arriveAt(i), u, 2.5);
+      ctx.restore();
+    }
+    // 连线：改好以后一家家拱过去，到了留一道淡线；之后每隔一会儿有一粒光顺着全部连线再走一遍
+    if (u >= SYNC.s) {
+      const ring = u - SYNC.s;
+      for (let r = 0; r < 3; r++) {
+        const kk = ring - r * 0.12;
+        if (kk <= 0 || kk > 0.9) continue;
+        ctx.beginPath();
+        ctx.arc(SRC_W.x, SRC_W.y, 16 + easeOut(kk / 0.9) * 220, 0, Math.PI * 2);
+        ctx.lineWidth = 6 * (1 - kk / 0.9);
+        ctx.strokeStyle = `rgba(255,107,44,${0.8 * (1 - kk / 0.9)})`;
+        ctx.stroke();
+      }
+      ctx.lineCap = "round";
+      for (let i = 0; i < SHOPS; i++) {
+        const f = syncPath(i);
+        const t = clamp((u - (arriveAt(i) - SYNC.fly)) / SYNC.fly, 0, 1);
+        if (t <= 0) continue;
+        const e = easeIO(t);
+        const settle = sm(arriveAt(i), arriveAt(i) + 0.6, u);
+        ctx.lineWidth = lerp(3, 1.6, settle);
+        ctx.strokeStyle = `rgba(255,107,44,${lerp(0.9, 0.28, settle)})`;
+        strokePath(ctx, f, 0, e);
+        if (t < 1) {
+          const h = f(e);
+          glow(ctx, h.x, h.y, 36, "rgba(255,150,90,1)", 0.9);
+          ctx.beginPath();
+          ctx.arc(h.x, h.y, 5, 0, Math.PI * 2);
+          ctx.fillStyle = ACCENT;
+          ctx.fill();
+        }
+        // 第二遍：一粒光顺着连线走（每 1.4 秒一轮），说明这一句一直在给每家店用
+        const loop = u - (arriveAt(SHOPS - 1) + 0.6);
+        if (loop > 0) {
+          const q = ((loop - i * 0.03) % 1.4) / 0.8;
+          if (q > 0 && q < 1) {
+            const h = f(easeIO(q));
+            ctx.beginPath();
+            ctx.arc(h.x, h.y, 3.5, 0, Math.PI * 2);
+            ctx.fillStyle = `rgba(255,107,44,${0.85 * Math.sin(Math.PI * q)})`;
+            ctx.fill();
+          }
+        }
+      }
+    }
+    // 话术精灵主界面从左边滑进来
+    const dx = -(1 - sm(T.solve + 0.15, T.dock, u, easeOut)) * 300;
+    const snap = u >= T.dock ? 1 - sm(0, 0.5, u - T.dock) : 0;
+    ctx.save();
+    ctx.globalAlpha = a * sm(T.solve + 0.15, T.solve + 0.35, u);
+    ctx.translate(DOCK_W.x + dx, DOCK_W.y);
+    ctx.scale(DOCK_W.k, DOCK_W.k);
+    ctx.translate(0, -DOCK.y);
+    dockPanel(ctx, u, 0, snap);
+    sprite(ctx, u, opts, 0);
+    ctx.restore();
+    ctx.restore();
+  }
+
+  // ④ 左右对比：以前改 20 次 ｜ 现在只改 1 次，全店都能用
+  function wideCompare(ctx, u) {
+    const a = win(u, T.compare, WT.value + 0.3, CUT);
+    if (a <= 0) return;
+    const L = WD.w / 4;
+    const R = (WD.w * 3) / 4;
+    ctx.save();
+    ctx.globalAlpha = a;
+    // 中缝
+    const seam = sm(T.compare, T.compare + 0.5, u, easeOut);
+    ctx.fillStyle = LINE;
+    ctx.fillRect(WD.w / 2 - 1, EYE.y - 300 * seam, 2, 600 * seam);
+    const before = sm(T.compare + 0.1, T.compare + 0.4, u, easeOut);
+    text(ctx, "以前", L, 120, { size: 52, weight: 700, color: MUTED, alpha: before });
+    for (let i = 0; i < SHOPS; i++) {
+      const p = easeBack(clamp((u - T.compare - 0.2 - i * 0.04) / 0.2, 0, 1));
+      if (p <= 0) continue;
+      ctx.save();
+      ctx.translate(L - 2 * 84 + (i % 5) * 84, 230 + Math.floor(i / 5) * 84);
+      ctx.scale(p, p);
+      rr(ctx, -32, -32, 64, 64, 10);
+      ctx.fillStyle = "rgba(255,59,48,0.2)";
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = RED;
+      ctx.stroke();
+      text(ctx, "改", 0, 2, { size: 30, weight: 800, color: RED });
+      ctx.restore();
+    }
+    ctx.globalAlpha = a * sm(T.compare + 0.7, T.compare + 1.0, u, easeOut);
+    segs(ctx, [{ t: "改 1 句，改 ", color: FG }, { t: "20", color: RED }, { t: " 次", color: FG }], L, 640, { size: 64, weight: 900, align: "center" });
+    const now = sm(T.compare + 1.2, T.compare + 1.5, u, easeOut);
+    if (now > 0) {
+      ctx.globalAlpha = a * now;
+      text(ctx, "现在", R, 120, { size: 52, weight: 700, color: MUTED });
+      // 正中一格「改」，20 家店围成一圈，一家家连上
+      const cy = 356;
+      for (let i = 0; i < SHOPS; i++) {
+        const t = sm(T.compare + 1.5 + i * 0.025, T.compare + 1.8 + i * 0.025, u, easeOut);
+        if (t <= 0) continue;
+        const ang = -Math.PI / 2 + (i / SHOPS) * Math.PI * 2;
+        const px = R + Math.cos(ang) * 190;
+        const py = cy + Math.sin(ang) * 190;
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = `rgba(255,107,44,${0.45 * t})`;
+        ctx.beginPath();
+        ctx.moveTo(R + Math.cos(ang) * 70, cy + Math.sin(ang) * 70);
+        ctx.lineTo(lerp(R + Math.cos(ang) * 70, px, t), lerp(cy + Math.sin(ang) * 70, py, t));
+        ctx.stroke();
+        check(ctx, px, py, 15 * t);
+      }
+      const p = easeBack(clamp((u - T.compare - 1.3) / 0.3, 0, 1));
+      ctx.save();
+      ctx.translate(R, cy);
+      ctx.scale(p, p);
+      rr(ctx, -56, -56, 112, 112, 16);
+      ctx.fillStyle = ACCENT;
+      ctx.fill();
+      text(ctx, "改", 0, 3, { size: 54, weight: 800, color: "#fff" });
+      ctx.restore();
+      segs(ctx, [{ t: "只改 ", color: FG }, { t: "1", color: HOT }, { t: " 次，全店都能用", color: FG }], R, 640, { size: 64, weight: 900, align: "center" });
+    }
+    ctx.restore();
+  }
+
+  // 「节约时间，快速高效率」：一整行砸在正中，片尾缩到「话术精灵」下面
+  function wideSlogan(ctx, u) {
+    if (u < WT.value) return;
+    const land = sm(WT.value, WT.value + 0.22, u, easeOut);
+    const settle = sm(WT.end, WT.end + 0.8, u);
+    const s = lerp(lerp(1.6, 1, land), 0.5, settle);
+    ctx.save();
+    ctx.globalAlpha = land;
+    ctx.translate(WD.w / 2, lerp(EYE.y, 500, settle));
+    ctx.scale(s, s);
+    segs(ctx, [{ t: "节约时间，", color: HOT }, { t: "快速高效率", color: FG }], 0, 0, { size: 128, weight: 900, align: "center" });
+    ctx.restore();
+    if (u < WT.end + 0.4) glow(ctx, WD.w / 2, EYE.y, 640, "rgba(255,107,44,0.8)", 0.35 * land * (1 - settle));
+  }
+
+  function wideEnd(ctx, u, opts) {
+    const a = sm(WT.end, WT.end + 0.6, u);
+    if (a <= 0) return;
+    ctx.save();
+    ctx.globalAlpha = a;
+    drawLogo(ctx, opts, WD.w / 2, 170 + Math.sin(u * 2.2) * 5, 150);
+    text(ctx, "话术精灵", WD.w / 2, 336, { size: 96, weight: 900 });
+    text(ctx, "SoftTalk", WD.w / 2, 418, { size: 38, weight: 600, color: MUTED, font: MONO });
+    ctx.restore();
+    const w2 = sm(WT.end + 0.8, WT.end + 1.3, u, easeOut);
+    if (w2 > 0) {
+      ctx.save();
+      ctx.globalAlpha = w2;
+      const p = easeBack(clamp((u - WT.end - 1.0) / 0.4, 0, 1));
+      ctx.translate(WD.w / 2, 680);
+      ctx.scale(p, p);
+      rr(ctx, -300, -72, 600, 144, 72);
+      ctx.fillStyle = ACCENT;
+      ctx.fill();
+      const n = clamp(Math.floor((u - WT.end - 1.3) / 0.08), 0, WECHAT.length);
+      segs(ctx, [{ t: WECHAT.slice(0, n), color: ON_ACCENT }, { t: WECHAT.slice(n), color: "rgba(0,0,0,0)" }], 0, 4, { size: 72, weight: 800, align: "center" });
+      ctx.restore();
+      glow(ctx, WD.w / 2, 680, 460, "rgba(255,107,44,0.7)", 0.2 * w2);
+    }
+  }
+
+  function renderWide(ctx, u, opts) {
+    wideShops(ctx, u);
+    // 「所以，我做了一个软件」→ 话术精灵：竖版那一幕本来就是居中的一块，挪到宽屏正中
+    ctx.save();
+    ctx.translate((WD.w - W) / 2, -356);
+    sceneTurn(ctx, u, opts);
+    ctx.restore();
+    wideSolve(ctx, u, opts);
+    wideCompare(ctx, u);
+    wideSlogan(ctx, u);
+    wideEnd(ctx, u, opts);
+    impact(ctx, u, T.stamp, { color: "255,59,48", strength: 0.8, x: EYE.x, y: EYE.y });
+    impact(ctx, u, T.brand, { strength: 0.7, x: WD.w / 2, y: 544 });
+    impact(ctx, u, WT.value, { strength: 1, x: WD.w / 2, y: EYE.y });
+  }
+
+  // 宽屏字幕：画面底部一条通栏，左边一道竖的品牌橙；右边留给计数
+  const WIDE_CAPTIONS = [
+    { from: START - 1, to: 8.8, l1: "开了[好几个平台]，每个平台好几家店", l2: "每家店都有[平台自带的快捷短语]" },
+    { from: 8.9, to: T.grind, l1: "可话术要[经常优化]", l2: "比如发货时间改了" },
+    { from: T.grind + 0.1, to: T.done - 0.05, l1: "改一句话术", l2: "[每家店]都得重新编辑一遍" },
+    { from: T.done, to: T.reset - 0.05, l1: "20 家店，终于改完了……", l2: "" },
+    { from: T.reset, to: T.stamp - 0.05, l1: "下次再优化？", l2: "[再来 20 遍]", red: true },
+    { from: T.stamp, to: T.turn - 0.05, l1: "工作量太大", l2: "而且[完全没必要]", red: true },
+    { from: T.solve + 0.1, to: SYNC.s - 0.1, l1: "用话术精灵", l2: "话术[只改一次]" },
+    { from: SYNC.s, to: 27.4, l1: "改好的这一句，[每家店]都能用", l2: "双击贴进输入框，回车发出" },
+    { from: 27.5, to: T.compare - 0.05, l1: "[20 家店]，用的是同一句", l2: "不用再一家家去改" },
+  ];
+  const wideBand = (u) => win(u, START - 1, T.turn, 0.3) + win(u, T.solve, T.compare, 0.3);
+  const CAP = { x: 104, bar: 76, l1: 792, l2: 850, maxW: 1000 };
+  function wideCaptions(ctx, u) {
+    WIDE_CAPTIONS.forEach((c) => {
+      const a = win(u, c.from, c.to, 0.18);
+      if (a <= 0) return;
+      const hot = c.red ? RED : HOT;
+      const rise = easeOut(clamp((u - c.from) / 0.3, 0, 1));
+      ctx.save();
+      ctx.globalAlpha = a;
+      ctx.translate(0, (1 - rise) * 14);
+      rr(ctx, CAP.bar, c.l2 ? CAP.l1 - 30 : CAP.l1 - 28, 8, c.l2 ? CAP.l2 - CAP.l1 + 50 : 56, 4);
+      ctx.fillStyle = c.red ? RED : ACCENT;
+      ctx.fill();
+      const line = (str, base, y, size, weight) => {
+        ctx.font = `${weight} ${size}px ${SANS}`;
+        const w = ctx.measureText(str.replace(/[[\]]/g, "")).width;
+        segs(ctx, marked(str, base, hot), CAP.x, y, { size: w > CAP.maxW ? (size * CAP.maxW) / w : size, weight, align: "left" });
+      };
+      line(c.l1, FG, c.l2 ? CAP.l1 : CAP.l1 + 4, 54, 800);
+      if (c.l2) line(c.l2, MUTED, CAP.l2, 36, 700);
+      ctx.restore();
+    });
+  }
+  // 字幕后面的画面擦淡（镜头推近时窗口会伸到字幕底下）；在离屏图层里做，字幕本身画在上面
+  function eraseStrip(g, u) {
+    const band = clamp(wideBand(u), 0, 1);
+    if (band <= 0) return;
+    const grad = g.createLinearGradient(0, 720, 0, 790);
+    grad.addColorStop(0, "rgba(0,0,0,0)");
+    grad.addColorStop(1, `rgba(0,0,0,${0.94 * band})`);
+    g.save();
+    g.globalCompositeOperation = "destination-out";
+    g.fillStyle = grad;
+    g.fillRect(0, 720, WD.w, WD.h - 720);
+    g.restore();
+  }
+  // 右下角的计数：第一幕「已改 N / 20 家」，第三幕「已用上 N / 20 家」
+  function wideCounter(ctx, u) {
+    const edit = win(u, savedAt(0) - 0.1, T.turn, 0.25);
+    const use = win(u, SYNC.s + 0.2, T.compare, 0.25);
+    const a = Math.max(edit, use);
+    if (a <= 0) return;
+    let parts;
+    let bump = 0;
+    let line = LINE;
+    if (edit > 0) {
+      const n = savedCount(u);
+      const reset = u >= T.reset;
+      bump = n > 0 && !reset ? Math.exp(-(u - savedAt(n - 1)) * 10) : 0;
+      if (reset) line = RED;
+      parts = [{ t: reset ? "又从 " : "已改 ", color: MUTED }, { t: String(n), color: reset ? RED : HOT }, { t: " / 20 家", color: MUTED }];
+    } else {
+      const n = EDITS.filter((_, i) => u >= arriveAt(i)).length;
+      bump = n > 0 ? Math.exp(-(u - arriveAt(n - 1)) * 10) : 0;
+      parts = [{ t: "已用上 ", color: MUTED }, { t: String(n), color: HOT }, { t: " / 20 家", color: MUTED }];
+    }
+    ctx.save();
+    ctx.globalAlpha = a;
+    ctx.font = `800 44px ${SANS}`;
+    const w = ctx.measureText(parts.map((p) => p.t).join("")).width + 72;
+    const cx = WD.w - 132 - w / 2; // 右下角留给舞台的暂停 / 从头播放两颗小按钮
+    const cy = 808;
+    rr(ctx, cx - w / 2, cy - 44, w, 88, 44);
+    ctx.fillStyle = PLATE;
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = line;
+    ctx.stroke();
+    ctx.translate(cx, cy);
+    ctx.scale(1 + bump * 0.08, 1 + bump * 0.08);
+    segs(ctx, parts, 0, 3, { size: 44, weight: 800, align: "center" });
+    ctx.restore();
+  }
 
   const themeNow = () => (document.documentElement.dataset.theme === "dark" ? "dark" : "light");
 
@@ -1819,36 +2300,11 @@
     return layer;
   }
 
-  // 宽屏左栏的字幕：左对齐、放大，上面一道橙色短线（同页面区块标题）；太长就整行缩到放得下
-  function sideCaptions(ctx, u, right) {
-    const x = 96;
-    const maxW = right - x - 72;
-    CAPTIONS.forEach((c) => {
-      const a = win(u, c.from, c.to, 0.18);
-      if (a <= 0) return;
-      const pop = easeBack(clamp((u - c.from) / 0.28, 0, 1));
-      const cy = LAND.h / 2;
-      ctx.save();
-      ctx.globalAlpha = a;
-      ctx.translate(x, cy);
-      ctx.scale(lerp(0.9, 1, pop), lerp(0.9, 1, pop));
-      ctx.translate(-x, -cy);
-      ctx.fillStyle = c.hot || ACCENT;
-      ctx.fillRect(x, cy - (c.l2 ? 170 : 110), 72, 10);
-      const line = (str, base, y, size, weight) => {
-        ctx.font = `${weight} ${size}px ${SANS}`;
-        const w = ctx.measureText(str.replace(/[[\]]/g, "")).width;
-        const sz = w > maxW ? (size * maxW) / w : size;
-        segs(ctx, marked(str, base, c.hot), x, y, { size: sz, weight, align: "left" });
-      };
-      line(c.l1, FG, c.l2 ? cy - 50 : cy, 104, 800);
-      if (c.l2) line(c.l2, MUTED, cy + 72, 70, 700);
-      ctx.restore();
-    });
-  }
-
+  // 版式按视口宽度挑（同 CSS 的 768px 断点）；没有 matchMedia 时退回看那一栏的宽度
+  const wideQuery = window.matchMedia ? window.matchMedia(WIDE_MQ) : null;
   function stageFrame(width) {
-    return width >= STAGE_WIDE ? { key: "landscape", ...LAND } : { key: "portrait", w: W, h: H };
+    const wide = wideQuery ? wideQuery.matches : width >= 768;
+    return wide ? { key: "wide", ...WD } : { key: "portrait", w: W, h: H };
   }
 
   // u 是片子时间（0–BASE）；ctx 已经按设计坐标缩放好
@@ -1865,15 +2321,15 @@
       return;
     }
     use(themeNow(), true, false);
-    const px = paneX(su);
-    const y0 = cropY(su);
-    const z = k * PANE_K;
-    const img = feathered(Math.round(PANE_W * k), Math.round(LAND.h * k), FEATHER * z, (g) => {
-      g.setTransform(z, 0, 0, z, 0, -y0 * z);
-      render(g, su, opts);
+    const img = feathered(Math.round(WD.w * k), Math.round(WD.h * k), FEATHER_W * k, (g) => {
+      g.setTransform(k, 0, 0, k, 0, 0);
+      renderWide(g, su, opts);
+      g.setTransform(k, 0, 0, k, 0, 0);
+      eraseStrip(g, su);
     });
-    ctx.drawImage(img, px, 0, PANE_W, LAND.h);
-    sideCaptions(ctx, su, px);
+    ctx.drawImage(img, 0, 0, WD.w, WD.h);
+    wideCaptions(ctx, su);
+    wideCounter(ctx, su);
   }
 
   // ---------- 挂载：why.html 走无框舞台（assets/js/film-stage.js）；出片工具从同一次 mountFilm 调用里截 9:16 选项 ----------
@@ -1887,7 +2343,6 @@
       stage: {
         frame: stageFrame,
         draw: (ctx, u, key) => drawStage(ctx, u, key, opts),
-        still: T.compare + 1.4 - START, // 减少动效时停在「以前改 20 次 / 现在改 1 次」
         fade: { in: 0.45, out: 0.7 },
         label: `循环动画「改一句话术，要改 20 次？」（无声）：${summary}`,
         classes: { canvas: "why-stage-canvas", controls: "why-stage-controls", button: "why-stage-btn" },

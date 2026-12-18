@@ -1,4 +1,5 @@
-// why.html 的无框舞台（issue #28）：没有播放器外框、封面、进度条与声音；自动循环；跟着网站主题换色；
+// why.html 的无框舞台（issue #28 / #29）：没有播放器外框、封面、进度条与声音；一打开就自动循环；跟着网站主题换色；
+// 桌面是原生 16:9 宽屏构图、手机是 9:16；舞台下面不再有按钮；
 // 9:16 出片（tools/export-films.mjs）要的选项仍交给 mountFilm；diff / freight / guide 三页不受影响。
 // 读的是已提交的构建产物与源文件；真实播放、换色、四角透明由浏览器验收（docs/ai-context/build-test-deploy.md）。
 // 运行：node --test tests/
@@ -6,6 +7,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { test } from "node:test";
+import vm from "node:vm";
 
 const repo = resolve(import.meta.dirname, "..");
 const read = (file) => readFileSync(resolve(repo, file), "utf8");
@@ -19,14 +21,21 @@ test("why.html 用无框舞台，不再挂竖屏播放器", () => {
   assert.match(html, /assets\/css\/why-stage\.css/);
   assert.doesNotMatch(html, /og:type" content="video/);
   assert.doesNotMatch(html, /32 秒短片|有声/);
+  // issue #29：舞台下面不再放「下载 Windows 版 / 先看演示 / 价格」——左侧图标栏都有
+  const main = html.slice(html.indexOf("<main"), html.indexOf("</main>"));
+  assert.doesNotMatch(main, /class="actions"|先看演示|下载 Windows 版/);
   const order = scripts(html).filter((s) => /film|platform-chat/.test(s));
   assert.deepEqual(order, ["assets/js/film-engine.js", "assets/js/film-stage.js", "assets/js/platform-chat.js", "assets/js/film-page-turn.js", "assets/js/why-film.js"]);
 });
 
-test("舞台播放器：不建声音、自动循环、减少动效、主题一换就重画、小按钮有 aria-label", () => {
+test("舞台播放器：不建声音、自动循环、主题一换就重画、小按钮有 aria-label", () => {
   const js = strip(read("assets/js/film-stage.js"));
   assert.doesNotMatch(js, /AudioContext|createSynth|\.score\b|new Audio\b/);
-  assert.match(js, /prefers-reduced-motion: reduce/);
+  // issue #29：不看 prefers-reduced-motion（Windows / 远程桌面关了窗口动画就会报 reduce，舞台不能因此定住）
+  assert.doesNotMatch(js, /prefers-reduced-motion|reduce\.matches/);
+  assert.match(js, /let u = 0;/);
+  assert.match(js, /let userPaused = false;/);
+  assert.match(js, /let onScreen = true;/);
   assert.match(js, /new MutationObserver\(draw\)\.observe\(document\.documentElement, \{ attributes: true, attributeFilter: \["data-theme"\] \}\)/);
   assert.match(js, /u %= BASE/);
   assert.match(js, /IntersectionObserver/);
@@ -36,12 +45,117 @@ test("舞台播放器：不建声音、自动循环、减少动效、主题一�
   assert.match(js, /mountFilm\.paint = engine\.paint/);
 });
 
-test("舞台样式：画布透明、没有边框，宽屏 3:2 不再锁在 460px 竖条里", () => {
+// 用一个最小的假 DOM 把 film-stage.js 真跑起来：不点任何按钮、IntersectionObserver 一次都不回调、系统还报 reduce，
+// 挂载完就该在播（已经排了下一帧），走几帧以后时间往前走
+test("舞台一打开就自动播：不用点播放，也不等 IntersectionObserver，系统报减少动效也照播", () => {
+  const frames = [];
+  const el = (tag) => {
+    const node = {
+      tag,
+      style: {},
+      dataset: {},
+      children: [],
+      attrs: {},
+      listeners: {},
+      clientWidth: 1000,
+      width: 0,
+      height: 0,
+      setAttribute(k, v) {
+        this.attrs[k] = v;
+      },
+      append(...c) {
+        this.children.push(...c);
+      },
+      replaceChildren(...c) {
+        this.children = c;
+      },
+      addEventListener(type, fn) {
+        this.listeners[type] = fn;
+      },
+      getBoundingClientRect: () => ({ width: 1000, height: 562 }),
+      getContext: () => new Proxy({}, { get: (t, k) => (k in t ? t[k] : () => {}), set: (t, k, v) => ((t[k] = v), true) }),
+    };
+    return node;
+  };
+  const root = el("div");
+  root.parentElement = el("section");
+  let now = 0;
+  const win = {
+    devicePixelRatio: 1,
+    innerWidth: 1440,
+    matchMedia: () => ({ matches: true, addEventListener() {} }), // 什么都「匹配」，包括 prefers-reduced-motion: reduce
+    IntersectionObserver: class {
+      observe() {} // 故意从不回调
+    },
+    mountFilm: () => {
+      throw new Error("stage 时钟不该交给 film-engine");
+    },
+  };
+  win.mountFilm.paint = () => {};
+  const sandbox = {
+    window: win,
+    matchMedia: win.matchMedia,
+    IntersectionObserver: win.IntersectionObserver,
+    document: { hidden: false, documentElement: el("html"), createElement: el, addEventListener() {} },
+    MutationObserver: class {
+      observe() {}
+    },
+    ResizeObserver: class {
+      observe() {}
+    },
+    requestAnimationFrame: (fn) => frames.push(fn),
+    cancelAnimationFrame() {},
+    performance: { now: () => now },
+  };
+  vm.runInNewContext(read("assets/js/film-stage.js"), sandbox);
+  let drawn = 0;
+  const film = win.mountFilm(root, {
+    clock: "stage",
+    base: 32,
+    stage: {
+      frame: () => ({ key: "wide", w: 1600, h: 900 }),
+      draw: () => drawn++,
+      fade: { in: 0.45, out: 0.7 },
+      label: "test",
+      classes: { canvas: "c", controls: "b", button: "btn" },
+    },
+  });
+  const s0 = film.state();
+  assert.equal(s0.paused, false);
+  assert.equal(s0.running, true, "挂载完就在播");
+  assert.equal(s0.u, 0, "从第 0 秒开始");
+  assert.equal(root.dataset.playing, "true");
+  assert.ok(frames.length > 0, "已经排了下一帧");
+  for (let i = 0; i < 30; i++) {
+    now += 16;
+    frames.shift()(now);
+  }
+  assert.ok(film.state().u > 0.4, `走了 30 帧，时间应往前走（u=${film.state().u}）`);
+  assert.ok(drawn >= 30);
+});
+
+test("舞台样式：画布透明、没有边框；桌面是原生 16:9 宽屏，手机 9:16", () => {
   const css = read("assets/css/why-stage.css").replace(/\/\*[\s\S]*?\*\//g, "");
   const canvasRule = css.match(/\.why-stage-canvas\s*\{([^}]*)\}/)[1];
   assert.match(canvasRule, /background:\s*transparent/);
-  assert.doesNotMatch(css, /border:\s*1px|#000\b|460px/);
-  assert.match(css, /\.why-stage\[data-layout="landscape"\][^{]*\{[^}]*3 \/ 2/);
+  assert.doesNotMatch(css, /border:\s*1px|#000\b|460px|3 \/ 2|landscape/);
+  assert.match(css, /\.why-stage\[data-layout="wide"\][^{]*\{[^}]*16 \/ 9/);
+  assert.match(css, /\.why-stage\[data-layout="portrait"\]/);
+  assert.match(css, /@media \(max-width: 767px\)/);
+  assert.doesNotMatch(css, /\.actions/);
+});
+
+test("why-film 宽屏：原生 1600×900 另编排，不再把 9:16 画面贴在右边、字幕放左栏", () => {
+  const js = strip(read("assets/js/why-film.js"));
+  assert.match(js, /const WD = \{ w: 1600, h: 900 \};/);
+  assert.match(js, /const WIDE_MQ = "\(min-width: 768px\)";/);
+  assert.match(js, /\{ key: "wide", \.\.\.WD \} : \{ key: "portrait", w: W, h: H \}/);
+  assert.match(js, /renderWide\(g, su, opts\)/);
+  // 旧的 3:2「右边一块竖屏 + 左栏字幕」整套拿掉
+  assert.doesNotMatch(js, /\bLAND\b|\bCROP\b|PANE_W|paneX|sideCaptions|"landscape"/);
+  // 四幕都有宽屏版：20 家店铺满整幅 → 话术精灵 + 右边 20 家店 → 连线 → 左右对比 / 口号 / 片尾
+  for (const fn of ["wideShops", "wideSolve", "wideCompare", "wideSlogan", "wideEnd", "wideCaptions"]) assert.match(js, new RegExp(`function ${fn}\\(`), fn);
+  for (const copy of ["改 1 句，改 ", " 次，全店都能用", "节约时间，", "快速高效率"]) assert.ok(js.includes(copy), copy);
 });
 
 test("why-film：白天 / 黑夜两套配色，舞台按 data-theme 取色；出片仍是 1080×1920 黑夜配色带声音", () => {
