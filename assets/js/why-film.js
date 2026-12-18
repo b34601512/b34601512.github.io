@@ -5,8 +5,10 @@
 // 片子从剧本第 8 秒放起（issue #20）：第 0 帧就是店铺和平台自带的快捷短语，封面也停在这一帧。
 // 画面与声音都是剧本时间 u（0–40 秒）的函数，播放时片子时间 = u − START（共 32 秒）：拖到哪一秒都能还原同一帧，声音按同一条时间线排程。
 //
-// 挂到任何页面：放一个容器 <div class="promo promo--tall" data-why-film></div>，引 assets/css/promo-film.css
-// 与 assets/js/film-engine.js、assets/js/why-film.js（都 defer，引擎在前）。播放器（封面、控制条、时钟、声音排程、全屏）在 film-engine.js。
+// issue #28：why.html 上不再是播放器，而是无框、无声、自动循环的舞台（assets/js/film-stage.js），画面按网站白天 / 黑夜换色（PALETTES）、
+// 宽屏另有 3:2 版式（drawStage）。9:16 黑底带声音的版本仍交给 mountFilm，供 tools/export-films.mjs 出片。
+// 挂到页面：放一个容器 <div class="why-stage" data-why-film></div>，引 assets/css/why-stage.css 与
+// film-engine.js、film-stage.js、platform-chat.js、film-page-turn.js、why-film.js（都 defer，按这个顺序）。
 (() => {
   // 剧本按旧的 40 秒时间线写（T / EDITS / 字幕 / 音效都用剧本秒 u）；片子从剧本第 START 秒开始放（issue #20：砍掉片头 0–8 秒），
   // 只在播放入口统一偏移：画面 render(u + START)，翻页 / 音效减 START。不要改 T 的值来平移。
@@ -17,13 +19,25 @@
   const H = 1920;
   const SANS = '"MiSans", "HarmonyOS Sans SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", system-ui, sans-serif';
   const MONO = 'ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace';
-  const ACCENT = "#ff6b2c";
-  const FG = "#f5f5f5";
-  const MUTED = "#b8b8b8";
-  const DIM = "#8c8c8c";
-  const RED = "#ff3b30";
-  const SURFACE = "#141210";
-  const LINE = "#3f3f3f";
+  // 两套配色（issue #28）：出片（9:16 MP4）与黑夜主题用 dark；why.html 白天主题用 light——深墨字、象牙纸面、细墨线、
+  // 品牌橙与压深的红，不洗白。hot 是橙色「字」的颜色（白天比 accent 压深一点，大字也要 ≥ 3:1）；accent 只管填色与描边。
+  // 平台工作台、话术精灵主界面、键帽、Alt+Tab 面板是照真实界面画的，两套下都不变。
+  const PALETTES = {
+    dark: { fg: "#f5f5f5", muted: "#b8b8b8", dim: "#8c8c8c", accent: "#ff6b2c", hot: "#ff6b2c", red: "#ff3b30", surface: "#141210", line: "#3f3f3f", plate: "rgba(0,0,0,0.78)", stamp: "rgba(0,0,0,0.72)", veil: "rgba(0,0,0,0.45)", frame: "#3f3f3f", onAccent: "#000", glow: 1 },
+    light: { fg: "#2a1a12", muted: "#5c483b", dim: "#7a685b", accent: "#ff6b2c", hot: "#e2511a", red: "#d93829", surface: "#fffdf8", line: "rgba(42,26,18,0.3)", plate: "rgba(255,253,248,0.96)", stamp: "rgba(255,253,248,0.94)", veil: "rgba(250,248,245,0.6)", frame: "rgba(42,26,18,0.55)", onAccent: "#2a1a12", glow: 0.55 },
+  };
+  let ACCENT, HOT, FG, MUTED, DIM, RED, SURFACE, LINE, PLATE, STAMP, VEIL, FRAME, ON_ACCENT, GLOW;
+  // 舞台模式（why.html 的无框舞台）：底色透明，不画暗角、整屏闪白和黑字幕带；WORLD_CAPTIONS=false 时字幕由宽屏版式自己画在左栏
+  let STAGE = false;
+  let WORLD_CAPTIONS = true;
+  // 每次画之前定好这一帧用哪套颜色、什么模式（出片与舞台共用同一套画笔，同一页里可能交替调用）
+  function use(theme, stage, worldCaptions) {
+    const p = PALETTES[theme] || PALETTES.dark;
+    ({ accent: ACCENT, hot: HOT, fg: FG, muted: MUTED, dim: DIM, red: RED, surface: SURFACE, line: LINE, plate: PLATE, stamp: STAMP, veil: VEIL, frame: FRAME, onAccent: ON_ACCENT, glow: GLOW } = p);
+    STAGE = stage;
+    WORLD_CAPTIONS = worldCaptions;
+  }
+  use("dark", false, true);
   // 话术精灵主界面：客户端白色主题（同 demo.css 的 --p-*，取样自客户端实机截图）
   const P = { frame: "#fbf6ec", paper: "#fffdf8", tab: "#f4eadb", peach: "#ffe4d1", ink: "#2a1a12", chip: "#f4ebde", digit: "#8c7b6b", answer: "#4a3a2e", base: "#75685f", badge: "#fff3e7", title: "#e53935" };
 
@@ -137,7 +151,7 @@
   }
 
   // 字幕标记：方括号里的字用品牌橙，例如「改一句话术，[每家店]都要改」
-  const marked = (str, base, hot = ACCENT) =>
+  const marked = (str, base, hot = HOT) =>
     str
       .split(/(\[[^\]]*\])/)
       .filter(Boolean)
@@ -150,7 +164,7 @@
     g.addColorStop(1, "rgba(0,0,0,0)");
     ctx.save();
     ctx.globalCompositeOperation = "lighter";
-    ctx.globalAlpha *= alpha;
+    ctx.globalAlpha *= alpha * GLOW;
     ctx.fillStyle = g;
     ctx.fillRect(x - r, y - r, r * 2, r * 2);
     ctx.restore();
@@ -222,6 +236,8 @@
 
   // ---------- 背景、冲击、暗角 ----------
   function background(ctx, u) {
+    // 舞台上没有底色，也不画背后的大片橙光（会在页面上透出画面那一块的轮廓）
+    if (STAGE) return;
     ctx.fillStyle = "#000";
     ctx.fillRect(0, 0, W, H);
     // 两道很淡的橙光在背后慢慢转，跟着鼓点亮一下
@@ -233,7 +249,7 @@
   function impact(ctx, u, at, { color = "255,107,44", strength = 1, x = W / 2, y = H / 2, flash: lit = true } = {}) {
     const k = u - at;
     if (k < 0 || k > 1.1) return;
-    const flash = lit ? (1 - sm(0, 0.25, k)) * strength : 0;
+    const flash = lit && !STAGE ? (1 - sm(0, 0.25, k)) * strength : 0;
     if (flash > 0) {
       ctx.fillStyle = `rgba(255,240,228,${flash * 0.7})`;
       ctx.fillRect(0, 0, W, H);
@@ -251,6 +267,7 @@
   }
 
   function vignette(ctx) {
+    if (STAGE) return;
     const g = ctx.createRadialGradient(W / 2, H / 2, H * 0.4, W / 2, H / 2, H * 0.85);
     g.addColorStop(0, "rgba(0,0,0,0)");
     g.addColorStop(1, "rgba(0,0,0,0.5)");
@@ -273,15 +290,21 @@
     { from: 27.9, to: T.compare - 0.05, l1: "[每家店]都能用", l2: "同一句，不用再改" },
   ];
 
+  const captionBand = (u) => win(u, 3.0, T.turn, 0.3) + win(u, T.solve, T.compare, 0.3);
   function captions(ctx, u) {
-    const band = win(u, 3.0, T.turn, 0.3) + win(u, T.solve, T.compare, 0.3);
+    if (!WORLD_CAPTIONS) return;
+    const band = captionBand(u);
     if (band > 0) {
+      // 片子里压一道黑带；舞台上没有黑底，就把字幕后面的画面擦淡（两种主题下都干净）
       const g = ctx.createLinearGradient(0, 0, 0, 640);
       g.addColorStop(0, `rgba(0,0,0,${0.92 * band})`);
       g.addColorStop(0.7, `rgba(0,0,0,${0.75 * band})`);
       g.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.save();
+      if (STAGE) ctx.globalCompositeOperation = "destination-out";
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, W, 640);
+      ctx.restore();
     }
     CAPTIONS.forEach((c) => {
       const a = win(u, c.from, c.to, 0.18);
@@ -454,7 +477,7 @@
     ctx.save();
     ctx.translate(WIN_X, winY(p));
     ctx.scale(WK, WK);
-    const g = PCX().draw(ctx, plat, winChat(p), { ...winOpts(p), shops, active: act, customer: "小陈", frame: "#3f3f3f" });
+    const g = PCX().draw(ctx, plat, winChat(p), { ...winOpts(p), shops, active: act, customer: "小陈", frame: FRAME });
     ctx.save();
     ctx.globalAlpha *= content;
     rr(ctx, g.msgs.x, g.msgs.y, g.msgs.w, g.msgs.h, 0);
@@ -547,7 +570,7 @@
       const s = lerp(2.4, 1, st);
       ctx.scale(s, s);
       rr(ctx, -330, -110, 660, 220, 26);
-      ctx.fillStyle = "rgba(0,0,0,0.72)";
+      ctx.fillStyle = STAMP;
       ctx.fill();
       ctx.lineWidth = 14;
       ctx.strokeStyle = RED;
@@ -574,7 +597,7 @@
     ctx.lineWidth = 2;
     ctx.strokeStyle = ACCENT;
     ctx.stroke();
-    text(ctx, tag, W / 2, 294, { size: 46, weight: 700, color: ACCENT });
+    text(ctx, tag, W / 2, 294, { size: 46, weight: 700, color: HOT });
     text(ctx, "改一句话术", W / 2, 500, { size: 136, weight: 900 });
     // 「20」跟着小方块一格格亮，每亮一格跳一下
     const lit = clamp(Math.floor((u - sqLit(0)) / 0.105) + 1, 0, SHOPS);
@@ -584,7 +607,7 @@
     ctx.translate(W / 2, 760);
     const s = 1 + bump * 0.05 + done * 0.06 - (u >= sqLit(SHOPS - 1) ? 0.06 : 0);
     ctx.scale(s, s);
-    segs(ctx, [{ t: "要改 ", color: FG }, { t: "20", color: ACCENT }, { t: " 次？", color: FG }], 0, 0, { size: 150, weight: 900, align: "center" });
+    segs(ctx, [{ t: "要改 ", color: FG }, { t: "20", color: HOT }, { t: " 次？", color: FG }], 0, 0, { size: 150, weight: 900, align: "center" });
     ctx.restore();
     if (done > 0) glow(ctx, W / 2, 760, 520, "rgba(255,107,44,0.7)", 0.25 * done * (1 - out));
     ctx.restore();
@@ -601,14 +624,14 @@
     ctx.globalAlpha = a;
     const y = 1800;
     rr(ctx, 120, y - 64, W - 240, 128, 64);
-    ctx.fillStyle = "rgba(0,0,0,0.78)";
+    ctx.fillStyle = PLATE;
     ctx.fill();
     ctx.lineWidth = 2;
     ctx.strokeStyle = reset ? RED : LINE;
     ctx.stroke();
     ctx.translate(W / 2, y);
     ctx.scale(1 + bump * 0.08, 1 + bump * 0.08);
-    segs(ctx, [{ t: reset ? "又从 " : "已改 ", color: MUTED }, { t: String(n), color: reset ? RED : ACCENT }, { t: " / 20 家", color: MUTED }], 0, 4, { size: 64, weight: 800, align: "center" });
+    segs(ctx, [{ t: reset ? "又从 " : "已改 ", color: MUTED }, { t: String(n), color: reset ? RED : HOT }, { t: " / 20 家", color: MUTED }], 0, 4, { size: 64, weight: 800, align: "center" });
     ctx.restore();
   }
 
@@ -915,7 +938,7 @@
     ctx.translate(BENCH.x, BENCH.y);
     ctx.scale(BK, BK);
     const shops = Array.from({ length: ROWS }, (_, t) => ({ done: t === 0 && sent }));
-    const g = PCX().draw(ctx, plat, benchChat(p), { ...benchOpts, shops, active: 0, customer: "小陈", typing, press, sendGlow: press, frame: "#3f3f3f" });
+    const g = PCX().draw(ctx, plat, benchChat(p), { ...benchOpts, shops, active: 0, customer: "小陈", typing, press, sendGlow: press, frame: FRAME });
     ctx.save();
     rr(ctx, g.msgs.x, g.msgs.y, g.msgs.w, g.msgs.h, 0);
     ctx.clip();
@@ -1028,7 +1051,7 @@
     ctx.translate(W / 2, 1060);
     ctx.scale(pop, pop);
     ctx.translate(-W / 2, -1060);
-    ctx.fillStyle = "rgba(0,0,0,0.45)";
+    ctx.fillStyle = VEIL;
     ctx.fillRect(0, 0, W, H);
     rr(ctx, ox - 30, top - 30, n * slot + 60, 400, 18);
     ctx.fillStyle = "rgba(38,38,38,0.96)";
@@ -1225,7 +1248,7 @@
         ctx.restore();
         ctx.save();
         ctx.globalAlpha = a * now;
-        segs(ctx, [{ t: "改 ", color: FG }, { t: "1", color: ACCENT }, { t: " 次", color: FG }], W / 2, 1330, { size: 110, weight: 900, align: "center" });
+        segs(ctx, [{ t: "改 ", color: FG }, { t: "1", color: HOT }, { t: " 次", color: FG }], W / 2, 1330, { size: 110, weight: 900, align: "center" });
         ctx.restore();
       }
       ctx.restore();
@@ -1243,7 +1266,7 @@
     ctx.globalAlpha = land;
     ctx.translate(W / 2, y);
     ctx.scale(s, s);
-    text(ctx, "节约时间", 0, -80, { size: 170, weight: 900, color: ACCENT });
+    text(ctx, "节约时间", 0, -80, { size: 170, weight: 900, color: HOT });
     text(ctx, "快速高效率", 0, 110, { size: 150, weight: 900 });
     ctx.restore();
     if (u < T.end + 0.4) glow(ctx, W / 2, 880, 700, "rgba(255,107,44,0.8)", 0.35 * land * (1 - settle));
@@ -1272,7 +1295,7 @@
       ctx.fill();
       // 账号一个字一个字敲出来
       const n = clamp(Math.floor((u - T.end - 1.3) / 0.08), 0, WECHAT.length);
-      segs(ctx, [{ t: WECHAT.slice(0, n), color: "#000" }, { t: WECHAT.slice(n), color: "rgba(0,0,0,0)" }], 0, 4, { size: 88, weight: 800, align: "center", font: SANS });
+      segs(ctx, [{ t: WECHAT.slice(0, n), color: ON_ACCENT }, { t: WECHAT.slice(n), color: "rgba(0,0,0,0)" }], 0, 4, { size: 88, weight: 800, align: "center", font: SANS });
       ctx.restore();
       glow(ctx, W / 2, 1270, 520, "rgba(255,107,44,0.7)", 0.2 * w2);
     }
@@ -1722,36 +1745,169 @@
     }
   }
 
-  // ---------- 播放器：assets/js/film-engine.js ----------
+  // ---------- 无框舞台（issue #28）：why.html 上没有播放器外框、没有声音，画面直接长在页面背景上 ----------
+  // 两种版式（按页面那一栏的宽度挑）：
+  //   portrait  窄屏（手机）：整片 9:16 照画，字幕在画面上方，字幕后面的画面擦淡
+  //   landscape 宽屏（≥ STAGE_WIDE）：3:2，片子的画面占右边一块（取景按场景上下平移，只裁掉空白），字幕放大摆在左栏；
+  //             没有字幕的段落（「所以我做了一个软件」、20 次 vs 1 次、口号、片尾）画面滑回正中
+  // 画面先画到一张离屏图层上、四边羽化（镜头推近时窗口被裁的地方也是软边），再贴到舞台上，页面上看不到任何矩形边。
+  const STAGE_WIDE = 640;
+  const LAND = { w: 1800, h: 1200 };
+  const CROP_H = 1440; // 宽屏里画面这一块显示片子的多高（片子坐标）
+  const PANE_K = LAND.h / CROP_H;
+  const PANE_W = W * PANE_K;
+  const FEATHER = 56; // 羽化宽度（片子坐标）
+  // 宽屏取景：片子坐标里从 y0 往下 CROP_H 高（剧本秒；同一时刻写两条 = 在快切处一下换过去）
+  const CROP = [
+    { u: START, y: 440 }, // 四个工作台 + 计数
+    { u: T.turn, y: 440 },
+    { u: T.turn, y: 150 }, // 所以我做了一个软件 → 话术精灵
+    { u: T.solve, y: 150 },
+    { u: T.solve, y: 420 }, // 一屏一家店 + 磁吸的话术精灵
+    { u: T.compare, y: 420 },
+    { u: T.compare, y: 200 }, // 20 次 vs 1 次
+    { u: T.value - 0.2, y: 200 },
+    { u: T.value + 0.2, y: 160 }, // 口号
+    { u: T.end - 0.1, y: 160 },
+    { u: T.end + 0.7, y: 80 }, // 片尾
+  ];
+  function cropY(u) {
+    let i = 0;
+    while (i + 1 < CROP.length && CROP[i + 1].u <= u) i++;
+    const a = CROP[i];
+    const b = CROP[i + 1];
+    if (!b || u <= a.u) return a.y;
+    return lerp(a.y, b.y, easeIO((u - a.u) / (b.u - a.u)));
+  }
+  // 画面在左右的位置：有字幕时靠右，没有时回到正中
+  const paneX = (u) => lerp((LAND.w - PANE_W) / 2, LAND.w - PANE_W, clamp(captionBand(u), 0, 1));
+
+  const themeNow = () => (document.documentElement.dataset.theme === "dark" ? "dark" : "light");
+
+  let layer = null;
+  function feathered(pw, ph, edge, paint) {
+    layer ||= document.createElement("canvas");
+    if (layer.width !== pw || layer.height !== ph) {
+      layer.width = pw;
+      layer.height = ph;
+    }
+    const g = layer.getContext("2d");
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.globalAlpha = 1;
+    g.globalCompositeOperation = "source-over";
+    g.clearRect(0, 0, pw, ph);
+    g.save();
+    paint(g);
+    g.restore();
+    // 四边羽化：横竖各乘一道渐变
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.globalAlpha = 1;
+    g.globalCompositeOperation = "destination-in";
+    [
+      [pw, g.createLinearGradient(0, 0, pw, 0)],
+      [ph, g.createLinearGradient(0, 0, 0, ph)],
+    ].forEach(([len, grad]) => {
+      const e = clamp(edge / len, 0, 0.45);
+      grad.addColorStop(0, "rgba(0,0,0,0)");
+      grad.addColorStop(e, "#000");
+      grad.addColorStop(1 - e, "#000");
+      grad.addColorStop(1, "rgba(0,0,0,0)");
+      g.fillStyle = grad;
+      g.fillRect(0, 0, pw, ph);
+    });
+    g.globalCompositeOperation = "source-over";
+    return layer;
+  }
+
+  // 宽屏左栏的字幕：左对齐、放大，上面一道橙色短线（同页面区块标题）；太长就整行缩到放得下
+  function sideCaptions(ctx, u, right) {
+    const x = 96;
+    const maxW = right - x - 72;
+    CAPTIONS.forEach((c) => {
+      const a = win(u, c.from, c.to, 0.18);
+      if (a <= 0) return;
+      const pop = easeBack(clamp((u - c.from) / 0.28, 0, 1));
+      const cy = LAND.h / 2;
+      ctx.save();
+      ctx.globalAlpha = a;
+      ctx.translate(x, cy);
+      ctx.scale(lerp(0.9, 1, pop), lerp(0.9, 1, pop));
+      ctx.translate(-x, -cy);
+      ctx.fillStyle = c.hot || ACCENT;
+      ctx.fillRect(x, cy - (c.l2 ? 170 : 110), 72, 10);
+      const line = (str, base, y, size, weight) => {
+        ctx.font = `${weight} ${size}px ${SANS}`;
+        const w = ctx.measureText(str.replace(/[[\]]/g, "")).width;
+        const sz = w > maxW ? (size * maxW) / w : size;
+        segs(ctx, marked(str, base, c.hot), x, y, { size: sz, weight, align: "left" });
+      };
+      line(c.l1, FG, c.l2 ? cy - 50 : cy, 104, 800);
+      if (c.l2) line(c.l2, MUTED, cy + 72, 70, 700);
+      ctx.restore();
+    });
+  }
+
+  function stageFrame(width) {
+    return width >= STAGE_WIDE ? { key: "landscape", ...LAND } : { key: "portrait", w: W, h: H };
+  }
+
+  // u 是片子时间（0–BASE）；ctx 已经按设计坐标缩放好
+  function drawStage(ctx, u, key, opts) {
+    const su = u + START;
+    const k = ctx.getTransform().a; // 设计坐标 → 画布像素
+    if (key === "portrait") {
+      use(themeNow(), true, true);
+      const img = feathered(Math.round(W * k), Math.round(H * k), FEATHER * k, (g) => {
+        g.setTransform(k, 0, 0, k, 0, 0);
+        render(g, su, opts);
+      });
+      ctx.drawImage(img, 0, 0, W, H);
+      return;
+    }
+    use(themeNow(), true, false);
+    const px = paneX(su);
+    const y0 = cropY(su);
+    const z = k * PANE_K;
+    const img = feathered(Math.round(PANE_W * k), Math.round(LAND.h * k), FEATHER * z, (g) => {
+      g.setTransform(z, 0, 0, z, 0, -y0 * z);
+      render(g, su, opts);
+    });
+    ctx.drawImage(img, px, 0, PANE_W, LAND.h);
+    sideCaptions(ctx, su, px);
+  }
+
+  // ---------- 挂载：why.html 走无框舞台（assets/js/film-stage.js）；出片工具从同一次 mountFilm 调用里截 9:16 选项 ----------
   function mount(root) {
     const opts = { logo: new Image() };
     opts.logo.src = root.dataset.logo || "assets/logo.png";
-    const { refresh, ...film } = window.mountFilm(root, {
-      classes: {
-        screen: "promo-screen",
-        canvas: "promo-canvas",
-        cover: "promo-cover",
-        coverIcon: "promo-cover-icon",
-        coverText: "promo-cover-text",
-        bar: "promo-bar",
-        track: "promo-track",
-        fill: "promo-fill",
-        time: "promo-time",
+    const video = globalThis.FilmPageTurn.compose({ width: W, height: H, render: (ctx, u) => render(ctx, u + START, opts), turns: TURNS }).render;
+    const summary = `开了很多家店的客服，京东、天猫、拼多多、抖音每个平台都有好几家店，每家店都有平台自带的快捷短语；话术要经常优化，改一句就得每家店都重新编辑一遍，20 家店改 20 次，下次再优化又是 20 遍，工作量太大，而且完全没必要。所以我做了一个专门管理话术的软件——话术精灵：话术只改一次，所有店铺都能用，一屏一家店：话术精灵磁吸在聊天窗口右边，双击话术贴进输入框、回车发出，按 Alt+Tab 换到下一家店，同一句接着用。以前改 20 次，现在改 1 次。节约时间，快速高效率。作者账号 ${WECHAT}。`;
+    const film = window.mountFilm(root, {
+      clock: "stage",
+      stage: {
+        frame: stageFrame,
+        draw: (ctx, u, key) => drawStage(ctx, u, key, opts),
+        still: T.compare + 1.4 - START, // 减少动效时停在「以前改 20 次 / 现在改 1 次」
+        fade: { in: 0.45, out: 0.7 },
+        label: `循环动画「改一句话术，要改 20 次？」（无声）：${summary}`,
+        classes: { canvas: "why-stage-canvas", controls: "why-stage-controls", button: "why-stage-btn" },
       },
+      // 下面是 9:16 竖屏出片（tools/export-films.mjs）用的：黑底片子配色、翻页、声音。舞台不用它们，也不建任何音频节点。
       base: BASE,
       duration: BASE,
       width: W,
       height: H,
-      still: 0, // 封面停在新的第 0 帧（剧本第 8 秒）：店铺和平台自带的快捷短语
-      label: `短片「改一句话术，要改 20 次？」（${BASE} 秒，有声）：开了很多家店的客服，京东、天猫、拼多多、抖音每个平台都有好几家店，每家店都有平台自带的快捷短语；话术要经常优化，改一句就得每家店都重新编辑一遍，20 家店改 20 次，下次再优化又是 20 遍，工作量太大，而且完全没必要。所以我做了一个专门管理话术的软件——话术精灵：话术只改一次，所有店铺都能用，一屏一家店：话术精灵磁吸在聊天窗口右边，双击话术贴进输入框、回车发出，按 Alt+Tab 换到下一家店，同一句接着用。以前改 20 次，现在改 1 次。节约时间，快速高效率。作者账号 ${WECHAT}。`,
-      cover: { text: "播放短片 · 有声", again: "再看一遍" },
-      render: globalThis.FilmPageTurn.compose({ width: W, height: H, render: (ctx, u) => render(ctx, u + START, opts), turns: TURNS }).render,
+      still: 0,
+      label: `短片「改一句话术，要改 20 次？」（${BASE} 秒，有声）：${summary}`,
+      render: (ctx, u) => {
+        use("dark", false, true);
+        video(ctx, u);
+      },
       score: buildScore(),
       createSynth: () => new Synth(),
-      fullscreen: true,
     });
-    // 小精灵图加载好了再画一次封面
-    opts.logo.addEventListener("load", refresh);
+    // 小精灵图加载好了再画一次
+    opts.logo.addEventListener("load", () => film.refresh());
     root.whyFilm = film;
   }
 
