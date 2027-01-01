@@ -1,5 +1,5 @@
-// 整页的动画页（diff.html、freight.html）：小标题和章节按钮一行，下面的舞台占满导航以下的整屏，最后才是按钮。
-// 章节按钮是真的 HTML，第几颗跳到第几秒由各自片子的 CHAPTERS 定（film-stage.js 负责点击与高亮），样式在 why-stage.css。
+// 整页的动画页（freight.html）：小标题和章节按钮一行，下面的舞台占满导航以下的整屏，最后才是按钮。
+// 章节按钮是真的 HTML，第几颗跳到第几秒由各自片子的 CHAPTERS 定（film-stage.js 负责点击与高亮），样式在 film-stage.css。
 export function filmPage({ above = "", heading, chapters, stage, after = "", actions }) {
   return `<section class="film-page">
   <div class="film-page-head">

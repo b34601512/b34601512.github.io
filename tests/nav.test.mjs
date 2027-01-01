@@ -1,4 +1,4 @@
-// 导航（issue #33，替换 #26 的两级导航）：一条平的导航，Logo · 为什么 · 有什么不同 · 经验分享 · 定价 · 我是谁 · 下载，每一项都能点、不靠 JS、不能收起；
+// 导航（issue #33、#35）：一条平的导航，Logo · 首页 · 经验分享 · 定价 · 我是谁 · 下载，每一项都能点、不靠 JS、不能收起；
 // 手机主按钮换成「复制网址，到电脑打开」。
 // 读的是已提交的构建产物（根目录 HTML），check-site.mjs 另外保证产物与源文件一致。
 // 运行：node --test tests/*.test.mjs
@@ -17,15 +17,14 @@ const files = [...sitePages, ...extraPages].map((page) => page.outputFile);
 const WHO = "who.html";
 const ITEMS = [
   ["", "index.html"],
-  ["为什么", "why.html"],
-  ["有什么不同", "diff.html"],
+  ["首页", "index.html"],
   ["经验分享", "experience.html"],
   ["定价", "pricing.html"],
   ["我是谁", WHO],
   ["下载", siteData.downloadUrl],
 ];
 // 不占导航项的页面 → 打开时高亮哪一项
-const UNDER = { "freight.html": "experience.html", "contact.html": WHO };
+const UNDER = { "freight.html": "experience.html", "contact.html": WHO, "guide.html": "index.html", "why.html": "index.html", "diff.html": "index.html" };
 
 const navOf = (html) => html.match(/<nav class="nav-row" aria-label="主导航">([\s\S]*?)<\/nav>/)?.[1];
 const linksOf = (nav) =>
@@ -36,12 +35,12 @@ const linksOf = (nav) =>
     text: body.replace(/<[^>]+>/g, "").trim(),
   }));
 
-test("每张页面都是同一条平导航：Logo 加六项全是链接，没有第二级、没有开合按钮", () => {
+test("每张页面都是同一条平导航：Logo 加五项全是链接，没有第二级、没有开合按钮", () => {
   for (const file of files) {
     const html = read(file);
     const links = linksOf(navOf(html));
     assert.match(links[0].attrs, /aria-label="话术精灵 SoftTalk 首页"/, file);
-    assert.deepEqual(links.map((link) => [link.href === "index.html" ? "" : link.text, link.href]), ITEMS, file);
+    assert.deepEqual(links.map((link, index) => [index ? link.text : "", link.href]), ITEMS, file);
     assert.match(links.at(-1).attrs, /target="_blank" rel="noopener"/, file);
     assert.equal(html.match(/<nav /g).length, 1, `${file} 只该有一个导航`);
     assert.doesNotMatch(html, /class="(?:rail|subnav)|<details|<summary|nav-menu/, file);
@@ -51,10 +50,12 @@ test("每张页面都是同一条平导航：Logo 加六项全是链接，没有
   }
 });
 
-test("当前项：本页标 page，下级页面把上级标 true，404 和去首页的跳转页谁也不标", () => {
+test("当前项：本页标 page，下级页面把上级标 true，404 谁也不标；首页标在「首页」上，不标 Logo", () => {
   for (const file of files) {
-    const marked = linksOf(navOf(read(file))).filter((link) => link.current).map((link) => [link.href, link.current]);
-    const want = ["404.html", "guide.html"].includes(file) ? [] : UNDER[file] ? [[UNDER[file], "true"]] : [[file, "page"]];
+    const [logo, ...links] = linksOf(navOf(read(file)));
+    assert.equal(logo.current, "", file);
+    const marked = links.filter((link) => link.current).map((link) => [link.href, link.current]);
+    const want = file === "404.html" ? [] : UNDER[file] ? [[UNDER[file], "true"]] : [[file, "page"]];
     assert.deepEqual(marked, want, file);
   }
 });
@@ -76,16 +77,27 @@ test("guide.html 只剩跳转：马上去首页工作台，不进导航和 sitem
   for (const file of ["assets/js/guide-film.js", "assets/css/guide-film.css", "assets/css/guide.css"]) assert.equal(existsSync(resolve(repo, file)), false, file);
 });
 
+test("why.html、diff.html 只剩跳转：马上去首页，不进导航和 sitemap，别的页面不再链过去，动画文件都删了", () => {
+  for (const file of ["why.html", "diff.html"]) {
+    const old = read(file);
+    assert.match(old, /<meta http-equiv="refresh" content="0; url=index\.html" \/>/, file);
+    assert.match(old, /<link rel="canonical" href="https:\/\/luyao2089\.cc\/" \/>/, file);
+    assert.match(old, /<a class="text-link" href="index\.html">/, file);
+    assert.doesNotMatch(old, /<canvas|film/, file);
+    assert.ok(!read("sitemap.xml").includes(file), file);
+    for (const page of files) assert.ok(!read(page).includes(`href="${file}`), `${page} 还链着 ${file}`);
+  }
+  for (const file of ["assets/js/why-film.js", "assets/js/diff-film.js", "assets/css/why-stage.css"]) assert.equal(existsSync(resolve(repo, file)), false, file);
+});
+
 test("下载按钮旁边都配了手机用的「复制网址，到电脑打开」", () => {
   let seen = 0;
   for (const file of files) {
     const html = read(file);
     const count = (pattern) => html.match(pattern)?.length ?? 0;
     assert.equal(count(/class="btn btn--primary cta-pc"/g), count(/class="btn btn--primary cta-phone"/g), file);
-    // 主按钮里的下载一律走 cta.mjs，不许再单独写一颗手机上也显示的下载按钮；唯一的例外是 why.html 去首页演示的「下一步」
-    const bare = [...html.matchAll(/class="btn btn--primary" href="([^"]+)"/g)].map((m) => m[1]);
-    assert.equal(count(/class="btn btn--primary"/g), bare.length, file);
-    assert.deepEqual(bare, file === "why.html" ? ["index.html#demo"] : [], file);
+    // 主按钮里的下载一律走 cta.mjs，不许再单独写一颗手机上也显示的下载按钮
+    assert.equal(count(/class="btn btn--primary"/g), 0, file);
     seen += count(/复制网址，到电脑打开/g);
   }
   assert.ok(seen >= 4);
@@ -110,7 +122,6 @@ test("对外说法与客户端一致：不写死 30 套上限、不写 10 段、
     const html = read(file);
     assert.doesNotMatch(html, /共 30 套|10 段文字|免注册|0\.5 ?秒|100 ?倍/, file);
   }
-  assert.match(read("diff.html"), /默认 30 套，还能再加/);
   assert.match(read("index.html"), /本地永久免费/);
 });
 

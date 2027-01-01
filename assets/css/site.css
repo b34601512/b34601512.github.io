@@ -746,37 +746,27 @@ a {
 
 /* ---------- 响应式 ---------- */
 @media (max-width: 767px) {
-  :root {
-    --nav-h: 78px;
-  }
-
   .brand {
     display: none;
   }
 
-  /* 手机上六项排两行，不用横着滑就全看得见 */
+  /* 手机上五项排一行，不用横着滑就全看得见 */
   .nav-row {
-    display: grid;
-    grid-template: 1fr 1fr / auto repeat(3, auto);
     gap: 0;
     justify-content: space-between;
-    padding: 5px 0 7px;
   }
 
   .nav-home {
-    grid-row: 1 / 3;
     margin-right: 4px;
   }
 
   .nav-link {
-    justify-content: center;
     padding: 0 4px;
     font-size: 14px;
   }
 
   .nav-link--current::after {
     right: 2px;
-    bottom: 6px;
     left: 2px;
   }
 
@@ -789,6 +779,13 @@ a {
   .episode {
     grid-template-columns: minmax(0, 1fr);
     gap: 12px;
+  }
+}
+
+/* 最窄的手机（320px）：链接挤一点，别压到灯绳 */
+@media (max-width: 350px) {
+  .nav-link {
+    padding: 0 2px;
   }
 }
 

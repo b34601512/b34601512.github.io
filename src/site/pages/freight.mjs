@@ -1,5 +1,5 @@
 // freight.html：循环动画「补运费登记案例」（知识分享第一期，剧本见 GitHub issue #4）。
-// 和 diff.html 同一种整页（film-page.mjs + film-stage.js + why-stage.css，issue #33）：无框、无声、自动循环、跟主题换色，桌面 16:9、手机 9:16；
+// 整页动画（film-page.mjs + film-stage.js + film-stage.css，issue #33）：无框、无声、自动循环、跟主题换色，桌面 16:9、手机 9:16；
 // 画面 Canvas 现画（assets/js/freight-film.js），话术精灵用 client-panel.js 的画布版，平台窗口用 platform-chat.js。
 // 「客服经验分享」系列的第一期：登记在 src/site/experience.mjs 的 episodes 里，由那里进页面清单、导航与 sitemap。
 import { primaryCta } from "../cta.mjs";
@@ -18,7 +18,7 @@ const CHAPTERS = ["没有话术时", "一次问齐", "追问补进话术", "双�
 
 export const freightPage = {
   outputFile: "freight.html",
-  styles: ["assets/css/why-stage.css"],
+  styles: ["assets/css/film-stage.css"],
   head: seoHead({
     title,
     description: share,

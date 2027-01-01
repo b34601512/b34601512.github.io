@@ -81,6 +81,13 @@
     ctx.font = `${weight} ${size}px ${SANS}`;
     return ctx.measureText(s).width;
   };
+  // 放不下就截断加省略号（不压扁字）
+  function fit(ctx, s, size, maxW, weight = 400) {
+    if (tw(ctx, s, size, weight) <= maxW) return s;
+    const cs = [...s];
+    while (cs.length && tw(ctx, `${cs.join("")}…`, size, weight) > maxW) cs.pop();
+    return `${cs.join("")}…`;
+  }
   // 打码：实机截图里店铺名、昵称都是糊掉的
   function blur(ctx, x, y, w, h = 8) {
     box(ctx, x, y - h / 2, w, h, h / 2, BLUR);
@@ -437,8 +444,24 @@
     box(ctx, x, y, w, h, 0, bg);
     vline(ctx, x + w - 1, y, h, sk.line);
     let ly = y + 8;
+    // 给了 people 就照着画真的昵称、时间、最后一句和未读数；没给就是打码的灰条
+    const person = ([name, time, last = "", unread = 0], n) => {
+      const right = x + w - 8;
+      face(ctx, x + 10, ly + 7, 30, { shape: sk.avatar, bg: (n === 0 && o.tint) || ["#b9c3cf", "#c9b8a8", "#a9b8a3", "#cbb3c6", "#a8bccb"][n % 5] });
+      const timeW = txt(ctx, time, right, ly + 15, 8.5, "#9aa0a8", { align: "right" });
+      txt(ctx, fit(ctx, name, 10.5, right - timeW - 5 - (x + 48)), x + 48, ly + 15, 10.5, "#1f2329");
+      txt(ctx, fit(ctx, last, 9, right - (x + 48)), x + 48, ly + 31, 9, "#8b9199");
+      if (!unread) return;
+      dot(ctx, x + 39, ly + 9, 6, "#fa5151");
+      txt(ctx, String(unread), x + 39, ly + 9.5, 8, "#fff", { align: "center", weight: 700 });
+    };
     const row = (sel, n) => {
       if (sel) box(ctx, x, ly, w - 1, 44, 0, key === "wx" ? "#c9c9c9" : key === "tm" ? "#e3e6eb" : "#e8eaee");
+      if (o.people) {
+        person(o.people[n], n);
+        ly += 46;
+        return;
+      }
       face(ctx, x + 10, ly + 7, 30, { shape: sk.avatar, bg: ["#b9c3cf", "#c9b8a8", "#a9b8a3", "#cbb3c6"][n % 4] });
       blur(ctx, x + 48, ly + 16, 50 + (n % 3) * 12);
       txt(ctx, ["10-22", "10-19", "10-16", "10-13"][n % 4], x + w - 8, ly + 15, 8.5, "#9aa0a8", { align: "right" });
@@ -446,7 +469,7 @@
       ly += 46;
     };
     if (key === "jd") {
-      [["今日接待量", "0"], ["平均响应", "0.00"]].forEach(([a, b], i) => {
+      [["今日接待量", String(o.served ?? 0)], ["平均响应", o.reply ?? "0.00"]].forEach(([a, b], i) => {
         txt(ctx, a, x + 10 + i * 72, ly + 4, 8.5, "#5b616b");
         txt(ctx, b, x + 10 + i * 72, ly + 18, 10, "#1f2329");
       });
@@ -491,13 +514,13 @@
         txt(ctx, s, x + 8 + (i + 0.5) * seg, ly + 11, 9, i === 1 ? "#3d6cf0" : "#1f2329", { align: "center" });
       });
       ly += 30;
-      ["▾ 收藏会话 · 1", "▸ 咨询未下单 · 0", "▸ 咨询下单未付款 · 0", "▾ 全部会话 · 2"].forEach((s) => {
+      ["▾ 收藏会话 · 1", "▸ 咨询未下单 · 0", "▸ 咨询下单未付款 · 0", `▾ 全部会话 · ${o.people?.length ?? 2}`].forEach((s) => {
         txt(ctx, s, x + 10, ly + 8, 9.5, "#1f2329");
         ly += 20;
       });
     } else if (key === "dy") {
       box(ctx, x + 8, ly, w - 16, 26, 4, "#f5f6fa");
-      txt(ctx, "您今日暂无接待数据", x + 16, ly + 13, 8.5, "#6b7280");
+      txt(ctx, o.served ? `今日已接待 ${o.served} 人` : "您今日暂无接待数据", x + 16, ly + 13, 8.5, "#6b7280");
       ly += 32;
       box(ctx, x + 8, ly, w - 16, 20, 3, "#ffffff", "#d5d8de");
       icon(ctx, "search", x + 17, ly + 10, 8, "#9aa0a8");
@@ -516,7 +539,7 @@
       icon(ctx, "plus", x + w - 18, ly + 12, 9, "#555");
       ly += 30;
     }
-    for (let n = 0; ly + 44 < y + h; n++) row(n === 0, n);
+    for (let n = 0; ly + 44 < y + h && n < (o.people?.length ?? Infinity); n++) row(n === 0, n);
   }
 
   // ---------- 聊天头：顾客昵称（打码）＋各家自己的小标签 ----------
@@ -531,14 +554,14 @@
       icon(ctx, "more", x + w - 20, cy, 14, "#333");
       return;
     }
-    face(ctx, x + 10, cy - 12, 24, { bg: key === "dy" ? "#7b5cf0" : key === "pdd" ? "#a58f86" : "#b9c3cf" });
+    face(ctx, x + 10, cy - 12, 24, { bg: o.tint ?? (key === "dy" ? "#7b5cf0" : key === "pdd" ? "#a58f86" : "#b9c3cf") });
     const nx = x + 42;
     const nw = txt(ctx, name, nx, key === "dy" ? cy - 6 : cy, 12, "#1f2329", { weight: 600 });
     if (key === "pdd") {
       box(ctx, nx + nw + 6, cy - 7, 14, 14, 2, "#ff5c8a");
       txt(ctx, "女", nx + nw + 13, cy, 8.5, "#fff", { align: "center" });
       box(ctx, nx + nw + 24, cy - 7, 54, 14, 2, "#3d6cf0");
-      txt(ctx, "下单数(1)", nx + nw + 51, cy, 8.5, "#fff", { align: "center" });
+      txt(ctx, `下单数(${o.goods?.filter((it) => it.price).length ?? 1})`, nx + nw + 51, cy, 8.5, "#fff", { align: "center" });
       icon(ctx, "star", x + w - 18, cy, 12, "#3d6cf0");
       icon(ctx, "send", x + w - 42, cy, 11, "#3d6cf0");
     } else if (key === "dy") {
@@ -640,6 +663,31 @@
     return { send, text: { x: x + 14, y: ty } };
   }
 
+  // 右侧面板里的足迹 / 订单：字符串是小标题，对象是商品卡，[名目, 内容] 是一行信息（内容空着就打码）；画到面板底为止
+  function goodsList(ctx, key, x, ty, w, bottom, goods) {
+    const sk = SKINS[key];
+    for (const it of goods) {
+      const need = typeof it === "string" ? 22 : Array.isArray(it) ? 20 : 66;
+      if (ty + need > bottom) return;
+      if (typeof it === "string") {
+        txt(ctx, it, x + 12, ty + 9, 10.5, "#1f2329", { weight: 600 });
+      } else if (Array.isArray(it)) {
+        txt(ctx, it[0], x + 12, ty + 8, 9.5, "#6b7280");
+        if (it[1]) txt(ctx, fit(ctx, it[1], 9.5, w - 64), x + 52, ty + 8, 9.5, "#1f2329");
+        else blur(ctx, x + 52, ty + 8, w - 88, 7);
+      } else {
+        box(ctx, x + 10, ty, w - 20, 60, 4, key === "tm" ? "#ffffff" : "#f7f8fa");
+        box(ctx, x + 17, ty + 9, 42, 42, 4, it.tint);
+        txt(ctx, it.mark, x + 38, ty + 30.5, 17, "#ffffff", { align: "center", weight: 600 });
+        txt(ctx, fit(ctx, it.title, 10.5, w - 84, 500), x + 66, ty + 14, 10.5, "#1f2329", { weight: 500 });
+        txt(ctx, fit(ctx, it.spec, 9, w - 84), x + 66, ty + 30, 9, "#8b9199");
+        txt(ctx, it.price, x + 66, ty + 47, 11, "#f33b50", { weight: 700 });
+        txt(ctx, it.status, x + w - 17, ty + 47, 9, sk.accent, { align: "right" });
+      }
+      ty += need;
+    }
+  }
+
   // ---------- 右侧面板：各家自己的页签；side === "quick" 时切到平台自带的快捷短语 ----------
   function sidePanel(ctx, key, x, y, w, h, o) {
     const sk = SKINS[key];
@@ -696,6 +744,9 @@
       });
       ty += 24;
       bodyY = ty;
+    } else if (o.goods) {
+      bodyY = ty;
+      goodsList(ctx, key, x, ty, w, y + h, o.goods);
     } else {
       // 订单 / 顾客信息：一律打码
       bodyY = ty;
@@ -740,7 +791,7 @@
   }
 
   // 千牛 / 拼多多：会话列表与聊天栏上面横贯一条客服状态栏（头像、在线状态、今日数据）
-  function agentBar(ctx, key, x, y, w, h) {
+  function agentBar(ctx, key, x, y, w, h, o) {
     box(ctx, x, y, w, h, 0, "#ffffff");
     hline(ctx, x, y + h - 1, w, SKINS[key].line);
     const cy = y + h / 2;
@@ -752,7 +803,7 @@
       ["今日接待", "未下单", "未付款", "已付款"].forEach((s, i) => {
         const sx = x + 220 + i * 70;
         if (sx + 50 > x + w) return;
-        txt(ctx, "-", sx + 18, cy - 8, 12, "#1f2329", { align: "center", weight: 700 });
+        txt(ctx, i === 0 && o.served ? String(o.served) : "-", sx + 18, cy - 8, 12, "#1f2329", { align: "center", weight: 700 });
         txt(ctx, s, sx + 18, cy + 11, 9, "#9aa0a8", { align: "center" });
       });
       icon(ctx, "send", x + w - 110, cy - 6, 12, "#4b5563");
@@ -763,7 +814,7 @@
       box(ctx, x + 50, cy + 5, 40, 13, 2, "#e02e24");
       txt(ctx, "忙碌 ▾", x + 70, cy + 11.5, 8, "#fff", { align: "center" });
       blur(ctx, x + 96, cy + 11, 50, 6);
-      [["3分钟人工回复率", "-- %"], ["今日咨询人数", "0 人"], ["今日客服成团金额", "0.00 元"]].forEach(([a, b], i) => {
+      [["3分钟人工回复率", "-- %"], ["今日咨询人数", `${o.served ?? 0} 人`], ["今日客服成团金额", "0.00 元"]].forEach(([a, b], i) => {
         const sx = x + 220 + i * 110;
         if (sx + 80 > x + w) return;
         txt(ctx, a, sx, cy - 7, 9, "#5b616b");
@@ -800,7 +851,7 @@
   }
 
   // ---------- 主入口 ----------
-  // o：customer 顾客昵称；shops [{done}] 与 active 第几家店；list / side（"order" | "quick" | null）是否画会话列表、右侧面板；
+  // o：customer 顾客昵称；tint 顾客头像底色；people 会话列表、goods 右侧面板的足迹 / 订单、served / reply 今天接待几位和平均响应（都可以不给：不给就是打码的灰条；格式见 demo-data.js 的 SHOPFRONTS）；shops [{done}] 与 active 第几家店；list / side（"order" | "quick" | null）是否画会话列表、右侧面板；
   //    listW / sideW 宽度；inputH 输入区高度；typing 输入框里有没有字（控制占位提示）；placeholder: false 不画输入框占位提示；tidy 矮窗口里省掉拼多多输入区的两条提示；press 发送键按下 0–1；sendGlow 发送键描边；
   //    bar 底下画不画话术精灵吸附栏（barH 高度）；notice 画不画横幅；frame 窗口外框颜色
   // 聊天栏四周的外壳有多宽多高（调用方据此把聊天栏摆进一块给定大小的窗口里）
@@ -844,7 +895,7 @@
     let y = win.y + topH;
     if (noticeH) notice(ctx, key, innerX, y, innerW, noticeH);
     y += noticeH;
-    if (agentH) agentBar(ctx, key, innerX, y, innerW, agentH);
+    if (agentH) agentBar(ctx, key, innerX, y, innerW, agentH, o);
     y += agentH;
     if (listW) convList(ctx, key, innerX, y, listW, win.y + win.h - y, o);
     // 聊天栏

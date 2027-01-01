@@ -4,7 +4,7 @@
 
 - 线上地址：https://luyao2089.cc
 - 源码仓库：https://github.com/b34601512/b34601512.github.io
-- 页面：首页 `index.html`、为什么 `why.html`、有什么不同 `diff.html`、经验分享 `experience.html`（第一期 `freight.html`）、定价 `pricing.html`、我是谁 `who.html`（含联系方式），另有 `404.html` 和两张旧地址的跳转页：`contact.html` → `who.html`、`guide.html` → 首页工作台
+- 页面：首页 `index.html`、经验分享 `experience.html`（第一期 `freight.html`）、定价 `pricing.html`、我是谁 `who.html`（含联系方式），另有 `404.html` 和四张旧地址的跳转页：`contact.html` → `who.html`，`guide.html` / `why.html` / `diff.html` → 首页
 - 配色有两套，和客户端一致：白天是白纸，夜里是台灯夜读的深暖棕。
 
 ## 本地预览

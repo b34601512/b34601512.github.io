@@ -148,7 +148,7 @@ export const pricingPage = {
     <div class="actions">
       ${primaryCta("下载体验")}
     </div>
-    <p class="section-more"><a class="text-link" href="why.html">为什么需要话术管理软件 →</a></p>
+    <p class="section-more"><a class="text-link" href="index.html#demo">先去首页上手试一试 →</a></p>
   </section>
 </div>`,
   bodyEnd: `<script src="assets/js/pricing.js" defer></script>`,

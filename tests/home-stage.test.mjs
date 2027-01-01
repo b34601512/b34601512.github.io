@@ -51,6 +51,55 @@ test("五个平台：页签、开场消息、外壳配色一一对应", () => {
   assert.deepEqual(sends, { tm: "#3d7fff", wx: "#07c160", jd: "#e1251b", pdd: "#e02e24", dy: "#2f6df9" });
 });
 
+test("五个平台是五家不同的店：顾客、会话列表、足迹和订单、价格都不重样", () => {
+  const keys = Object.keys(data.OPENINGS);
+  assert.deepEqual(Object.keys(data.SHOPFRONTS).sort(), [...keys].sort());
+  const shops = keys.map((key) => data.SHOPFRONTS[key]);
+  const unique = (list, what) => assert.equal(new Set(list).size, list.length, `${what}重复了：${list}`);
+  unique(shops.map((shop) => shop.people[0][0]), "正在聊的顾客");
+  unique(shops.flatMap((shop) => shop.people.map(([name]) => name)), "会话列表的昵称");
+  unique(shops.map((shop) => shop.people.map(([, time]) => time).join()), "会话时间");
+  for (const shop of shops) assert.ok(shop.people.length >= 8);
+  const goods = (key) => data.SHOPFRONTS[key].side.filter((item) => item.price);
+  const all = keys.flatMap(goods);
+  unique(all.map((item) => item.title), "商品");
+  unique(all.map((item) => item.price), "价格");
+  for (const item of all) assert.match(item.price, /^¥\d+\.\d{2}$/);
+  assert.ok(all.every((item) => item.price !== "¥15.00"));
+  // 微信真的没有订单栏，其余四家各三张卡、状态各不相同
+  assert.deepEqual(data.SHOPFRONTS.wx.side, []);
+  for (const key of ["tm", "jd", "pdd", "dy"]) {
+    assert.equal(goods(key).length, 3, key);
+    unique(goods(key).map((item) => item.status), `${key} 的状态`);
+  }
+});
+
+// 假画布：只记下写了哪些字
+function wordsOf(key, options) {
+  const sandbox = {};
+  sandbox.globalThis = sandbox;
+  vm.runInNewContext(read("assets/js/platform-chat.js"), sandbox);
+  const words = [];
+  const ctx = new Proxy(
+    { fillText: (text) => words.push(text), measureText: (text) => ({ width: text.length * 8 }), createLinearGradient: () => ({ addColorStop() {} }) },
+    { get: (target, name) => target[name] ?? (() => {}) },
+  );
+  sandbox.PlatformChat.draw(ctx, key, { x: 200, y: 110, w: 480, h: 480 }, { side: "order", sideW: 200, ...options });
+  return words;
+}
+
+test("外壳照店铺数据画；不给数据（freight.html）时还是原来的打码样子", () => {
+  for (const key of ["tm", "jd", "pdd", "dy"]) {
+    const shop = data.SHOPFRONTS[key];
+    const words = wordsOf(key, { customer: shop.people[0][0], people: shop.people, goods: shop.side, served: shop.served });
+    assert.ok(words.includes(shop.people[1][1]), key);
+    for (const item of shop.side.filter((entry) => entry.price)) assert.ok(words.includes(item.price) && words.includes(item.status), `${key} ${item.price}`);
+    assert.ok(!words.includes("¥15.00"), key);
+    const plain = wordsOf(key, { customer: "顾客" });
+    assert.ok(plain.includes("¥15.00") && plain.includes("10-22"), key);
+  }
+});
+
 test("主界面照现在的客户端：没有范围按钮和「全部」，有「+」、常用短语、整行搜索框", () => {
   assert.doesNotMatch(main, /范围|>全部</);
   assert.match(main, /app-digit--add/);

@@ -41,7 +41,7 @@ function renderPageStyles(page) {
   return (page.styles ?? []).map((href) => `\n<link rel="stylesheet" href="${href}" />`).join("");
 }
 
-// 一条平的导航（issue #33，替换 #26 的两级导航）：Logo（首页）· 为什么 · 有什么不同 · 经验分享 · 定价 · 我是谁 · 下载。
+// 一条平的导航（issue #33、#35）：Logo · 首页 · 经验分享 · 定价 · 我是谁 · 下载。Logo 也回首页，但当前项只标在「首页」上。
 // 全部是静态 HTML + CSS：常驻、不能收起、不靠 JS，每一项都能点。
 // 带 navLabel 的页面按 sitePages 的顺序进导航；navUnder 的页面不单独占一项，打开时它的上级显示为当前项。
 function renderNav(page, sitePages) {
@@ -50,7 +50,7 @@ function renderNav(page, sitePages) {
   while (owner.navUnder) owner = sitePages.find((item) => item.outputFile === owner.navUnder);
 
   const items = sitePages
-    .filter((item) => item.navLabel && !item.navUnder && item.outputFile !== "index.html")
+    .filter((item) => item.navLabel && !item.navUnder)
     .map((item) => ({
       label: item.navLabel,
       href: item.outputFile,
@@ -62,7 +62,7 @@ function renderNav(page, sitePages) {
   return `<header class="nav">
   <div class="nav-inner">
     <nav class="nav-row" aria-label="主导航">
-      <a class="nav-home" href="index.html" aria-label="${siteData.siteName} 首页"${page.outputFile === "index.html" ? ' aria-current="page"' : ""}>
+      <a class="nav-home" href="index.html" aria-label="${siteData.siteName} 首页">
         <img class="brand-logo" src="assets/logo-small.png" alt="" data-sprite="home" />
         <span class="brand">${siteData.siteName}</span>
       </a>

@@ -16,7 +16,7 @@ for (const f of ["platform-chat.js", "client-panel.js", "freight-film.js"]) vm.r
 test("freight.html 用无框舞台，没有视频播放器", () => {
   const html = read("freight.html");
   assert.match(html, /<div class="why-stage" data-freight-film><\/div>/);
-  assert.match(html, /assets\/css\/why-stage\.css/);
+  assert.match(html, /assets\/css\/film-stage\.css/);
   assert.doesNotMatch(html, /class="promo\b|promo-film|film-engine|film-page-turn|og:type" content="video|有声|短片/);
   const order = [...html.matchAll(/<script src="([^"?]+)/g)].map((m) => m[1]).filter((s) => /film|platform-chat|client-panel/.test(s));
   assert.deepEqual(order, ["film-stage", "platform-chat", "client-panel", "freight-film"].map((n) => `assets/js/${n}.js`));

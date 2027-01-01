@@ -11,7 +11,7 @@ import { whyPage } from "./pages/why.mjs";
 import { whoPage } from "./pages/who.mjs";
 
 // 带 navUnder 的页面进 sitemap、不单独占导航项：经验分享的每一期（episodePages，来自 experience.mjs）归在「经验分享」下面。
-export const sitePages = [indexPage, whyPage, diffPage, experiencePage, pricingPage, whoPage, ...episodePages];
+export const sitePages = [indexPage, experiencePage, pricingPage, whoPage, ...episodePages];
 
-// 要生成但不进导航、不进 sitemap 的页面：404，和两张旧地址的跳转页——联系页跳去「我是谁」，「怎么用」跳去首页工作台。
-export const extraPages = [notFoundPage, contactPage, guidePage];
+// 要生成但不进导航、不进 sitemap 的页面：404，和四张旧地址的跳转页——联系页跳去「我是谁」，「怎么用」「为什么」「有什么不同」跳去首页。
+export const extraPages = [notFoundPage, contactPage, guidePage, whyPage, diffPage];

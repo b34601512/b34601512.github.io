@@ -4,7 +4,7 @@
   "use strict";
 
   const $ = (id) => document.getElementById(id);
-  const { SCOPES, DEFAULT_CATEGORY, OPENINGS } = globalThis.SOFTTALK_DEMO;
+  const { SCOPES, DEFAULT_CATEGORY, OPENINGS, SHOPFRONTS } = globalThis.SOFTTALK_DEMO;
   const { esc, rowHtml, treeHtml, resultsHtml, keycap, digitsHtml, chipsHtml, segmentsOf, filesOf, isRich } = globalThis.ClientPanel;
   const { SKINS, LAMPLIGHT, dims, draw } = globalThis.PlatformChat;
 
@@ -115,13 +115,15 @@
   const drawChat = () => {
     if (!boxW || !boxH) return;
     const key = state.platform;
+    const shop = SHOPFRONTS[key];
+    const [[customer, time], ...others] = shop.people;
     const phone = boxW < 520;
     const k = phone ? 1 : 1.2;
     const w = boxW / k;
     const h = boxH / k;
     const o = {
       list: w > 560,
-      side: w > 800 && key !== "wx" ? "order" : null, // 微信没有订单栏
+      side: w > 800 && shop.side.length ? "order" : null, // 微信没有订单栏
       sideW: 200,
       inputH: phone ? 96 : 128,
       headH: phone ? 34 : 40,
@@ -129,7 +131,12 @@
       notice: !phone,
       pddAlert: !phone,
       tidy: phone,
-      customer: "小陈",
+      customer,
+      tint: shop.tint,
+      people: [[customer, time, threads[key].last], ...others],
+      goods: shop.side,
+      served: shop.served,
+      reply: shop.reply,
       shops: [{}, {}, {}],
       active: 0,
       typing: el.input.value.trim() !== "" || Boolean(state.staged),
@@ -430,7 +437,7 @@
       const node = document.createElement("div");
       node.className = "chat-thread";
       node.hidden = key !== state.platform;
-      threads[key] = { node, replied: 0, waiting: 0, busy: false };
+      threads[key] = { node, replied: 0, waiting: 0, busy: false, last: "" };
       el.log.append(node);
       addMessage(key, `<p class="bubble">${esc(opening)}</p>`, false);
     });
@@ -444,7 +451,13 @@
     if (!still) row.classList.add("msg--new");
     row.innerHTML = out ? `${html}<span class="msg-read">已读</span>` : html;
     threads[key].node.append(row);
-    if (key === state.platform) scrollLog();
+    // 会话列表里的预览跟着最后一条走（正在输入的三个点不算）
+    const last = row.querySelector(".bubble, .msg-pic, .msg-file");
+    if (last) threads[key].last = last.matches(".bubble") ? last.textContent : last.matches(".msg-pic") ? "[图片]" : "[文件]";
+    if (key === state.platform) {
+      scrollLog();
+      drawChat();
+    }
     return row;
   };
 

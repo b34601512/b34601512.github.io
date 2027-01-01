@@ -2382,7 +2382,7 @@
   function mount(root) {
     const films = { wide: makeFilm("wide"), portrait: makeFilm("portrait") };
     const { TL, chapters } = films.wide;
-    const wide = matchMedia("(min-width: 768px)"); // 同 why-stage.css 的断点
+    const wide = matchMedia("(min-width: 768px)"); // 同 film-stage.css 的断点
     logo.src = root.dataset.logo || "assets/logo.png";
     const film = window.mountFilm(root, {
       base: TL.base,
