@@ -127,7 +127,7 @@
 
   const renderSetLabel = () => {
     if (!el.setLabel) return;
-    el.setLabel.innerHTML = `<b>${esc(currentSet().name)}</b> · 第 ${state.set} 套 / 共 ${sets().length} 套`;
+    el.setLabel.innerHTML = `<b>${esc(currentSet().name)}</b> · 第 ${state.set} 套`;
   };
 
   // 搜索范围按钮：点一下在「全部 / 当前话术域 / 当前套」之间循环，真正的定位范围就锁在这一层。

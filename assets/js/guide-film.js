@@ -36,7 +36,7 @@
   // 场景时间都是整片的绝对秒数，与页面下方五个步骤（data-chapter = 段号）一一对应。
   const SCENES = [
     { start: 0, end: 4 },
-    { start: 4, end: 11, caption: "分好类：团队 / 个人 / 离线，每类 0–9 十套" },
+    { start: 4, end: 11, caption: "分好类：团队 / 个人 / 离线，每类默认 0–9 十套" },
     { start: 11, end: 18, caption: "双击话术，贴进聊天输入框" },
     { start: 18, end: 26, caption: "点左侧纸飞机，直接发送" },
     { start: 26, end: 35, caption: "Alt+Q 搜索，按 Tab 再按数字直接发送" },

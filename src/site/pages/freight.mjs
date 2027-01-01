@@ -1,6 +1,7 @@
 // freight.html：推广视频「补运费登记案例」（知识分享第一期，剧本见 GitHub issue #4）。
 // 竖屏 1080×1920（issue #9），画面 Canvas 现画、声音 Web Audio 现合成（assets/js/freight-film.js），播放器与其他短片共用 film-engine.js 和 promo-film.css。
 // 「客服经验分享」系列的第一期：登记在 src/site/experience.mjs 的 episodes 里，由那里进页面清单、导航与 sitemap。
+import { primaryCta } from "../cta.mjs";
 import { backToListing, experienceListing } from "../experience-series.mjs";
 import { breadcrumb, seoHead } from "../seo.mjs";
 import { pageUrl, siteData } from "../site-data.mjs";
@@ -12,7 +13,6 @@ const share =
 
 export const freightPage = {
   outputFile: "freight.html",
-  navLabel: "补运费登记案例",
   styles: ["assets/css/promo-film.css"],
   head: seoHead({
     title,
@@ -35,7 +35,7 @@ export const freightPage = {
     <div class="promo promo--tall" data-freight-film></div>
     <noscript><p class="note">视频是浏览器现场画出来的，需要执行 JavaScript。</p></noscript>
     <div class="actions">
-      <a class="btn btn--primary" href="${siteData.downloadUrl}" target="_blank" rel="noopener">下载 Windows 版</a>
+      ${primaryCta()}
       <a class="btn btn--ghost" href="contact.html">加微信聊聊</a>
     </div>
   </section>

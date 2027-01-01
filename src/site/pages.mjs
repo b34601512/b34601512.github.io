@@ -9,8 +9,8 @@ import { notFoundPage } from "./pages/not-found.mjs";
 import { pricingPage } from "./pages/pricing.mjs";
 import { whyPage } from "./pages/why.mjs";
 
-// 「客服经验分享」：列表页排在「怎么用」后面，每一期（episodePages，来自 experience.mjs）排在最后：进 sitemap，不单独进导航。
-export const sitePages = [indexPage, guidePage, experiencePage, whyPage, diffPage, pricingPage, contactPage, ...episodePages];
+// 带 navUnder 的页面进 sitemap、不单独占导航项：「有什么不同」归在「为什么」下面，「客服经验分享」和每一期（episodePages，来自 experience.mjs）归在「我是谁」下面。
+export const sitePages = [indexPage, whyPage, diffPage, guidePage, pricingPage, contactPage, experiencePage, ...episodePages];
 
 // 要生成但不进导航、不进 sitemap 的页面。
 export const extraPages = [notFoundPage];

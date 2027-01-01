@@ -78,8 +78,8 @@
   --wx-sub: #8a8a8a;
   --wx-line: #e3e3e3;
   --wx-in: #ffffff;
-  --wx-out: var(--accent);
-  --wx-out-fg: #ffffff;
+  --wx-out: var(--fill);
+  --wx-out-fg: var(--on-fill);
   --wx-avatar-bg: #d7e2f2;
   --wx-avatar-fg: #33506e;
   --wx-focus: var(--accent);

@@ -1941,6 +1941,7 @@
         frame: stageFrame,
         draw: (ctx, s, key) => drawStage(ctx, s, key, opts),
         fade: { in: 0.45, out: 0.7 },
+        still: stageAt(T.value - 0.2), // 系统要求减少动效时停在这一帧：左右对比已经画完
         label: `循环动画「改一句话术，要改 20 次？」（无声）：${summary}`,
         classes: { canvas: "why-stage-canvas", controls: "why-stage-controls", button: "why-stage-btn" },
       },

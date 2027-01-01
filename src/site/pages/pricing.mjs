@@ -1,4 +1,5 @@
 // pricing.html 的页面专属内容。公共结构由 layout 生成，公共信息由 site-data 提供。
+import { primaryCta } from "../cta.mjs";
 import { breadcrumb, seoHead } from "../seo.mjs";
 import { pageUrl, siteData } from "../site-data.mjs";
 
@@ -23,13 +24,12 @@ function monthlyNote(plan) {
 const cloud = [
   { name: "云同步", text: "团队话术与个人话术在多台电脑之间同步，一处修改，其他电脑自动更新。" },
   { name: "工号协作", text: "一个账号就是一个团队：可创建多个工号，分超级管理员和只读工号，团队话术与个人话术两栏权限分开设置。" },
-  { name: "云附件", text: "一条话术最多 10 段文字、9 张图片、9 个附件（PDF、表格等），按顺序排好；附件存云端，多台电脑都能下载（含共享空间与下载流量）。" },
+  { name: "云附件", text: "一条话术最多带 9 张图片、9 个附件（PDF、表格等）；附件存云端，多台电脑都能下载（含共享空间与下载流量）。" },
 ];
 
 export const pricingPage = {
   outputFile: "pricing.html",
   navLabel: "定价",
-  navGroup: "定价",
   head: seoHead({
     title,
     description: share,
@@ -60,7 +60,7 @@ export const pricingPage = {
     <h1>本地永久免费<br />云端按工号付费</h1>
     <p class="lead">本地知识库可以长期免费用。需要云同步、工号协作和云附件时，按「工号」购买；注册团队账号赠送 1 个月会员，之后可用礼品卡充值。</p>
     <div class="actions">
-      <a class="btn btn--primary" href="${siteData.downloadUrl}" target="_blank" rel="noopener">下载体验</a>
+      ${primaryCta("下载体验")}
       <a class="btn btn--ghost" href="contact.html">咨询购买</a>
     </div>
   </section>
@@ -81,7 +81,7 @@ export const pricingPage = {
         )
         .join("\n      ")}
     </div>
-    <p class="note">收费单位是「工号」，有效期内可使用云同步、工号协作与云附件。为什么需要单独一个话术管理软件，可以看 <a class="text-link" href="why.html">解决什么问题</a>。</p>
+    <p class="note">收费单位是「工号」，有效期内可使用云同步、工号协作与云附件。为什么需要单独一个话术管理软件，可以看 <a class="text-link" href="why.html">为什么</a>。</p>
   </section>
 
   <section class="section">

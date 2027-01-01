@@ -4,7 +4,7 @@
 
 - 线上地址：https://luyao2089.cc
 - 源码仓库：https://github.com/b34601512/b34601512.github.io
-- 页面：首页 `index.html`、解决什么问题 `why.html`、怎么用 `guide.html`、定价 `pricing.html`、联系 `contact.html`，另有 `404.html`
+- 页面：首页 `index.html`、为什么 `why.html`、怎么用 `guide.html`、定价 `pricing.html`、联系 `contact.html`，另有 `404.html`
 - 配色有两套：黑夜是纯黑底，白天是暖白纸面。演示区仍按客户端主界面复刻。
 
 ## 本地预览

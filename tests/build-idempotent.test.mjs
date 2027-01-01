@@ -1,5 +1,5 @@
 // 构建幂等测试：连续构建两次、提交后再构建、换时区再构建，生成物都不能变。
-// 在临时克隆里跑（工作区里的 scripts/ 与 src/ 会覆盖进去，所以测的是当前改动），不碰本工作区。
+// 在临时克隆里跑（工作区里的 scripts/、src/ 与 assets/ 会覆盖进去，所以测的是当前改动），不碰本工作区。
 // 运行：node --test tests/
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
@@ -43,7 +43,7 @@ function skewedNow() {
 
 before(() => {
   execFileSync("git", ["clone", "--quiet", "--no-hardlinks", repo, work]);
-  for (const dir of ["scripts", "src"]) {
+  for (const dir of ["scripts", "src", "assets"]) {
     cpSync(join(repo, dir), join(work, dir), { recursive: true, force: true });
   }
   build();

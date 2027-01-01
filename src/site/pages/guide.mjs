@@ -23,7 +23,7 @@ const ctlSparkle = `<svg viewBox="0 0 16 16" aria-hidden="true"><path class="ctl
 const steps = [
   {
     name: "分好类",
-    text: "团队话术、个人话术、离线话术三个页签，每个页签有 0–9 十套话术，套里再分一级、二级分类。",
+    text: "团队话术、个人话术、离线话术三个页签，每个页签默认有 0–9 十套话术，还能再加；套里再分一级、二级分类。",
   },
   {
     name: "双击贴入",
@@ -46,7 +46,6 @@ const steps = [
 export const guidePage = {
   outputFile: "guide.html",
   navLabel: "怎么用",
-  navGroup: "上手",
   styles: ["assets/css/guide.css", "assets/css/guide-film.css"],
   head: seoHead({
     title,

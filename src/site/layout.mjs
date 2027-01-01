@@ -1,13 +1,13 @@
 // 公共页面骨架：head 基础项、导航、页脚。公共信息只从 site-data.mjs 读取。
 import { siteData } from "./site-data.mjs";
 
-// 首屏绘制前就定下主题，否则白天模式的访客每次打开都会先闪一下黑。
-// 访客点过切换就按他的选择；没点过就跟随系统设置；系统没明确要深色（或读不到）就是白天。键名与 theme.js 共用。
+// 首屏绘制前就定下主题，否则选了台灯夜读的访客每次打开都会先闪一下白。
+// 访客拉过灯绳就按他的选择；没拉过就跟随系统设置；系统没明确要深色（或读不到）就是白纸。键名与 theme.js 共用。
 const THEME_BOOT = `<script>
 try { const t = localStorage.getItem("softtalk-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"); if (t === "dark") document.documentElement.dataset.theme = "dark"; } catch {}
 </script>`;
 
-// 页面定义需要提供：outputFile、navLabel、head、main、可选 styles、bodyEnd 与 navUnder。
+// 页面定义需要提供：outputFile、head、main；navLabel（导航里的名字）、styles、bodyEnd、navUnder（归在哪一页下面）可选。
 export function renderPage(page, sitePages) {
   return `<!DOCTYPE html>
 <html lang="zh-CN" data-theme="light">
@@ -15,13 +15,14 @@ export function renderPage(page, sitePages) {
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta name="color-scheme" content="dark light" />
-<meta name="theme-color" content="#faf8f5" />
+<meta name="theme-color" content="#ffffff" />
 <meta name="author" content="${siteData.authorName}" />
 ${THEME_BOOT}
 ${page.head.trim()}
 <link rel="icon" href="assets/favicon.png" />
 <link rel="stylesheet" href="assets/css/site.css" />${renderPageStyles(page)}
 <script src="assets/js/theme.js" defer></script>
+<script src="assets/js/copy.js" defer></script>
 </head>
 <body>
 ${renderNav(page, sitePages)}
@@ -40,91 +41,49 @@ function renderPageStyles(page) {
   return (page.styles ?? []).map((href) => `\n<link rel="stylesheet" href="${href}" />`).join("");
 }
 
-// 两级导航（issue #26）：左侧图标栏选栏目，顶栏左边是本栏目的各页；每一项都能点，没有只能看的组名。
-// 全部是静态 HTML + CSS：常驻、不能收起、不靠 JS。宽屏图标栏钉在左边；窄屏（< 900px）变成页面最上面一行横排图标栏。
-// 栏目由页面的 navGroup 决定，组内页面按 sitePages 顺序；navUnder 的页面（经验分享各期）跟随上级页面所在栏目。
-const ICON = (body) => `<svg class="rail-icon" viewBox="0 0 24 24" aria-hidden="true">${body}</svg>`;
-
-const RAIL_SECTIONS = [
-  { group: "了解", icon: ICON('<circle cx="12" cy="12" r="9" /><path d="M12 11v5.5M12 7.6v.1" />') },
-  { group: "上手", icon: ICON('<path d="M5 4.5h9.5L19 9v10.5H5z" /><path d="M14.5 4.5V9H19M8.5 13h7M8.5 16.5h5" />') },
-  { group: "定价", icon: ICON('<path d="M3.5 12.6V4.5a1 1 0 0 1 1-1h8.1l8 8a1.4 1.4 0 0 1 0 2l-7.1 7.1a1.4 1.4 0 0 1-2 0z" /><circle cx="8.2" cy="8.2" r="1.4" />') },
-];
-
-const DOWNLOAD_ICON = ICON('<path d="M12 3.5v11M7.5 10l4.5 4.5 4.5-4.5M4.5 15.5v3a1.5 1.5 0 0 0 1.5 1.5h12a1.5 1.5 0 0 0 1.5-1.5v-3" />');
-
-function sectionOf(page, sitePages) {
-  const owner = page.navUnder ? sitePages.find((item) => item.outputFile === page.navUnder) : page;
-  return owner?.navGroup ?? "";
-}
-
+// 一条平的导航（issue #33，替换 #26 的两级导航）：Logo（首页）· 为什么 · 怎么用 · 定价 · 我是谁 · 下载。
+// 全部是静态 HTML + CSS：常驻、不能收起、不靠 JS，每一项都能点。
+// 带 navLabel 的页面按 sitePages 的顺序进导航；navUnder 的页面不单独占一项，打开时它的上级显示为当前项。
 function renderNav(page, sitePages) {
-  const current = sectionOf(page, sitePages);
-  const listed = sitePages.filter((item) => !item.navUnder);
+  // 下级页面可以隔一层（某一期 → 客服经验分享 → 上级），一直找到占着导航项的那一页。
+  let owner = page;
+  while (owner.navUnder) owner = sitePages.find((item) => item.outputFile === owner.navUnder);
 
-  const railItems = RAIL_SECTIONS.map(({ group, icon }) => {
-    const first = listed.find((item) => item.navGroup === group);
-    const active = group === current;
-    return renderRailItem({ label: group, href: first.outputFile, icon, current: active ? "true" : "" });
-  });
-  railItems.push(renderRailItem({ label: "下载", href: siteData.downloadUrl, icon: DOWNLOAD_ICON, external: true }));
+  const items = sitePages
+    .filter((item) => item.navLabel && !item.navUnder && item.outputFile !== "index.html")
+    .map((item) => ({
+      label: item.navLabel,
+      href: item.outputFile,
+      // 上级页面不是「本页」，aria-current 用 true（当前所在的栏目）而不是 page
+      current: item !== owner ? "" : owner === page ? "page" : "true",
+    }));
+  items.push({ label: "下载", href: siteData.downloadUrl, external: true });
 
-  // 404 不属于任何栏目：顶栏只给一条回首页的链接。
-  const tabs = current
-    ? listed
-        .filter((item) => item.navGroup === current)
-        .map((item) => ({
-          label: item.navLabel,
-          href: item.outputFile,
-          // 上级页面不是「本页」，aria-current 用 true（当前所在的栏目）而不是 page
-          current: item.outputFile === page.outputFile ? "page" : item.outputFile === page.navUnder ? "true" : "",
-        }))
-    : [{ label: "首页", href: "index.html" }];
-
-  return `<nav class="rail" aria-label="主导航">
-  <a class="rail-brand" href="index.html" aria-label="${siteData.siteName} 首页">
-    <img class="brand-logo" src="assets/logo-small.png" alt="" />
-  </a>
-  ${railItems.join("\n  ")}
-</nav>
-<header class="nav">
+  return `<header class="nav">
   <div class="nav-inner">
-    <nav class="subnav" aria-label="本栏目页面">
-      ${tabs.map(renderSubnavLink).join("\n      ")}
+    <nav class="nav-row" aria-label="主导航">
+      <a class="nav-home" href="index.html" aria-label="${siteData.siteName} 首页"${page.outputFile === "index.html" ? ' aria-current="page"' : ""}>
+        <img class="brand-logo" src="assets/logo-small.png" alt="" data-sprite="home" />
+        <span class="brand">${siteData.siteName}</span>
+      </a>
+      ${items.map(renderNavLink).join("\n      ")}
     </nav>
-    <div class="nav-end">
-      <a class="brand" href="index.html">${siteData.siteName}</a>
-      ${THEME_TOGGLE}
-    </div>
+    ${LAMP_CORD}
   </div>
 </header>`;
 }
 
-function renderRailItem(item) {
-  const attributes = [
-    `class="rail-item${item.current ? " rail-item--current" : ""}"`,
-    `href="${item.href}"`,
-    item.current ? `aria-current="${item.current}"` : "",
-    item.external ? 'target="_blank" rel="noopener"' : "",
-  ].filter(Boolean);
-
-  return `<a ${attributes.join(" ")}>
-    ${item.icon}
-    <span>${item.label}</span>
-  </a>`;
-}
-
-// 黑夜模式显示太阳（点了去白天），白天模式显示月亮；文案由 theme.js 按当前主题改写。
-const THEME_TOGGLE = `<button class="theme-toggle" id="theme-toggle" type="button" aria-label="切换到白天模式" title="切换到白天模式">
-      <svg class="theme-icon theme-icon--sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2" /><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.55 1.55M17.15 17.15l1.55 1.55M5.3 18.7l1.55-1.55M17.15 6.85l1.55-1.55" /></svg>
-      <svg class="theme-icon theme-icon--moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.2 14.6A8.5 8.5 0 0 1 9.4 3.8a8.5 8.5 0 1 0 10.8 10.8Z" /></svg>
+// 台灯和灯绳：拉一下在白纸与台灯夜读之间切换；文案由 theme.js 按当前主题改写。
+const LAMP_CORD = `<button class="cord" id="theme-toggle" type="button" aria-label="拉灯绳：换成台灯夜读" title="拉灯绳：换成台灯夜读">
+      <svg class="cord-art" viewBox="0 0 30 78" aria-hidden="true"><path d="M15 0c.5 5-.6 9 0 13" /><path class="cord-shade" d="M11 13.4c2.7-.8 5.5-.7 8.1 0l6.6 13.7c-7.2 1.3-14.2 1.2-21.5.1Z" /><path class="cord-bulb" d="M11.6 28.4a3.6 3.6 0 0 0 7 0" /><g class="cord-pull"><path d="M21.5 28c.9 11-.7 23 .1 36" /><circle class="cord-bead" cx="21.6" cy="68" r="4" /></g></svg>
     </button>`;
 
-function renderSubnavLink(link) {
+function renderNavLink(link) {
   const attributes = [
-    `class="subnav-link${link.current ? " subnav-link--current" : ""}"`,
+    `class="nav-link${link.current ? " nav-link--current" : ""}"`,
     `href="${link.href}"`,
     link.current ? `aria-current="${link.current}"` : "",
+    link.external ? 'target="_blank" rel="noopener"' : "",
   ].filter(Boolean);
 
   return `<a ${attributes.join(" ")}>${link.label}</a>`;

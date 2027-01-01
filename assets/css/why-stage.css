@@ -90,3 +90,29 @@
     width: min(100%, 480px);
   }
 }
+
+/* 系统要求减少动效：停在讲完的那一帧，播放键放到画面正中（左右对比的分隔线上）、做成实心的，访客点了才播 */
+.why-stage[data-still="true"] .why-stage-controls {
+  top: 50%;
+  right: 50%;
+  bottom: auto;
+  transform: translate(50%, -50%);
+}
+
+/* 手机上画面正中是字，播放键放到两行对比上面的空处 */
+.why-stage[data-still="true"][data-layout="portrait"] .why-stage-controls {
+  top: 6%;
+  transform: translateX(50%);
+}
+
+.why-stage[data-still="true"] .why-stage-btn + .why-stage-btn {
+  display: none;
+}
+
+.why-stage[data-still="true"] .why-stage-btn {
+  width: 56px;
+  height: 56px;
+  background: var(--fill);
+  color: var(--on-fill);
+  opacity: 1;
+}

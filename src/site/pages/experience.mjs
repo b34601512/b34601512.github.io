@@ -25,8 +25,7 @@ function renderEpisode(episode) {
 
 export const experiencePage = {
   outputFile: experienceListing.outputFile,
-  navLabel: experienceListing.name,
-  navGroup: "上手",
+  navUnder: "contact.html",
   head: seoHead({
     title,
     description: share,
@@ -54,6 +53,7 @@ export const experiencePage = {
   }),
   main: `<div class="wrap">
   <section class="hero">
+    <a class="crumb" href="contact.html">← 我是谁</a>
     <p class="eyebrow">客服经验分享</p>
     <h1>客服经验<span class="hl">分享</span></h1>
     <p class="lead">分享客服工作中遇到的问题，我是如何解决这些问题的。</p>

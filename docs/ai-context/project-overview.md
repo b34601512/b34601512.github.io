@@ -17,9 +17,9 @@
 
 内容原则（重构时定下的基调，后续新增内容也要遵守）：
 
-- 极简、少即是多。黑夜是纯黑底，白天是暖白纸面。宁可删掉一块，也不要再堆一块。
+- 极简、少即是多。白天是白纸，夜里是台灯夜读的深暖棕，没有纯黑。宁可删掉一块，也不要再堆一块。
 - 一个信息只说一次：首页讲产品与演示，定价页讲价格，联系页讲联系方式，页脚只留版权与备案。
-- 不用 emoji 当图标，不用卡片阴影、渐变、光斑、多层圆角。分隔靠 1px 细线。
+- 不用 emoji 当图标，不用卡片阴影、渐变、光斑、多层圆角。分隔靠手绘细线。
 - 数字、链接入口必须可点、可复制；不要在页面上放不可交互的装饰。
 
 ## 技术形态
@@ -46,13 +46,14 @@ D:\SoftTalk官网
 │  │  ├─ markdown.mjs        博客用的 Markdown 子集解析（零依赖）
 │  │  └─ posts.mjs           读 content/blog/ + slugs.json，解析文章头、摘要、排序
 │  ├─ seo.mjs                每页 head 的 SEO/分享元数据与 JSON-LD（对象经 JSON.stringify 输出，不手拼 JSON）
-│  ├─ layout.mjs             公共骨架：head 基础项、首屏主题脚本、导航（含主题切换按钮）、页脚
+│  ├─ layout.mjs             公共骨架：head 基础项、首屏主题脚本、一条平导航（Logo · 为什么 · 怎么用 · 定价 · 我是谁 · 下载，右端灯绳换主题）、页脚
+│  ├─ cta.mjs                主按钮：电脑下载 / 手机「复制网址，到电脑打开」
 │  └─ pages\
 │     ├─ index.mjs           首页 head（SEO/JSON-LD）+ 主体 + 演示脚本引用
-│     ├─ why.mjs             解决什么问题页（H1 + 无框动画舞台 + 三个按钮；noscript 里留原文）
+│     ├─ why.mjs             为什么页（H1 + 无框动画舞台 + 去 diff.html 的链接；noscript 里留原文）
 │     ├─ pricing.mjs         定价页 head + 价格表
 │     ├─ blog.mjs            博客列表页 + 文章页模板（root: "/"，站内链接走根路径）
-│     └─ contact.mjs         联系页 head + 复制脚本
+│     └─ contact.mjs         联系页
 ├─ scripts\
 │  ├─ build-site.mjs         生成根目录四张 HTML 与 sitemap.xml
 │  ├─ check-site.mjs         站点自检（见“自动检查”）
@@ -67,7 +68,7 @@ D:\SoftTalk官网
 │  ├─ js\guide-film.js       「怎么用」页的 45 秒演示短片（DOM 舞台 + 按秒驱动的时间线；播放器是与其他短片共用的 film-engine.js）
 │  ├─ css\guide.css          「怎么用」页播放器与步骤样式
 │  ├─ css\guide-film.css     演示短片舞台：聊天窗/主界面/吸附栏（数值照抄 demo.css）、鼠标、按键提示、字幕
-│  ├─ js\contact.js          联系页点击复制
+│  ├─ js\copy.js             带 data-copy 的都能点一下复制（微信、邮箱、手机上的复制网址），每页加载
 │  ├─ logo.png               112×126 手绘小精灵（首屏 56px，8.5 KB）
 │  ├─ logo-small.png         52×58 手绘小精灵（导航 24px、演示区底栏 26px，2.6 KB）
 │  ├─ favicon.png            64×64 手绘小精灵（2.8 KB）

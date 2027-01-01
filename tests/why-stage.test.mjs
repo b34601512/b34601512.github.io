@@ -1,4 +1,4 @@
-// why.html 的无框舞台（issue #28 / #29）：没有播放器外框、封面、进度条与声音；一打开就自动循环；跟着网站主题换色；
+// why.html 的无框舞台（issue #28 / #29）：没有播放器外框、封面、进度条与声音；一打开就自动循环（系统要求减少动效时停在定格画面）；跟着网站主题换色；
 // 桌面是原生 16:9 宽屏构图、手机是 9:16；舞台下面不再有按钮；
 // 不再有 MP4 出片与声音；节奏不受 32 秒限制，每句字幕都停够读完；diff / freight / guide 三页不受影响。
 // 读的是已提交的构建产物与源文件；真实播放、换色、四角透明由浏览器验收（docs/ai-context/build-test-deploy.md）。
@@ -21,7 +21,7 @@ test("why.html 用无框舞台，不再挂竖屏播放器", () => {
   assert.match(html, /assets\/css\/why-stage\.css/);
   assert.doesNotMatch(html, /og:type" content="video/);
   assert.doesNotMatch(html, /32 秒短片|有声/);
-  // issue #29：舞台下面不再放「下载 Windows 版 / 先看演示 / 价格」——左侧图标栏都有
+  // issue #29：舞台下面不再放「下载 Windows 版 / 先看演示 / 价格」——导航里都有
   const main = html.slice(html.indexOf("<main"), html.indexOf("</main>"));
   assert.doesNotMatch(main, /class="actions"|先看演示|下载 Windows 版/);
   const order = scripts(html).filter((s) => /film|platform-chat/.test(s));
@@ -31,23 +31,18 @@ test("why.html 用无框舞台，不再挂竖屏播放器", () => {
 test("舞台播放器：不建声音、自动循环、主题一换就重画、小按钮有 aria-label", () => {
   const js = strip(read("assets/js/film-stage.js"));
   assert.doesNotMatch(js, /AudioContext|createSynth|\.score\b|new Audio\b/);
-  // issue #29：不看 prefers-reduced-motion（Windows / 远程桌面关了窗口动画就会报 reduce，舞台不能因此定住）
-  assert.doesNotMatch(js, /prefers-reduced-motion|reduce\.matches/);
-  assert.match(js, /let u = 0;/);
-  assert.match(js, /let userPaused = false;/);
   assert.match(js, /let onScreen = true;/);
   assert.match(js, /new MutationObserver\(draw\)\.observe\(document\.documentElement, \{ attributes: true, attributeFilter: \["data-theme"\] \}\)/);
   assert.match(js, /u %= BASE/);
   assert.match(js, /IntersectionObserver/);
-  for (const label of ["暂停动画", "继续播放", "从头播放"]) assert.ok(js.includes(`"${label}"`), label);
+  for (const label of ["暂停动画", "继续播放", "从头播放", "播放动画"]) assert.ok(js.includes(`"${label}"`), label);
   // 其余片子原样交给 film-engine，paint 也照传（出片工具走 mountFilm.paint）
   assert.match(js, /o\.clock === "stage" \? mountStage\(root, o\) : engine\(root, o\)/);
   assert.match(js, /mountFilm\.paint = engine\.paint/);
 });
 
-// 用一个最小的假 DOM 把 film-stage.js 真跑起来：不点任何按钮、IntersectionObserver 一次都不回调、系统还报 reduce，
-// 挂载完就该在播（已经排了下一帧），走几帧以后时间往前走
-test("舞台一打开就自动播：不用点播放，也不等 IntersectionObserver，系统报减少动效也照播", () => {
+// 用一个最小的假 DOM 把 film-stage.js 真跑起来；IntersectionObserver 一次都不回调
+function mountStage(reduce) {
   const frames = [];
   const el = (tag) => {
     const node = {
@@ -83,7 +78,7 @@ test("舞台一打开就自动播：不用点播放，也不等 IntersectionObse
   const win = {
     devicePixelRatio: 1,
     innerWidth: 1440,
-    matchMedia: () => ({ matches: true, addEventListener() {} }), // 什么都「匹配」，包括 prefers-reduced-motion: reduce
+    matchMedia: (query) => ({ matches: reduce && query.includes("prefers-reduced-motion"), addEventListener() {} }),
     IntersectionObserver: class {
       observe() {} // 故意从不回调
     },
@@ -116,22 +111,46 @@ test("舞台一打开就自动播：不用点播放，也不等 IntersectionObse
       frame: () => ({ key: "wide", w: 1600, h: 900 }),
       draw: () => drawn++,
       fade: { in: 0.45, out: 0.7 },
+      still: 20,
       label: "test",
       classes: { canvas: "c", controls: "b", button: "btn" },
     },
   });
+  const run = (count) => {
+    for (let i = 0; i < count; i++) {
+      now += 16;
+      frames.shift()(now);
+    }
+  };
+  return { film, root, frames, run, drawn: () => drawn };
+}
+
+test("舞台一打开就自动播：不用点播放，也不等 IntersectionObserver", () => {
+  const { film, root, frames, run, drawn } = mountStage(false);
   const s0 = film.state();
   assert.equal(s0.paused, false);
   assert.equal(s0.running, true, "挂载完就在播");
   assert.equal(s0.u, 0, "从第 0 秒开始");
   assert.equal(root.dataset.playing, "true");
   assert.ok(frames.length > 0, "已经排了下一帧");
-  for (let i = 0; i < 30; i++) {
-    now += 16;
-    frames.shift()(now);
-  }
+  run(30);
   assert.ok(film.state().u > 0.4, `走了 30 帧，时间应往前走（u=${film.state().u}）`);
-  assert.ok(drawn >= 30);
+  assert.ok(drawn() >= 30);
+});
+
+test("系统要求减少动效：停在讲完的那一帧、不排下一帧；点播放键才从头播（issue #33）", () => {
+  const { film, root, frames, run, drawn } = mountStage(true);
+  const toggle = root.children[1].children[0];
+  assert.deepEqual([film.state().u, film.state().running, frames.length], [20, false, 0]);
+  assert.ok(drawn() >= 1, "定格画面画出来了");
+  assert.equal(root.dataset.still, "true");
+  assert.equal(toggle.attrs["aria-label"], "播放动画");
+  toggle.listeners.click();
+  assert.equal(root.dataset.still, undefined);
+  assert.equal(film.state().u, 0, "从头播");
+  run(30);
+  assert.ok(film.state().u > 0.4);
+  assert.equal(toggle.attrs["aria-label"], "暂停动画");
 });
 
 test("舞台样式：画布透明、没有边框；桌面是原生 16:9 宽屏，手机 9:16", () => {

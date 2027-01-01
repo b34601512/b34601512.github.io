@@ -33,7 +33,7 @@
 - 每页恰一个 H1；H2/H3 自然带词，不塞关键词堆。
 - 一个关键词在 title、description、H1、正文各出现一次即可，正文以真实场景叙述为主。
 - 图 `alt` 写内容，装饰性图片用 `alt=""`（现存的图都是 logo/角标/备案图标这类装饰图，产品截图已于早前根据作者要求删除）。
-- 内链：`why.html` 动画下方按钮 → 下载/首页演示/定价；`pricing.html` → `why.html`；页脚与导航由 `sitePages` 自动带上新页面。
+- 内链：`why.html` ↔ `diff.html`（文字链接 / 返回链接）；`pricing.html` → `why.html`；页脚与导航由 `sitePages` 自动带上新页面。
 
 ### 结构化数据
 

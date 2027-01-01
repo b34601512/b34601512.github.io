@@ -10,8 +10,10 @@
   - 三个话术域叫「团队话术 / 个人话术 / 离线话术」（`sync_scope_constants.py`）；云端权益是云同步、工号协作、云附件（`membership_access.py`）。
   - 注册团队账号赠送 1 个月会员（`key/register_dialog_pkg/constants.py` 的 `REGISTER_GIFT_MONTHS`）。
   - 下载/更新页与使用帮助链接以客户端 `softtalk_shared/source_config.py` 的 `APP_UPDATE_URL`/`APP_USAGE_HELP_URL` 为准。
+- 第一次登录要联网，之后能离线登录：写「本地永久免费」，**不写「免注册」**。没在 Windows 上实测过的速度倍数、秒数一律不上官网（issue #33）。
+  - 一条话术的上限在客户端 `softtalk_wire/limits.py`：9 张图片、9 个附件、10 段文字；官网只写图片和附件（issue #33 决定不写段数）。
 - **话术组织模型（写 SEO/卖点文案必须用对）**：
-  - 术语是「**套话术**」和「**套号**」，编号 **0–9 共 10 套**（`phrase_set.py`：`PHRASE_SET_NUMBERS = tuple(range(10))`，`DEFAULT_PHRASE_SET_NO = 0`）；套号 0 在产品里叫「默认话术」口径（`search_result_source.py`）。宣传时说「一套话术可拆成 10 份独立模块存放」。
+  - 术语是「**套话术**」和「**套号**」，编号 **0–9 共 10 套**（`phrase_set.py`：`PHRASE_SET_NUMBERS = tuple(range(10))`，`DEFAULT_PHRASE_SET_NO = 0`）；套号 0 在产品里叫「默认话术」口径（`search_result_source.py`）。宣传时说「一套话术可拆成 10 份独立模块存放」。**10 是每类的初始套数，不是上限**：客户端每类最多 99 套（`PHRASE_SET_LIMIT_PER_SCOPE`），所以写「默认 30 套，还能再加」，不写「共 30 套」。
   - 每个套话术有备注名（可重命名，见 `storage/sqlite_store_pkg/store_core_pkg/phrase_set_rename.py`），一级分类和话术都挂在「话术域 + 套号」下，所以套与套的内容互不堆积。
   - 搜索目标只由「**话术域 + 套号**」组成（`search_range_engine.py` 文件头注释：「一个搜索目标只由『话术域 + 套号』组成」），界面上的「全部 / 当前 / 自定义」最终都解析成这一种目标集合——因此能把搜索锁在某一套里，比在一整套上千条里翻更快（这就是「一键精准定位话术」的依据，不要说成 AI 语义搜索）。
   - 主界面 0–9 数字按钮兼作套号快捷键与悬停预览（`ui/main_window_pkg/lv1_group_digit_ui_state.py`）。

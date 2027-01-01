@@ -12,7 +12,9 @@ const VERSIONED_ASSETS = [
   "assets/css/guide-film.css",
   "assets/js/guide-film.js",
   "assets/css/promo-film.css",
+  "assets/css/why-stage.css",
   "assets/js/film-engine.js",
+  "assets/js/film-stage.js",
   "assets/js/platform-chat.js",
   "assets/js/film-page-turn.js",
   "assets/js/freight-film.js",
@@ -21,7 +23,7 @@ const VERSIONED_ASSETS = [
   "assets/js/demo-data.js",
   "assets/js/demo.js",
   "assets/js/theme.js",
-  "assets/js/contact.js",
+  "assets/js/copy.js",
 ];
 
 const versioned = new Map();

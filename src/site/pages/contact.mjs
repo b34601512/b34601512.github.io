@@ -1,4 +1,5 @@
 // contact.html 的页面专属内容。公共结构由 layout 生成，公共信息由 site-data 提供。
+import { experienceListing } from "../experience-series.mjs";
 import { seoHead } from "../seo.mjs";
 import { pageUrl, siteData } from "../site-data.mjs";
 
@@ -8,8 +9,7 @@ const share = `使用、账号、续费相关问题，可联系微信 ${siteData
 
 export const contactPage = {
   outputFile: "contact.html",
-  navLabel: "联系",
-  navGroup: "定价",
+  navLabel: "我是谁",
   head: seoHead({
     title,
     description: share,
@@ -32,7 +32,7 @@ export const contactPage = {
   </section>
 
   <section class="section">
-    <div class="copy-rows">
+    <div class="copy-rows ink">
       <button class="copy-row" type="button" data-copy="${siteData.authorWechat}">
         <span class="copy-label">微信</span>
         <span class="copy-value">${siteData.authorWechat}</span>
@@ -44,8 +44,7 @@ export const contactPage = {
         <span class="copy-hint">点击复制</span>
       </button>
     </div>
+    <p class="section-more"><a class="text-link" href="${experienceListing.outputFile}">${experienceListing.name} →</a></p>
   </section>
-
 </div>`,
-  bodyEnd: `<script src="assets/js/contact.js" defer></script>`,
 };

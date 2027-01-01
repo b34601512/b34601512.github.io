@@ -1,5 +1,6 @@
 // index.html 的页面专属内容。公共结构由 layout 生成，公共信息由 site-data 提供。
 import demoData from "../../../assets/js/demo-data.js";
+import { primaryCta } from "../cta.mjs";
 import { seoHead } from "../seo.mjs";
 import { siteData } from "../site-data.mjs";
 
@@ -13,7 +14,7 @@ function noscriptOverview() {
   return Object.values(demoData.SCOPES)
     .map(
       (scope) =>
-        `      <p><strong>${scope.label}</strong>（0–9 十套）：${scope.sets
+        `      <p><strong>${scope.label}</strong>（默认 0–9 十套，还能再加）：${scope.sets
           .map((set) => `${set.name}（${set.categories.map((category) => category.label).join("、")}）`)
           .join("；")}</p>`,
     )
@@ -23,7 +24,6 @@ function noscriptOverview() {
 export const indexPage = {
   outputFile: "index.html",
   navLabel: "首页",
-  navGroup: "了解",
   styles: ["assets/css/demo.css"],
   head: seoHead({
     title,
@@ -46,7 +46,7 @@ export const indexPage = {
           "一套话术拆成 0–9 十个独立模块，一键精准定位",
           "双击把话术贴进聊天输入框，点左侧纸飞机直接发送",
           "Alt+Q 一键定位搜索栏；搜索栏里按 Tab 键，再按数字直接发送话术；吸附搜索栏能贴到各种聊天窗口（微信、京东、拼多多、千牛、抖音…）",
-          "一条话术最多 10 段文字、9 张图片、9 个附件",
+          "一条话术可以带文字、图片和附件，按顺序发出（最多 9 张图片、9 个附件）",
           "导入 Excel（.xlsx）话术；保存时与删除前自动备份话术表格与完整恢复包（.stpkg）",
         ],
         offers: {
@@ -63,12 +63,12 @@ export const indexPage = {
   }),
   main: `<div class="wrap">
   <section class="hero">
-    <img class="hero-logo" src="assets/logo.png" alt="" />
+    <img class="hero-logo" src="assets/logo.png" alt="" data-sprite />
     <p class="eyebrow">电商客服话术工具</p>
     <h1>把客服话术<br />沉淀成<span class="hl">团队知识库</span></h1>
     <p class="lead">话术精灵 SoftTalk 是一款 Windows 桌面工具：团队话术、个人话术、离线话术分开管理，双击把话术贴进聊天输入框，点左侧纸飞机直接发送。话术优先存在本机，需要多台电脑共享时再开云同步。</p>
     <div class="actions">
-      <a class="btn btn--primary" href="${siteData.downloadUrl}" target="_blank" rel="noopener">下载 Windows 版</a>
+      ${primaryCta()}
       <a class="btn btn--ghost" href="#demo">试用演示</a>
       <a class="btn btn--ghost" href="guide.html">45 秒教程</a>
     </div>
