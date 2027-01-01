@@ -65,7 +65,8 @@ try { const t = localStorage.getItem("softtalk-theme") || (matchMedia("(prefers-
 }
 </script>
 <link rel="icon" href="assets/favicon.png" />
-<link rel="stylesheet" href="assets/css/site.css?v=1553fca5" />
+<link rel="stylesheet" href="assets/css/site.css?v=87be0b56" />
+<link rel="stylesheet" href="assets/css/pricing.css?v=5732872b" />
 <script src="assets/js/theme.js?v=64153ebc" defer></script>
 <script src="assets/js/copy.js?v=95a3feb6" defer></script>
 </head>
@@ -91,72 +92,83 @@ try { const t = localStorage.getItem("softtalk-theme") || (matchMedia("(prefers-
 
 <main class="main">
 <div class="wrap">
-  <section class="hero">
+  <section class="hero hero--slim">
     <p class="eyebrow">定价</p>
     <h1>本地永久免费<br />云端按工号付费</h1>
-    <p class="lead">本地知识库可以长期免费用。需要云同步、工号协作和云附件时，按「工号」购买；注册团队账号赠送 1 个月会员，之后可用礼品卡充值。</p>
-    <div class="actions">
-      <a class="btn btn--primary cta-pc" href="https://www.kdocs.cn/l/cvnglmckRGBu" target="_blank" rel="noopener">下载体验</a>
-      <a class="btn btn--primary cta-phone" href="https://luyao2089.cc/" data-copy="https://luyao2089.cc/" data-copy-done="网址已复制，到电脑浏览器里粘贴打开" data-copy-fail="没复制上，网址是 luyao2089.cc">复制网址，到电脑打开</a>
-      <a class="btn btn--ghost" href="who.html">咨询购买</a>
-    </div>
   </section>
 
-  <section class="section">
+  <section class="section section--slim">
     <h2>云端协作价格</h2>
-    <div class="plans">
-      <article class="plan">
-        <div class="plan-head">
-          <h3 class="plan-term">1 年</h3>
-          
-        </div>
-        <p class="plan-price">48<span> 元 / 工号</span></p>
-        <p class="plan-note">折合每月约 4 元。</p>
-      </article>
-      <article class="plan">
-        <div class="plan-head">
-          <h3 class="plan-term">2 年</h3>
-          
-        </div>
-        <p class="plan-price">78<span> 元 / 工号</span></p>
-        <p class="plan-note">折合每月约 3.25 元。</p>
-      </article>
-      <article class="plan">
-        <div class="plan-head">
-          <h3 class="plan-term">3 年</h3>
-          
-        </div>
-        <p class="plan-price">98<span> 元 / 工号</span></p>
-        <p class="plan-note">折合每月约 2.72 元。</p>
-      </article>
-      <article class="plan plan--pick">
-        <div class="plan-head">
-          <h3 class="plan-term">100 年</h3>
-          <span class="plan-flag">推荐</span>
-        </div>
-        <p class="plan-price">168<span> 元 / 工号</span></p>
-        <p class="plan-note">一次开通不再续费，折合每月约 0.14 元。</p>
-      </article>
+    <ul class="tickets">
+      <li>
+        <button class="ticket" type="button" data-copy="luyao2089" data-copy-done="已复制微信 luyao2089，加我开通 1 年">
+          <svg class="ticket-art" viewBox="0 0 240 300" aria-hidden="true"><path class="ticket-under" d="M14 5C70 3 160 7 226 4Q235 5 235 14C237 80 233 140 235 205C223 206 223 226 235 227C236 245 234 265 235 285Q235 295 226 295C160 297 80 293 14 296Q5 295 5 286C3 265 6 245 5 227C17 226 17 206 5 205C6 140 3 80 5 14Q5 5 14 5Z" transform="translate(4 5)" /><path class="ticket-paper" d="M14 5C70 3 160 7 226 4Q235 5 235 14C237 80 233 140 235 205C223 206 223 226 235 227C236 245 234 265 235 285Q235 295 226 295C160 297 80 293 14 296Q5 295 5 286C3 265 6 245 5 227C17 226 17 206 5 205C6 140 3 80 5 14Q5 5 14 5Z" /><path class="ticket-tear" d="M24 216C80 214 160 218 217 216" /></svg>
+          <span class="ticket-term">1 年</span>
+          <span class="ticket-price"><b>48</b> 元 / 工号</span>
+          <span class="ticket-note">折合每月约 4 元</span>
+          <span class="ticket-stub">复制微信开通</span>
+        </button>
+      </li>
+      <li>
+        <button class="ticket" type="button" data-copy="luyao2089" data-copy-done="已复制微信 luyao2089，加我开通 2 年">
+          <svg class="ticket-art" viewBox="0 0 240 300" aria-hidden="true"><path class="ticket-under" d="M14 5C70 3 160 7 226 4Q235 5 235 14C237 80 233 140 235 205C223 206 223 226 235 227C236 245 234 265 235 285Q235 295 226 295C160 297 80 293 14 296Q5 295 5 286C3 265 6 245 5 227C17 226 17 206 5 205C6 140 3 80 5 14Q5 5 14 5Z" transform="translate(4 5)" /><path class="ticket-paper" d="M14 5C70 3 160 7 226 4Q235 5 235 14C237 80 233 140 235 205C223 206 223 226 235 227C236 245 234 265 235 285Q235 295 226 295C160 297 80 293 14 296Q5 295 5 286C3 265 6 245 5 227C17 226 17 206 5 205C6 140 3 80 5 14Q5 5 14 5Z" /><path class="ticket-tear" d="M24 216C80 214 160 218 217 216" /></svg>
+          <span class="ticket-term">2 年</span>
+          <span class="ticket-price"><b>78</b> 元 / 工号</span>
+          <span class="ticket-note">折合每月约 3.25 元</span>
+          <span class="ticket-stub">复制微信开通</span>
+        </button>
+      </li>
+      <li>
+        <button class="ticket" type="button" data-copy="luyao2089" data-copy-done="已复制微信 luyao2089，加我开通 3 年">
+          <svg class="ticket-art" viewBox="0 0 240 300" aria-hidden="true"><path class="ticket-under" d="M14 5C70 3 160 7 226 4Q235 5 235 14C237 80 233 140 235 205C223 206 223 226 235 227C236 245 234 265 235 285Q235 295 226 295C160 297 80 293 14 296Q5 295 5 286C3 265 6 245 5 227C17 226 17 206 5 205C6 140 3 80 5 14Q5 5 14 5Z" transform="translate(4 5)" /><path class="ticket-paper" d="M14 5C70 3 160 7 226 4Q235 5 235 14C237 80 233 140 235 205C223 206 223 226 235 227C236 245 234 265 235 285Q235 295 226 295C160 297 80 293 14 296Q5 295 5 286C3 265 6 245 5 227C17 226 17 206 5 205C6 140 3 80 5 14Q5 5 14 5Z" /><path class="ticket-tear" d="M24 216C80 214 160 218 217 216" /></svg>
+          <span class="ticket-term">3 年</span>
+          <span class="ticket-price"><b>98</b> 元 / 工号</span>
+          <span class="ticket-note">折合每月约 2.72 元</span>
+          <span class="ticket-stub">复制微信开通</span>
+        </button>
+      </li>
+      <li>
+        <button class="ticket ticket--pick" type="button" data-copy="luyao2089" data-copy-done="已复制微信 luyao2089，加我开通 100 年">
+          <svg class="ticket-art" viewBox="0 0 240 300" aria-hidden="true"><path class="ticket-under" d="M14 5C70 3 160 7 226 4Q235 5 235 14C237 80 233 140 235 205C223 206 223 226 235 227C236 245 234 265 235 285Q235 295 226 295C160 297 80 293 14 296Q5 295 5 286C3 265 6 245 5 227C17 226 17 206 5 205C6 140 3 80 5 14Q5 5 14 5Z" transform="translate(4 5)" /><path class="ticket-paper" d="M14 5C70 3 160 7 226 4Q235 5 235 14C237 80 233 140 235 205C223 206 223 226 235 227C236 245 234 265 235 285Q235 295 226 295C160 297 80 293 14 296Q5 295 5 286C3 265 6 245 5 227C17 226 17 206 5 205C6 140 3 80 5 14Q5 5 14 5Z" /><path class="ticket-tear" d="M24 216C80 214 160 218 217 216" /></svg>
+          <span class="ticket-term">100 年</span>
+          <span class="ticket-flag">推荐</span>
+          <span class="ticket-price"><b>168</b> 元 / 工号</span>
+          <span class="ticket-note">折合每月约 0.14 元<br />一次开通不再续费</span>
+          <span class="ticket-stub">复制微信开通</span>
+        </button>
+      </li>
+    </ul>
+    <div class="copy-rows ink">
+      <button class="copy-row" type="button" data-copy="luyao2089">
+        <span class="copy-label">加微信开通</span>
+        <span class="copy-value">luyao2089</span>
+        <span class="copy-hint">点击复制</span>
+      </button>
     </div>
-    <p class="note">收费单位是「工号」，有效期内可使用云同步、工号协作与云附件。为什么需要单独一个话术管理软件，可以看 <a class="text-link" href="why.html">为什么</a>。</p>
+    <p class="note">注册团队账号赠送 1 个月会员，之后可用礼品卡充值。</p>
   </section>
 
   <section class="section">
     <h2>云端包含</h2>
-    <div class="grid-3">
-      <article class="feature">
-        <h3>云同步</h3>
-        <p>团队话术与个人话术在多台电脑之间同步，一处修改，其他电脑自动更新。</p>
-      </article>
-      <article class="feature">
-        <h3>工号协作</h3>
-        <p>一个账号就是一个团队：可创建多个工号，分超级管理员和只读工号，团队话术与个人话术两栏权限分开设置。</p>
-      </article>
-      <article class="feature">
-        <h3>云附件</h3>
-        <p>一条话术最多带 9 张图片、9 个附件（PDF、表格等）；附件存云端，多台电脑都能下载（含共享空间与下载流量）。</p>
-      </article>
+    <div class="acts">
+      <figure data-act>
+        <svg class="act-art" viewBox="0 0 240 130" role="img" aria-label="团队话术与个人话术在多台电脑之间同步，一处修改，其他电脑自动更新。"><path class="act-way" d="M46 52C48 36 64 30 84 32M156 32C176 30 192 36 194 52" /><path class="act-paper act-cloud" d="M100 43C87 43 86 28 98 27 98 14 116 10 121 20 131 13 143 20 140 29 152 31 150 43 139 43Z" /><g transform="translate(8 56)"><path class="act-paper" d="M2 3C26 1 52 4 74 2L75 46C50 48 26 45 3 47Z" /><path d="M31 47 29 57M46 47 48 57M20 58C32 57 46 59 57 58" /><path class="act-line" d="M12 14H52M12 36H42" /><path class="act-mark act-edit" d="M12 25H60" /></g><g transform="translate(156 56)"><path class="act-paper" d="M2 3C26 1 52 4 74 2L75 46C50 48 26 45 3 47Z" /><path d="M31 47 29 57M46 47 48 57M20 58C32 57 46 59 57 58" /><path class="act-line" d="M12 14H52M12 36H42" /><path class="act-mark act-arrive" d="M12 25H60" /></g><circle class="act-dot" cx="194" cy="52" r="4.5" /></svg>
+        <figcaption class="act-name"><h3>云同步</h3><button class="ctl-btn" type="button" aria-label="播放动画：云同步" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.2v9.6L12.6 8Z" /></svg></button></figcaption>
+      </figure>
+      <figure data-act>
+        <svg class="act-art" viewBox="0 0 240 130" role="img" aria-label="一个账号就是一个团队：可创建多个工号，分超级管理员和只读工号，团队话术与个人话术两栏权限分开设置。"><path class="act-way" d="M150 50C160 40 168 34 178 32M150 72C160 82 168 86 178 88" /><g transform="translate(14 42)"><g><path class="act-paper" d="M0 31C0 13 26 13 26 31Z" /><circle class="act-paper" cx="13" cy="9" r="8" /></g></g><path class="act-fill" d="M18 43 16 32 23 37 27 30 31 37 38 32 36 43Z" /><text class="act-text" x="27" y="90">超级管理员</text><path class="act-paper" d="M76 20C100 18 126 21 148 19L149 104C124 106 100 103 77 105Z" /><path class="act-line" d="M89 38H134M89 54H126M89 88H118" /><path class="act-mark act-edit" d="M89 71H134" /><path class="act-fill act-pen" d="M134 71 137 62 153 46 160 53 144 69Z" /><g transform="translate(184 10)"><g class="act-seat"><path class="act-paper" d="M0 31C0 13 26 13 26 31Z" /><circle class="act-paper" cx="13" cy="9" r="8" /></g></g><text class="act-text" x="197" y="55">只读工号</text><g transform="translate(184 68)"><g class="act-seat act-seat--late"><path class="act-paper" d="M0 31C0 13 26 13 26 31Z" /><circle class="act-paper" cx="13" cy="9" r="8" /></g></g><text class="act-text" x="197" y="113">只读工号</text></svg>
+        <figcaption class="act-name"><h3>工号协作</h3><button class="ctl-btn" type="button" aria-label="播放动画：工号协作" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.2v9.6L12.6 8Z" /></svg></button></figcaption>
+      </figure>
+      <figure data-act>
+        <svg class="act-art" viewBox="0 0 240 130" role="img" aria-label="一条话术最多带 9 张图片、9 个附件（PDF、表格等）；附件存云端，多台电脑都能下载（含共享空间与下载流量）。"><path class="act-way" d="M62 48C66 36 76 32 86 32M156 32C176 30 192 36 194 52" /><path class="act-paper act-cloud" d="M100 43C87 43 86 28 98 27 98 14 116 10 121 20 131 13 143 20 140 29 152 31 150 43 139 43Z" /><path class="act-paper" d="M10 46C28 44 46 47 62 45L63 112C46 114 28 111 11 113Z" /><path class="act-line" d="M20 58H46M20 68H52" /><path d="M52 52V40C52 33 43 33 43 40V55C43 59 48 59 48 55V43" /><g transform="translate(17 78)"><g class="act-item"><path class="act-paper" d="M0 1C8 0 18 1 26 0L27 22C18 23 8 22 1 23Z" /><path class="act-fill" d="M3 20 10 10 15 15 19 11 24 20Z" /></g></g><g transform="translate(47 77) scale(.62)"><g class="act-item"><path class="act-paper" d="M1 0 14 1 21 8 20 27C14 28 7 27 0 27Z" /><path d="M14 1V8H21" /><path class="act-mark" d="M5 15H15" /><path d="M5 21H13" /></g></g><text class="act-text" x="27" y="125">图片 ×9</text><text class="act-text" x="72" y="125">附件 ×9</text><g transform="translate(156 56)"><path class="act-paper" d="M2 3C26 1 52 4 74 2L75 46C50 48 26 45 3 47Z" /><path d="M31 47 29 57M46 47 48 57M20 58C32 57 46 59 57 58" /><g transform="translate(10 13)"><g class="act-drop"><path class="act-paper" d="M0 1C8 0 18 1 26 0L27 22C18 23 8 22 1 23Z" /><path class="act-fill" d="M3 20 10 10 15 15 19 11 24 20Z" /></g></g><g transform="translate(45 11)"><g class="act-drop act-drop--late"><path class="act-paper" d="M1 0 14 1 21 8 20 27C14 28 7 27 0 27Z" /><path d="M14 1V8H21" /><path class="act-mark" d="M5 15H15" /><path d="M5 21H13" /></g></g></g></svg>
+        <figcaption class="act-name"><h3>云附件</h3><button class="ctl-btn" type="button" aria-label="播放动画：云附件" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.2v9.6L12.6 8Z" /></svg></button></figcaption>
+      </figure>
     </div>
+    <div class="actions">
+      <a class="btn btn--primary cta-pc" href="https://www.kdocs.cn/l/cvnglmckRGBu" target="_blank" rel="noopener">下载体验</a>
+      <a class="btn btn--primary cta-phone" href="https://luyao2089.cc/" data-copy="https://luyao2089.cc/" data-copy-done="网址已复制，到电脑浏览器里粘贴打开" data-copy-fail="没复制上，网址是 luyao2089.cc">复制网址，到电脑打开</a>
+    </div>
+    <p class="section-more"><a class="text-link" href="why.html">为什么需要话术管理软件 →</a></p>
   </section>
 </div>
 </main>
@@ -167,6 +179,7 @@ try { const t = localStorage.getItem("softtalk-theme") || (matchMedia("(prefers-
   </div>
 </footer>
 
+<script src="assets/js/pricing.js?v=b116bcb3" defer></script>
 
 </body>
 </html>

@@ -500,24 +500,6 @@ a {
   border-bottom-color: var(--accent);
 }
 
-.grid-3 {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 32px;
-  margin-top: 28px;
-}
-
-.feature h3 {
-  font-size: 16px;
-}
-
-.feature p {
-  margin-top: 8px;
-  color: var(--fg-muted);
-  font-size: 14.5px;
-  line-height: 1.75;
-}
-
 /* ---------- 区块 ---------- */
 .main {
   min-height: 60vh;
@@ -535,6 +517,17 @@ a {
   letter-spacing: -0.03em;
 }
 
+/* 标题下面紧跟着动画或价格的页面：标题收紧，第一屏就看得到正题 */
+.hero--slim {
+  padding: clamp(24px, 4vh, 40px) 0 clamp(16px, 2.6vh, 26px);
+}
+
+.hero--slim h1 {
+  margin: 8px 0 0;
+  font-size: clamp(28px, 4vw, 42px);
+  line-height: 1.2;
+}
+
 .hl {
   color: var(--accent);
 }
@@ -542,6 +535,10 @@ a {
 .section {
   padding: clamp(36px, 6vh, 60px) 0;
   background: var(--ink-rule) top / 100% 6px no-repeat;
+}
+
+.section--slim {
+  padding-top: clamp(20px, 3vh, 32px);
 }
 
 .section[id] {
@@ -577,62 +574,6 @@ a {
     opacity: 1;
     transform: none;
   }
-}
-
-/* 价格表 */
-.plans {
-  margin-top: 24px;
-  border-top: 1px solid var(--line);
-}
-
-.plan {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: baseline;
-  gap: 4px 24px;
-  padding: 20px 2px;
-  border-bottom: 1px solid var(--line);
-}
-
-.plan-head {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.plan-term {
-  font-size: 16px;
-}
-
-.plan-flag {
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: var(--fill);
-  color: var(--on-fill);
-  font-size: 11px;
-  font-weight: 600;
-}
-
-.plan-price {
-  font-family: var(--mono);
-  font-size: 20px;
-  color: var(--fg);
-}
-
-.plan-price span {
-  font-size: 13px;
-  font-weight: 400;
-  color: var(--fg-dim);
-}
-
-.plan--pick .plan-price {
-  color: var(--accent);
-}
-
-.plan-note {
-  grid-column: 1 / -1;
-  color: var(--fg-dim);
-  font-size: 13.5px;
 }
 
 /* 联系方式 */
@@ -821,13 +762,6 @@ a {
 }
 
 /* ---------- 响应式 ---------- */
-@media (max-width: 820px) {
-  .grid-3 {
-    grid-template-columns: 1fr;
-    gap: 24px;
-  }
-}
-
 @media (max-width: 767px) {
   :root {
     --nav-h: 54px;

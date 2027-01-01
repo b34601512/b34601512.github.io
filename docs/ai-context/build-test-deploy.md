@@ -72,6 +72,7 @@ python -m http.server 8000
 
 - 所有页面都能打开，导航是一条平的常驻导航（issue #33，取代 #26 的两级导航）：Logo（首页）· 为什么 · 怎么用 · 定价 · 我是谁 · 下载，**每一项都能点、不能收起、不靠 JS**，当前项 `aria-current="page"`；不占导航项的页面（`navUnder`：有什么不同 → 为什么，客服经验分享与各期 → 我是谁）把上级标 `true`，并且能从上级页面点过去、点回来。右端拉灯绳换白纸 / 台灯夜读，夜里暖光跟着小精灵走。手机（窄屏或只能触摸）主按钮是「复制网址，到电脑打开」，点了真的能复制。两套主题、1440 / 1000 / 768 / 390 宽都不横向溢出。
 - SEO：每页恰一个 H1；title/description 各页互不重复且含各自主关键词；`meta keywords`、canonical、og:image（指向 `assets/og.png`）齐备；JSON-LD 能被 `JSON.parse` 解析且没有 `aggregateRating`；`sitemap.xml` 含五个页面；内链：`why.html` 正文不放按钮（issue #29），首页 / 定价 / 下载靠导航；`pricing.html` → `why.html`。
+- `pricing.html`：四张票的年限与价格正确、点任意一张或微信那一行都弹「已复制」；三张小画滚到时各演一遍，模拟 `prefers-reduced-motion: reduce` 时停在演完的画面、播放键还能点。手机上票两张一排。
 - `why.html`：一个 H1、没有正文小节；无框舞台（issue #28）：没有外框、封面、进度条、声音（不建 `AudioContext`），一打开就自动播（模拟 `prefers-reduced-motion: reduce` 时停在左右对比那一帧，点播放键才从头播）、约 65 秒一圈循环、每句字幕都停够读完（不一闪而过）；舞台下面没有 `.actions` 按钮；角上暂停 / 从头播放两颗按钮有 `aria-label`；画布四角透明；拉灯绳当场换色；1440 宽是原生 16:9 宽屏构图（`data-layout="wide"`）、500 宽是 9:16 竖版，都不横向溢出，桌面上舞台不超过一屏高。`tests/why-stage.test.mjs` 管静态部分。
 - 竖屏短片（`freight.html` / `diff.html`，`.promo--tall`）在页面里水平居中（issue #22）；标题与短片下面那行按钮仍靠左。大屏、窄屏、手机三种宽度都要量：短片左右留白相等、没有横向溢出。
 - 聊天窗：真 `<textarea>`（回车发送、Shift+Enter 换行、多行气泡保留换行、输入法合成中的回车不发送、空输入与纯空格不发送、超长无空格文本换行不撑破窗口、消息变多时聊天窗高度不变只内部滚动并自动滚到底、连发多条每一条都有回复且不并发）

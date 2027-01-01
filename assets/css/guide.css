@@ -139,7 +139,7 @@
 }
 
 .steps {
-  margin: 36px 0 0;
+  margin: 20px 0 0;
   padding: 0;
   list-style: none;
   border-top: 1px solid var(--line);
@@ -156,10 +156,11 @@
 .step-jump {
   display: grid;
   grid-template-columns: 36px 1fr;
-  align-items: start;
-  gap: 16px;
+  align-items: center;
+  gap: 12px;
   width: 100%;
-  padding: 18px 2px;
+  min-height: 48px;
+  padding: 8px 2px;
   border: 0;
   background: none;
   color: inherit;
@@ -178,7 +179,6 @@
   place-items: center;
   width: 28px;
   height: 28px;
-  margin-top: 1px;
   border: 1px solid var(--line-strong);
   border-radius: 999px;
   color: var(--fg-dim);
@@ -187,19 +187,14 @@
   transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
 }
 
-.step-body {
-  display: grid;
-  gap: 4px;
-}
-
-.step-name {
-  font-size: 16px;
-  font-weight: 600;
-}
-
-.step-text {
+.step-line {
   color: var(--fg-muted);
-  font-size: 14.5px;
+  font-size: 16px;
+}
+
+.step-line b {
+  color: var(--fg);
+  font-weight: 600;
 }
 
 /* 正在播放的那一步 */
@@ -209,8 +204,8 @@
   color: var(--on-accent);
 }
 
-.step-jump[aria-current="true"] .step-name,
-.step-jump:hover .step-name {
+.step-jump[aria-current="true"] b,
+.step-jump:hover b {
   color: var(--accent);
 }
 
