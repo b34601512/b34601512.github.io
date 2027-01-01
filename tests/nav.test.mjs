@@ -91,17 +91,18 @@ test("why.html、diff.html 只剩跳转：马上去首页，不进导航和 site
 });
 
 test("下载按钮旁边都配了手机用的「复制网址，到电脑打开」", () => {
-  let seen = 0;
+  const seen = [];
   for (const file of files) {
     const html = read(file);
     const count = (pattern) => html.match(pattern)?.length ?? 0;
     assert.equal(count(/class="btn btn--primary cta-pc"/g), count(/class="btn btn--primary cta-phone"/g), file);
     // 主按钮里的下载一律走 cta.mjs，不许再单独写一颗手机上也显示的下载按钮
     assert.equal(count(/class="btn btn--primary"/g), 0, file);
-    seen += count(/复制网址，到电脑打开/g);
+    if (count(/class="btn btn--primary cta-pc"/g)) seen.push(file);
   }
-  assert.ok(seen >= 4);
-  const html = read("index.html");
+  // 首页、定价页不放主按钮（issue #39）：导航里已经有「下载」
+  assert.deepEqual(seen.sort(), ["404.html", "freight.html"]);
+  const html = read("freight.html");
   assert.match(html, /cta-phone" href="https:\/\/luyao2089\.cc\/" data-copy="https:\/\/luyao2089\.cc\/"/);
   assert.match(html, /assets\/js\/copy\.js/);
 });

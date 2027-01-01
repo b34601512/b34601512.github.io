@@ -134,6 +134,36 @@ test("客户端两套配色变量成对", () => {
   assert.deepEqual(names('[data-theme="dark"] .client'), light);
 });
 
+test("小精灵的气泡是工作台上方唯一的焦点：头像 + 带尖角的气泡，没有橙色按钮（issue #39）", () => {
+  assert.match(main, /<div class="stage-say" id="demo-say">\s*<img class="stage-guide" src="assets\/logo-small\.png"[^>]*alt="" \/>\s*<p class="stage-caption" id="demo-caption" aria-live="polite">换你试试：右键话术能改，点纸飞机就发<\/p>/);
+  assert.doesNotMatch(main, /class="btn|下载 Windows 版/);
+  assert.match(main, /<p class="note">适用 Windows 10 \/ 11（64 位） · 本地永久免费<\/p>/);
+  const css = read("assets/css/home-stage.css");
+  const rule = (selector) => css.slice(css.indexOf(`\n${selector} {`)).match(/\{([^}]*)\}/)[1];
+  assert.match(rule(".stage-caption"), /border: 2px solid var\(--accent\);/);
+  assert.match(rule(".stage-caption::before"), /rotate\(45deg\)/);
+  for (const selector of [".scene", ".scene svg", ".scene:hover", '.scene[aria-pressed="true"]']) assert.doesNotMatch(rule(selector), /--accent|--fill/, selector);
+});
+
+test("换了新话小精灵才点头、气泡才弹；减少动效时只换字", () => {
+  const js = read("assets/js/demo.js");
+  assert.match(js, /if \(el\.caption\.textContent === text\) return;[\s\S]*?classList\.add\("stage-say--new"\)/);
+  const css = read("assets/css/home-stage.css");
+  const quiet = css.slice(css.lastIndexOf("@media (prefers-reduced-motion: reduce)"));
+  assert.match(quiet, /\.stage-say--new \.stage-guide,\s*\.stage-say--new \.stage-caption \{\s*animation: none;/);
+});
+
+test("空输入框的提示看得清，框里一有东西就没了，输入框还是真的", () => {
+  const box = main.match(/<div class="chat-media"[\s\S]*?<textarea[^>]*><\/textarea>\s*<p class="chat-hint"[\s\S]*?<\/p>/)[0];
+  assert.match(box, /<mark>双击右边的话术<\/mark>贴进来，也可以直接打字<\/p>/);
+  // :placeholder-shown 靠的是 placeholder 不为空
+  assert.match(box, /<textarea class="chat-input"[^>]*placeholder="双击右边的话术贴进来，也可以直接打字"/);
+  assert.doesNotMatch(box, /readonly|disabled/);
+  const css = read("assets/css/home-stage.css");
+  assert.match(css, /\.chat-input:not\(:placeholder-shown\) ~ \.chat-hint,\s*\.chat-media:not\(\[hidden\]\) ~ \.chat-hint \{\s*display: none;/);
+  assert.match(css, /\n\.chat-hint \{[^}]*pointer-events: none;/);
+});
+
 test("自动演示：访客一动手就停，减少动效时不演", () => {
   const js = read("assets/js/demo-tour.js");
   assert.match(js, /addEventListener\("click", handOver, true\)/);

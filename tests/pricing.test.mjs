@@ -61,6 +61,10 @@ test("云端三件事是三张小画，没有介绍长段，原话留给读屏",
   assert.doesNotMatch(main, /class="lead"/);
 });
 
+test("页尾不再放下载按钮和回首页的链接：导航里都有（issue #39）", () => {
+  assert.doesNotMatch(main, /class="btn|class="actions"|下载体验|href="index\.html|kdocs\.cn/);
+});
+
 test("动作只在 .act--play 和 .paste--play 下面，减少动效时不自动演、播放键还在", () => {
   const rules = css.replace(/\/\*[\s\S]*?\*\//g, "");
   for (const [, selector, body] of rules.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {

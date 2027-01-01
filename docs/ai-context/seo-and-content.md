@@ -32,7 +32,7 @@
 - 每页恰一个 H1；H2/H3 自然带词，不塞关键词堆。
 - 一个关键词在 title、description、H1、正文各出现一次即可，正文以真实场景叙述为主。
 - 图 `alt` 写内容，装饰性图片用 `alt=""`（现存的图都是 logo/角标/备案图标这类装饰图，产品截图已于早前根据作者要求删除）。
-- 内链：`experience.html` ↔ 每一期；`pricing.html` → `index.html#demo`；页脚与导航由 `sitePages` 自动带上新页面。`why.html`、`diff.html` 已撤下（issue #35），只留跳转，canonical 指向首页。
+- 内链：`experience.html` ↔ 每一期；页脚与导航由 `sitePages` 自动带上新页面。`why.html`、`diff.html` 已撤下（issue #35），只留跳转，canonical 指向首页。
 
 ### 结构化数据
 

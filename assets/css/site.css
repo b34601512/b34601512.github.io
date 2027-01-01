@@ -567,11 +567,6 @@ a {
   cursor: pointer;
 }
 
-.copy-row + .copy-row {
-  border-radius: 0 0 11px 11px;
-  background: var(--ink-rule) top / 100% 6px no-repeat;
-}
-
 .copy-row:hover .copy-value {
   text-decoration: underline;
   text-decoration-color: var(--fill);

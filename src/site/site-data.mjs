@@ -9,7 +9,6 @@ export const siteData = {
   ogImage: "assets/og.png",
   authorName: "黎路遥",
   authorWechat: "luyao2089",
-  authorEmail: "576798643@qq.com",
   downloadUrl: "https://www.kdocs.cn/l/cvnglmckRGBu",
   // PySide6（Qt 6）不支持 Windows 10 以前的系统，安装包只有 64 位。
   platform: "Windows 10 / 11（64 位）",

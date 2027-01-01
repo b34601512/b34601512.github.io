@@ -157,9 +157,9 @@
 
     async search(id) {
       const search = $("demo-search");
+      demo.say("定位搜索栏，输两个字");
       await moveTo(tab("pdd"), 480, id);
       await click(tab("pdd"), id);
-      demo.say("定位搜索栏，输两个字");
       await press(stage, id, "Alt + Q", { key: "q", code: "KeyQ" });
       await moveTo(search, 420, id, 0.5);
       await type(search, id, "发货");
@@ -176,9 +176,9 @@
     async bar(id) {
       const bar = $("demo-attached-input");
       stage.classList.add("stage--bar"); // 手机上平时不显示吸附栏
+      demo.say("搜索栏贴在聊天窗口下面，不用切回主界面");
       await moveTo(tab("wx"), 480, id);
       await click(tab("wx"), id);
-      demo.say("搜索栏贴在聊天窗口下面，不用切回主界面");
       await moveTo(bar, 620, id, 0.3);
       await click(bar, id);
       await type(bar, id, "急单");

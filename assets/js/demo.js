@@ -64,9 +64,11 @@
     frame: $("demo-frame"),
     log: $("demo-log"),
     input: $("demo-input"),
+    inputHint: $("demo-input-hint"),
     media: $("demo-input-media"),
     send: $("demo-send-btn"),
     chatTabs: $("demo-chat-tabs"),
+    speaker: $("demo-say"),
     caption: $("demo-caption"),
     reset: $("demo-reset"),
     dock: $("demo-dock"),
@@ -103,8 +105,13 @@
   const focus = (node) => {
     if (!state.quiet) node.focus({ preventScroll: true });
   };
+  // 小精灵对访客说一句：换了新话才点一下头、气泡轻轻弹一下（减少动效时只换字，见 home-stage.css）
   const say = (text) => {
+    if (el.caption.textContent === text) return;
     el.caption.textContent = text;
+    el.speaker.classList.remove("stage-say--new");
+    void el.speaker.offsetWidth;
+    el.speaker.classList.add("stage-say--new");
   };
 
   /* ---------- 聊天窗口的外壳：画布 ---------- */
@@ -960,6 +967,7 @@
   /* ---------- 启动 ---------- */
   if (FINGER) {
     el.input.placeholder = "点一下话术就贴进来";
+    el.inputHint.innerHTML = "<mark>点一下话术</mark>就贴进来";
     el.search.placeholder = HINT.idle;
   }
   el.chat.style.setProperty("--lamplight", LAMPLIGHT);

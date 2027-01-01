@@ -22,13 +22,7 @@
   display: none;
 }
 
-.home-go {
-  display: flex;
-  align-items: center;
-  gap: 18px;
-}
-
-.home-go .note {
+.home-top .note {
   margin: 0;
 }
 
@@ -52,7 +46,7 @@
   min-height: 34px;
 }
 
-/* 场景按钮：手绘的小标签，点一下就在下面演一遍；正在演的那个涂上颜色 */
+/* 场景按钮：手绘的小标签，点一下就在下面演一遍；正在演的那个描深加粗。不用橙色：工作台上方只有小精灵的气泡是暖色 */
 .scenes {
   display: flex;
   flex: 1;
@@ -78,17 +72,16 @@
 .scene svg {
   width: 13px;
   height: 13px;
-  fill: var(--accent);
+  fill: var(--fg-dim);
 }
 
 .scene:hover {
-  border-color: var(--accent);
+  border-color: var(--fg);
 }
 
 .scene[aria-pressed="true"] {
   border-color: var(--fg);
-  background: var(--fill);
-  color: var(--on-fill);
+  background: var(--row-hover);
   font-weight: 600;
 }
 
@@ -188,13 +181,81 @@
   display: none;
 }
 
-.stage-caption {
+/* 小精灵在对访客说话：头像 + 带尖角的气泡，工作台上方唯一的暖色，第一眼就看它 */
+.stage-say {
+  --say-bg: color-mix(in srgb, var(--fill) 17%, var(--paper));
+  display: flex;
   flex: 1;
+  align-items: center;
+  gap: 15px;
   min-width: 0;
-  color: var(--accent);
-  font-size: 16px;
-  font-weight: 600;
-  text-align: right;
+}
+
+.stage-guide {
+  flex: none;
+  width: 40px;
+  height: auto;
+  transform-origin: 50% 100%;
+}
+
+.stage-caption {
+  position: relative;
+  min-width: 0;
+  padding: 7px 18px 8px;
+  border: 2px solid var(--accent);
+  border-radius: 15px 18px 14px 19px;
+  background: var(--say-bg);
+  color: var(--fg);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.5;
+  /* 弹的时候从尖角那头长出来 */
+  transform-origin: 0 50%;
+}
+
+/* 尖角：转 45° 的小方块，只描朝向小精灵的两条边，另一半盖住气泡的边线 */
+.stage-caption::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: -8px;
+  width: 12px;
+  height: 12px;
+  border: solid var(--accent);
+  border-width: 0 0 2px 2px;
+  border-radius: 0 0 0 3px;
+  background: var(--say-bg);
+  transform: translateY(-50%) rotate(45deg);
+}
+
+.stage-say--new .stage-guide {
+  animation: guide-nod 0.55s ease;
+}
+
+.stage-say--new .stage-caption {
+  animation: say-pop 0.36s ease;
+}
+
+@keyframes guide-nod {
+  30% {
+    transform: translateY(-5px) rotate(-7deg);
+  }
+
+  60% {
+    transform: rotate(5deg);
+  }
+}
+
+@keyframes say-pop {
+  from {
+    opacity: 0.35;
+    transform: scale(0.94);
+  }
+
+  60% {
+    opacity: 1;
+    transform: scale(1.025);
+  }
 }
 
 /* 演示里正在按的键 */
@@ -211,10 +272,6 @@
 
 .stage-key[hidden] {
   display: none;
-}
-
-.stage-key:not([hidden]) + .stage-caption {
-  flex: none;
 }
 
 .stage-btn {
@@ -465,8 +522,35 @@
   resize: none;
 }
 
+/* 空输入框里看得见的提示是 .chat-hint；原生 placeholder 留给读屏，也让 :placeholder-shown 知道框空不空 */
 .chat-input::placeholder {
-  color: #7d848e;
+  opacity: 0;
+}
+
+/* 盖在空输入框上、点得穿；打进一个字、贴进一句话或一张图，立刻就没了 */
+.chat-hint {
+  position: absolute;
+  inset: var(--text);
+  overflow: hidden;
+  padding: 2px 4px;
+  color: #3d444e;
+  font-size: 14.5px;
+  line-height: 1.5;
+  pointer-events: none;
+}
+
+.chat-hint mark {
+  margin-right: 4px;
+  padding: 2px 7px 3px;
+  border-radius: 5px 7px 4px 8px;
+  background: #ffe3cf;
+  color: #8f2e08;
+  font-weight: 700;
+}
+
+.chat-input:not(:placeholder-shown) ~ .chat-hint,
+.chat-media:not([hidden]) ~ .chat-hint {
+  display: none;
 }
 
 .chat-input:focus {
@@ -628,13 +712,15 @@
   .stage-bar {
     flex-wrap: wrap;
   }
+
+  /* 一行放不下：气泡自己占一行，键帽留在页签那一行的右头 */
+  .stage-say {
+    flex-basis: 100%;
+    order: 1;
+  }
 }
 
 @media (max-width: 860px) {
-  .home-go {
-    flex-wrap: wrap;
-  }
-
   .stage {
     grid-template: auto auto auto auto / minmax(0, 1fr);
     height: auto;
@@ -650,12 +736,6 @@
 
   .stage-dock .app {
     width: 100%;
-  }
-
-  .stage-caption {
-    flex-basis: 100%;
-    order: 3;
-    text-align: left;
   }
 
   .editor {
@@ -677,17 +757,13 @@
     display: inline;
   }
 
-  .home-go {
-    width: 100%;
-  }
-
   /* 工作台比一屏高：平台页签和说明贴在导航下面，往下滑也看得见 */
   .stage-bar--live {
     position: sticky;
     top: var(--nav-h);
     z-index: 6;
     align-self: start;
-    gap: 2px 12px;
+    gap: 4px 10px;
     margin: 0 -12px;
     padding: 0 12px 6px;
     background: var(--bg);
@@ -715,22 +791,27 @@
     padding: 4px 8px;
   }
 
-  /* 说明和「等所有聊天窗口」同一行，固定两行字高：说明换长换短，下面的聊天窗口都不跳 */
-  .stage-caption {
+  /* 气泡和「等所有聊天窗口」同一行，固定两行字高：说的话换长换短，下面的聊天窗口都不跳 */
+  .stage-say {
     flex: 1 1 0;
     order: 0;
-    font-size: 15px;
-    line-height: 20px;
+    gap: 12px;
+    height: 56px;
   }
 
-  .stage-key:not([hidden]) ~ .stage-caption {
-    flex: 1 1 0;
+  .stage-guide {
+    width: 34px;
+  }
+
+  .stage-caption {
+    padding: 5px 10px 6px 12px;
+    font-size: 16px;
+    line-height: 20px;
   }
 
   .stage-key {
     order: 1;
     height: 34px;
-    margin: 3px 0;
   }
 
   .stage-more {
@@ -739,9 +820,18 @@
     margin-left: 0;
   }
 
+  /* 小字折成两行，宽度让给气泡；亮键帽的那一会儿连位置也让出来 */
   .stage-more-btn {
+    width: 60px;
     min-height: 40px;
     padding: 0;
+    line-height: 1.4;
+    text-align: left;
+    white-space: normal;
+  }
+
+  .stage-bar--live:has(.stage-key:not([hidden])) .stage-more {
+    display: none;
   }
 
   .stage-more-card {
@@ -776,6 +866,7 @@
   }
 
   .chat-input,
+  .chat-hint,
   .stage-dock .app-search-input,
   .editor-field {
     font-size: 16px;
@@ -835,16 +926,18 @@
   }
 }
 
-/* 最窄的手机：亮键帽的那一会儿，把位置让给说明 */
+/* 最窄的手机：字小一号，最长的那句也只占两行 */
 @media (max-width: 374px) {
-  .stage-bar--live:has(.stage-key:not([hidden])) .stage-more {
-    display: none;
+  .stage-caption {
+    font-size: 14px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .msg--new,
-  .typing-dot {
+  .typing-dot,
+  .stage-say--new .stage-guide,
+  .stage-say--new .stage-caption {
     animation: none;
   }
 }

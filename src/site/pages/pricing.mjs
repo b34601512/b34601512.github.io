@@ -1,5 +1,4 @@
 // pricing.html 的页面专属内容。公共结构由 layout 生成，公共信息由 site-data 提供。
-import { primaryCta } from "../cta.mjs";
 import { breadcrumb, seoHead } from "../seo.mjs";
 import { pageUrl, siteData } from "../site-data.mjs";
 
@@ -145,10 +144,6 @@ export const pricingPage = {
         )
         .join("\n      ")}
     </div>
-    <div class="actions">
-      ${primaryCta("下载体验")}
-    </div>
-    <p class="section-more"><a class="text-link" href="index.html#demo">先去首页上手试一试 →</a></p>
   </section>
 </div>`,
   bodyEnd: `<script src="assets/js/pricing.js" defer></script>`,

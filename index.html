@@ -107,11 +107,11 @@ try { const t = localStorage.getItem("softtalk-theme") || (matchMedia("(prefers-
 }
 </script>
 <link rel="icon" href="assets/favicon.png" />
-<link rel="stylesheet" href="assets/css/site.css?v=34866e8a" />
+<link rel="stylesheet" href="assets/css/site.css?v=b524be4b" />
 <link rel="stylesheet" href="assets/css/client-panel.css?v=aac7a429" />
-<link rel="stylesheet" href="assets/css/home-stage.css?v=e8a21ba8" />
+<link rel="stylesheet" href="assets/css/home-stage.css?v=7005d053" />
 <script src="assets/js/theme.js?v=64153ebc" defer></script>
-<script src="assets/js/copy.js?v=1f3b6fe8" defer></script>
+<script src="assets/js/copy.js?v=7d5dae82" defer></script>
 </head>
 <body>
 <header class="nav">
@@ -137,11 +137,7 @@ try { const t = localStorage.getItem("softtalk-theme") || (matchMedia("(prefers-
 <section class="home">
   <div class="home-top">
     <h1>话术改一次，<br />所有店铺都能用</h1>
-    <div class="home-go">
-      <p class="note">适用 Windows 10 / 11（64 位） · 本地永久免费</p>
-      <a class="btn btn--primary cta-pc" href="https://www.kdocs.cn/l/cvnglmckRGBu" target="_blank" rel="noopener">下载 Windows 版</a>
-      <a class="btn btn--primary cta-phone" href="https://luyao2089.cc/" data-copy="https://luyao2089.cc/" data-copy-done="网址已复制，到电脑浏览器里粘贴打开" data-copy-fail="没复制上，网址是 luyao2089.cc">复制网址，到电脑打开</a>
-    </div>
+    <p class="note">适用 Windows 10 / 11（64 位） · 本地永久免费</p>
   </div>
 
   <div class="stage client" id="demo">
@@ -167,8 +163,11 @@ try { const t = localStorage.getItem("softtalk-theme") || (matchMedia("(prefers-
         <button class="stage-more-btn" id="demo-more-btn" type="button" aria-expanded="false" aria-controls="demo-more-card">… 等所有聊天窗口</button>
         <p class="stage-more-card" id="demo-more-card" hidden>只要电脑上能打字发送的聊天窗口都能用：企业微信、QQ、小红书、快手、钉钉、飞书、得物、各类网页客服后台等。</p>
       </div>
+      <div class="stage-say" id="demo-say">
+        <img class="stage-guide" src="assets/logo-small.png" width="52" height="58" alt="" />
+        <p class="stage-caption" id="demo-caption" aria-live="polite">换你试试：右键话术能改，点纸飞机就发</p>
+      </div>
       <kbd class="stage-key" id="demo-key" hidden></kbd>
-      <p class="stage-caption" id="demo-caption" aria-live="polite">点话术左边的纸飞机，就发到聊天窗口里</p>
     </div>
 
     <div class="stage-desk">
@@ -177,6 +176,7 @@ try { const t = localStorage.getItem("softtalk-theme") || (matchMedia("(prefers-
         <div class="chat-log" id="demo-log" role="log" aria-label="聊天记录"><div class="chat-thread"><div class="msg"><p class="bubble">亲，多久发货？</p></div></div></div>
         <div class="chat-media" id="demo-input-media" hidden></div>
         <textarea class="chat-input" id="demo-input" aria-label="聊天输入框" placeholder="双击右边的话术贴进来，也可以直接打字" spellcheck="false"></textarea>
+        <p class="chat-hint" id="demo-input-hint" aria-hidden="true"><mark>双击右边的话术</mark>贴进来，也可以直接打字</p>
         <button class="chat-send" id="demo-send-btn" type="button">发送</button>
         <div class="chat-lamp"></div>
       </div>
@@ -273,8 +273,8 @@ try { const t = localStorage.getItem("softtalk-theme") || (matchMedia("(prefers-
 <script src="assets/js/platform-chat.js?v=ea1da6b1" defer></script>
 <script src="assets/js/client-panel.js?v=fea0ff8a" defer></script>
 <script src="assets/js/demo-data.js?v=2ef3ddd7" defer></script>
-<script src="assets/js/demo.js?v=f5127ba5" defer></script>
-<script src="assets/js/demo-tour.js?v=144fea82" defer></script>
+<script src="assets/js/demo.js?v=1bf78492" defer></script>
+<script src="assets/js/demo-tour.js?v=112ecefe" defer></script>
 
 </body>
 </html>

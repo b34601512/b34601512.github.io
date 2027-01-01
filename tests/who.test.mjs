@@ -21,6 +21,12 @@ test("最后一句下面就是能点一下复制的微信", () => {
   assert.match(main, /想认识其他客服同行朋友。<\/p><\/div>\s*<div class="copy-rows ink">\s*<button class="copy-row" type="button" data-copy="luyao2089">/);
 });
 
+test("联系方式只有微信一行，邮箱连同结构化数据都撤了（issue #39）", () => {
+  assert.equal(main.match(/class="copy-row"/g).length, 1);
+  assert.doesNotMatch(html, /邮箱|"email"|@qq\.com/);
+  assert.match(html, /"@type": "Person"/);
+});
+
 test("动作只在 .who--play 下面，减少动效时不自动播、给播放键", async () => {
   const css = await readFile("assets/css/who.css", "utf8");
   for (const [, selector, body] of css.matchAll(/^([^\s@}][^{]*)\{([^}]*)\}/gm)) {

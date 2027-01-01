@@ -37,12 +37,6 @@ const FRIEND = `<span class="who-art who-friend" aria-hidden="true"><img class="
 
 const ARTS = [CAKE, COMPUTER, NOTES, FRIEND];
 
-const contactRow = (label, value) => `<button class="copy-row" type="button" data-copy="${value}">
-        <span class="copy-label">${label}</span>
-        <span class="copy-value">${value}</span>
-        <span class="copy-hint">点击复制</span>
-      </button>`;
-
 export const whoPage = {
   outputFile: "who.html",
   navLabel: "我是谁",
@@ -58,7 +52,7 @@ export const whoPage = {
         url,
         inLanguage: "zh-CN",
         isPartOf: { "@type": "WebSite", name: siteData.siteName, url: siteData.siteUrl },
-        mainEntity: { "@type": "Person", name: siteData.authorName, image: `${siteData.siteUrl}assets/img/who-founder.jpg`, email: siteData.authorEmail },
+        mainEntity: { "@type": "Person", name: siteData.authorName, image: `${siteData.siteUrl}assets/img/who-founder.jpg` },
       },
       breadcrumb("我是谁", url),
     ],
@@ -69,8 +63,11 @@ export const whoPage = {
     <figure class="who-photo ink"><img src="assets/img/who-founder.jpg" width="840" height="720" alt="${siteData.authorName}坐在电脑桌旁" /></figure>
 ${LINES.map((line, i) => `    <div class="who-row">${ARTS[i]}<p>${line}</p></div>`).join("\n")}
     <div class="copy-rows ink">
-      ${contactRow("微信", siteData.authorWechat)}
-      ${contactRow("邮箱", siteData.authorEmail)}
+      <button class="copy-row" type="button" data-copy="${siteData.authorWechat}">
+        <span class="copy-label">微信</span>
+        <span class="copy-value">${siteData.authorWechat}</span>
+        <span class="copy-hint">点击复制</span>
+      </button>
     </div>
     <p class="section-more"><button class="who-play text-link" id="who-play" type="button">播放动画</button></p>
   </section>

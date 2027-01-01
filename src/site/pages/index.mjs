@@ -1,7 +1,6 @@
 // index.html 的页面专属内容。公共结构由 layout 生成，公共信息由 site-data 提供。
 import panel from "../../../assets/js/client-panel.js";
 import demoData from "../../../assets/js/demo-data.js";
-import { primaryCta } from "../cta.mjs";
 import { seoHead } from "../seo.mjs";
 import { siteData } from "../site-data.mjs";
 
@@ -56,8 +55,11 @@ function stage() {
         <button class="stage-more-btn" id="demo-more-btn" type="button" aria-expanded="false" aria-controls="demo-more-card">… 等所有聊天窗口</button>
         <p class="stage-more-card" id="demo-more-card" hidden>只要电脑上能打字发送的聊天窗口都能用：企业微信、QQ、小红书、快手、钉钉、飞书、得物、各类网页客服后台等。</p>
       </div>
+      <div class="stage-say" id="demo-say">
+        <img class="stage-guide" src="assets/logo-small.png" width="52" height="58" alt="" />
+        <p class="stage-caption" id="demo-caption" aria-live="polite">换你试试：右键话术能改，点纸飞机就发</p>
+      </div>
       <kbd class="stage-key" id="demo-key" hidden></kbd>
-      <p class="stage-caption" id="demo-caption" aria-live="polite">点话术左边的纸飞机，就发到聊天窗口里</p>
     </div>
 
     <div class="stage-desk">
@@ -66,6 +68,7 @@ function stage() {
         <div class="chat-log" id="demo-log" role="log" aria-label="聊天记录"><div class="chat-thread"><div class="msg"><p class="bubble">${demoData.OPENINGS[PLATFORMS[0][0]]}</p></div></div></div>
         <div class="chat-media" id="demo-input-media" hidden></div>
         <textarea class="chat-input" id="demo-input" aria-label="聊天输入框" placeholder="双击右边的话术贴进来，也可以直接打字" spellcheck="false"></textarea>
+        <p class="chat-hint" id="demo-input-hint" aria-hidden="true"><mark>双击右边的话术</mark>贴进来，也可以直接打字</p>
         <button class="chat-send" id="demo-send-btn" type="button">发送</button>
         <div class="chat-lamp"></div>
       </div>
@@ -168,10 +171,7 @@ export const indexPage = {
   main: `<section class="home">
   <div class="home-top">
     <h1>话术改一次，<br />所有店铺都能用</h1>
-    <div class="home-go">
-      <p class="note">适用 ${siteData.platform} · 本地永久免费</p>
-      ${primaryCta()}
-    </div>
+    <p class="note">适用 ${siteData.platform} · 本地永久免费</p>
   </div>
 
   ${stage()}
