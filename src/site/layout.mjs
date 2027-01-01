@@ -7,7 +7,7 @@ const THEME_BOOT = `<script>
 try { const t = localStorage.getItem("softtalk-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"); if (t === "dark") document.documentElement.dataset.theme = "dark"; } catch {}
 </script>`;
 
-// 页面定义需要提供：outputFile、head、main；navLabel（导航里的名字）、styles、bodyEnd、navUnder（归在哪一页下面）可选。
+// 页面定义需要提供：outputFile、head、main；navLabel（导航里的名字）、styles、bodyEnd、navUnder（归在哪一页下面）、navLogo（false：导航里只留字、不放小精灵）可选。
 export function renderPage(page, sitePages) {
   return `<!DOCTYPE html>
 <html lang="zh-CN" data-theme="light">
@@ -63,14 +63,23 @@ function renderNav(page, sitePages) {
   <div class="nav-inner">
     <nav class="nav-row" aria-label="主导航">
       <a class="nav-home" href="index.html" aria-label="${siteData.siteName} 首页">
-        <img class="brand-logo" src="assets/logo-small.png" alt="" data-sprite="home" />
-        <span class="brand">${siteData.siteName}</span>
+        ${renderBrand(page)}
       </a>
       ${items.map(renderNavLink).join("\n      ")}
     </nav>
     ${LAMP_CORD}
   </div>
 </header>`;
+}
+
+// 不放小精灵的页面，手机上也要有字可点：窄屏只留中文名。
+function renderBrand(page) {
+  if (page.navLogo !== false) {
+    return `<img class="brand-logo" src="assets/logo-small.png" alt="" data-sprite="home" />
+        <span class="brand">${siteData.siteName}</span>`;
+  }
+  const [name, ...rest] = siteData.siteName.split(" ");
+  return `<span class="brand brand--text">${name}<span class="brand-more"> ${rest.join(" ")}</span></span>`;
 }
 
 // 台灯和灯绳：拉一下在白纸与台灯夜读之间切换；文案由 theme.js 按当前主题改写。

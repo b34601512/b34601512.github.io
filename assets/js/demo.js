@@ -7,6 +7,7 @@
   const { SCOPES, DEFAULT_CATEGORY, OPENINGS, SHOPFRONTS } = globalThis.SOFTTALK_DEMO;
   const { esc, rowHtml, treeHtml, resultsHtml, keycap, digitsHtml, chipsHtml, segmentsOf, filesOf, isRich } = globalThis.ClientPanel;
   const { SKINS, LAMPLIGHT, dims, draw } = globalThis.PlatformChat;
+  const { say } = window.softtalkActor;
 
   // 客户端逐段发送的间隔（phrase_sequence.SEND_INTERVAL_MS）。
   const SEND_INTERVAL_MS = 500;
@@ -64,12 +65,9 @@
     frame: $("demo-frame"),
     log: $("demo-log"),
     input: $("demo-input"),
-    inputHint: $("demo-input-hint"),
     media: $("demo-input-media"),
     send: $("demo-send-btn"),
     chatTabs: $("demo-chat-tabs"),
-    speaker: $("demo-say"),
-    caption: $("demo-caption"),
     reset: $("demo-reset"),
     dock: $("demo-dock"),
     app: $("demo-app"),
@@ -79,7 +77,6 @@
     tree: $("demo-list"),
     phrases: $("demo-phrases"),
     search: $("demo-search"),
-    sprite: $("demo-sprite"),
     note: $("demo-note"),
     menu: $("demo-menu"),
     editor: $("demo-editor"),
@@ -104,14 +101,6 @@
 
   const focus = (node) => {
     if (!state.quiet) node.focus({ preventScroll: true });
-  };
-  // 小精灵对访客说一句：换了新话才点一下头、气泡轻轻弹一下（减少动效时只换字，见 home-stage.css）
-  const say = (text) => {
-    if (el.caption.textContent === text) return;
-    el.caption.textContent = text;
-    el.speaker.classList.remove("stage-say--new");
-    void el.speaker.offsetWidth;
-    el.speaker.classList.add("stage-say--new");
   };
 
   /* ---------- 聊天窗口的外壳：画布 ---------- */
@@ -241,21 +230,6 @@
       const nodes = el.tree.querySelectorAll(".app-row");
       nodes[Math.min(focusIndex, nodes.length - 1)]?.focus({ preventScroll: true });
     }
-    placeSprite();
-  };
-
-  // 小精灵站在选中的那一行上；没有选中（或那一行滚出去了）就回右下角的家。
-  const placeSprite = () => {
-    const row = el.tree.querySelector(".app-row--selected");
-    let lift = 0;
-    if (row) {
-      const list = el.tree.getBoundingClientRect();
-      const box = row.getBoundingClientRect();
-      const home = el.app.getBoundingClientRect().bottom - 5;
-      if (box.top >= list.top + 20 && box.bottom <= list.bottom + 2) lift = Math.round(box.top + 5 - home);
-    }
-    el.sprite.style.transform = lift ? `translateY(${lift}px)` : "";
-    window.softtalkLamp?.follow(600);
   };
 
   /* ---------- 搜索与数字选择态（主界面与吸附栏共用） ---------- */
@@ -635,10 +609,7 @@
     if (node && el.menu.hidden && el.editor.hidden) noteTimer = setTimeout(showNote, PREVIEW_DELAY_MS, node);
   });
   el.tree.addEventListener("pointerleave", hideNote);
-  el.tree.addEventListener("scroll", () => {
-    hideNote();
-    placeSprite();
-  }, { passive: true });
+  el.tree.addEventListener("scroll", hideNote, { passive: true });
 
   /* ---------- 右键菜单与编辑话术 ---------- */
   let menuItem = null;
@@ -732,7 +703,6 @@
   const selectIn = (container, node) => {
     container.querySelectorAll(".app-row--selected").forEach((row) => row.classList.remove("app-row--selected"));
     node?.classList.add("app-row--selected");
-    if (container === el.tree) placeSprite();
   };
 
   let pressedLong = false;
@@ -967,7 +937,6 @@
   /* ---------- 启动 ---------- */
   if (FINGER) {
     el.input.placeholder = "点一下话术就贴进来";
-    el.inputHint.innerHTML = "<mark>点一下话术</mark>就贴进来";
     el.search.placeholder = HINT.idle;
   }
   el.chat.style.setProperty("--lamplight", LAMPLIGHT);
@@ -976,7 +945,6 @@
     boxW = entry.contentRect.width;
     boxH = entry.contentRect.height;
     drawChat();
-    placeSprite();
   }).observe(el.chat);
 
   // 自动演示要用的几个把手；其余都是直接点页面上的真按钮。

@@ -98,7 +98,7 @@
     async edit(id) {
       const item = demo.item(0);
       // 右键 → 编辑话术
-      demo.say("发货时间变了，右键改这一句");
+      demo.say("发货时间变了，右键改这一句", "edit");
       await moveTo(rowOf(item), 620, id, 0.45);
       rowOf(item).classList.add("app-row--hover");
       await click(rowOf(item), id, () => {
@@ -129,7 +129,7 @@
           await moveTo(tab(platform), 430, id);
           await click(tab(platform), id);
         }
-        demo.say(index ? `换到${tab(platform).textContent}，还是点同一句` : "点纸飞机，新的这句就发出去");
+        demo.say(index ? `换到${tab(platform).textContent}，还是点同一句` : "点纸飞机，新的这句就发出去", "seam");
         await sendByPlane(item, index ? 430 : 360, id);
       }
       return EDITED;
@@ -137,19 +137,19 @@
 
     async send(id) {
       const first = demo.item(0);
-      demo.say(demo.FINGER ? "点一下话术，贴进输入框，还没发" : "双击话术，贴进输入框，还没发");
+      demo.say(demo.FINGER ? "点一下话术，贴进输入框，还没发" : "双击话术，贴进输入框，还没发", "seam");
       await moveTo(rowOf(first), 620, id, 0.45);
       rowOf(first).classList.add("app-row--hover");
       if (!demo.FINGER) await click(rowOf(first), id);
       await click(rowOf(first), id, () => (demo.FINGER ? rowOf(first).click() : rowOf(first).dispatchEvent(new MouseEvent("dblclick", { bubbles: true }))));
       await wait(900, id);
-      demo.say("想改就补两个字，再点发送");
+      demo.say("想改就补两个字，再点发送", "seam");
       await moveTo(input, 520, id, 0.4);
       await type(input, id, "放心拍！");
       await moveTo($("demo-send-btn"), 420, id);
       await click($("demo-send-btn"), id);
       await wait(900, id);
-      demo.say("点左边的纸飞机：贴进去 + 回车，一步发出");
+      demo.say("点左边的纸飞机：贴进去 + 回车，一步发出", "seam");
       await sendByPlane(demo.item(1), 620, id);
       await wait(700, id);
       return "双击是贴进去，纸飞机是直接发";
@@ -157,17 +157,17 @@
 
     async search(id) {
       const search = $("demo-search");
-      demo.say("定位搜索栏，输两个字");
+      demo.say("定位搜索栏，输两个字", "search");
       await moveTo(tab("pdd"), 480, id);
       await click(tab("pdd"), id);
       await press(stage, id, "Alt + Q", { key: "q", code: "KeyQ" });
       await moveTo(search, 420, id, 0.5);
       await type(search, id, "发货");
       await wait(700, id);
-      demo.say("固定结果，前十条都有数字");
+      demo.say("固定结果，前十条都有数字", "search");
       await press(search, id, "Tab", { key: "Tab" });
       await wait(700, id);
-      demo.say("按 4，第 4 条就发出去");
+      demo.say("按 4，第 4 条就发出去", "search");
       await press(search, id, "4", { key: "4", code: "Digit4" });
       await wait(900, id);
       return "搜一下，按个数字，就发出去了";
@@ -176,14 +176,14 @@
     async bar(id) {
       const bar = $("demo-attached-input");
       stage.classList.add("stage--bar"); // 手机上平时不显示吸附栏
-      demo.say("搜索栏贴在聊天窗口下面，不用切回主界面");
+      demo.say("搜索栏贴在聊天窗口下面，不用切回主界面", "bar");
       await moveTo(tab("wx"), 480, id);
       await click(tab("wx"), id);
       await moveTo(bar, 620, id, 0.3);
       await click(bar, id);
       await type(bar, id, "急单");
       await wait(1000, id);
-      demo.say("第一条就是要的，直接发");
+      demo.say("第一条就是要的，直接发", "bar");
       await press(bar, id, "回车", { key: "Enter" });
       await wait(900, id);
       return "贴着聊天窗口，也能搜、能发";

@@ -16,10 +16,10 @@
   const current = () => (root.dataset.theme === "dark" ? "dark" : "light");
 
   /* ---------- 小精灵在哪，灯光就在哪 ---------- */
-  // 页面里的小精灵看得见就照它，都滚出去了就照导航里那只（导航吸顶，总在）。
+  // 页面里的小精灵看得见就照它，都滚出去了就照导航里那只（导航吸顶，总在）；首页导航里没有小精灵，照台灯自己。
   function spriteCenter() {
-    const home = document.querySelector('[data-sprite="home"]');
-    const top = home.getBoundingClientRect().bottom;
+    const home = document.querySelector('[data-sprite="home"]') ?? button;
+    const top = document.querySelector(".nav").getBoundingClientRect().bottom;
     const near = [...document.querySelectorAll('[data-sprite]:not([data-sprite="home"])')].find((node) => {
       const box = node.getBoundingClientRect();
       const middle = box.top + box.height / 2;

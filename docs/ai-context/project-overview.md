@@ -77,6 +77,7 @@ D:\SoftTalk官网
 │  ├─ img\experience-01*.webp   经验分享列表的静帧（白天、夜里各一张）
 │  ├─ js\demo-data.js       演示话术数据、各平台的开场消息与五家店的顾客和订单（SHOPFRONTS）（浏览器与构建脚本共用一份）
 │  ├─ js\demo.js            首页工作台交互（渲染、改话术、模拟发送）
+│  ├─ js\demo-actor.js     首页唯一的小精灵和气泡：浮在工作台上，算落点、避开控件
 │  ├─ js\demo-tour.js       首页工作台的四个场景（画的鼠标点真按钮；访客一动手就停）
 │  ├─ js\theme.js            白天/黑夜切换按钮（记住选择、圆形铺开动画）
 │  ├─ js\copy.js             带 data-copy 的都能点一下复制（微信、手机上的复制网址），每页加载

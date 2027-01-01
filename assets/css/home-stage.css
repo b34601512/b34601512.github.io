@@ -3,6 +3,8 @@
 .home {
   max-width: 1480px;
   margin: 0 auto;
+  /* 小精灵飘在右边时换成更长的话，飘回来之前会多出一截：不许撑宽页面 */
+  overflow-x: clip;
   padding: clamp(14px, 2.4vh, 24px) var(--pad) clamp(28px, 5vh, 48px);
 }
 
@@ -46,7 +48,7 @@
   min-height: 34px;
 }
 
-/* 场景按钮：手绘的小标签，点一下就在下面演一遍；正在演的那个描深加粗。不用橙色：工作台上方只有小精灵的气泡是暖色 */
+/* 场景按钮：手绘的小标签，点一下就在下面演一遍；正在演的那个描深加粗。不用橙色：工作台上只有小精灵的气泡是暖色 */
 .scenes {
   display: flex;
   flex: 1;
@@ -181,20 +183,56 @@
   display: none;
 }
 
-/* 小精灵在对访客说话：头像 + 带尖角的气泡，工作台上方唯一的暖色，第一眼就看它 */
+/* 首页唯一的小精灵：连同气泡浮在整个工作台上面，哪一栏都关不住它；鼠标点得穿。
+   落在哪由 demo-actor.js 写进 transform；没有 JavaScript 时停在聊天窗口上沿 */
 .stage-say {
   --say-bg: color-mix(in srgb, var(--fill) 17%, var(--paper));
+  --say-shadow: rgba(60, 28, 8, 0.3);
+  position: absolute;
+  top: 78px;
+  right: 8px;
+  z-index: 45;
   display: flex;
-  flex: 1;
   align-items: center;
-  gap: 15px;
-  min-width: 0;
+  gap: 14px;
+  width: max-content;
+  max-width: min(520px, calc(100% - 16px));
+  filter: drop-shadow(0 2px 2px var(--say-shadow)) drop-shadow(0 10px 14px var(--say-shadow));
+  pointer-events: none;
 }
 
+[data-theme="dark"] .stage-say {
+  --say-bg: color-mix(in srgb, var(--fill) 26%, var(--paper));
+  --say-shadow: rgba(0, 0, 0, 0.55);
+}
+
+.stage-say--placed {
+  top: 0;
+  right: auto;
+  left: 0;
+}
+
+.stage-say--glide {
+  transition: transform 0.7s cubic-bezier(0.45, 0.05, 0.2, 1);
+}
+
+/* 待命时轻轻浮着。用单独的 translate，不和落点的 transform 打架 */
+.stage-say--idle {
+  animation: say-float 3.6s ease-in-out infinite;
+}
+
+@keyframes say-float {
+  50% {
+    translate: 0 -5px;
+  }
+}
+
+/* 一圈纸边，像剪下来的贴纸：压在哪种底色上都分得开 */
 .stage-guide {
   flex: none;
-  width: 40px;
+  width: 56px;
   height: auto;
+  filter: drop-shadow(2px 0 0 var(--paper)) drop-shadow(-2px 0 0 var(--paper)) drop-shadow(0 2px 0 var(--paper)) drop-shadow(0 -2px 0 var(--paper));
   transform-origin: 50% 100%;
 }
 
@@ -205,6 +243,7 @@
   border: 2px solid var(--accent);
   border-radius: 15px 18px 14px 19px;
   background: var(--say-bg);
+  box-shadow: 0 0 0 2px var(--paper);
   color: var(--fg);
   font-size: 18px;
   font-weight: 700;
@@ -522,35 +561,9 @@
   resize: none;
 }
 
-/* 空输入框里看得见的提示是 .chat-hint；原生 placeholder 留给读屏，也让 :placeholder-shown 知道框空不空 */
 .chat-input::placeholder {
-  opacity: 0;
-}
-
-/* 盖在空输入框上、点得穿；打进一个字、贴进一句话或一张图，立刻就没了 */
-.chat-hint {
-  position: absolute;
-  inset: var(--text);
-  overflow: hidden;
-  padding: 2px 4px;
-  color: #3d444e;
-  font-size: 14.5px;
-  line-height: 1.5;
-  pointer-events: none;
-}
-
-.chat-hint mark {
-  margin-right: 4px;
-  padding: 2px 7px 3px;
-  border-radius: 5px 7px 4px 8px;
-  background: #ffe3cf;
-  color: #8f2e08;
-  font-weight: 700;
-}
-
-.chat-input:not(:placeholder-shown) ~ .chat-hint,
-.chat-media:not([hidden]) ~ .chat-hint {
-  display: none;
+  color: #767c86;
+  opacity: 1;
 }
 
 .chat-input:focus {
@@ -690,7 +703,7 @@
   position: absolute;
   top: 0;
   left: 0;
-  z-index: 40;
+  z-index: 46;
   width: 20px;
   height: 30px;
   fill: #fff;
@@ -711,12 +724,6 @@
 @media (max-width: 1100px) {
   .stage-bar {
     flex-wrap: wrap;
-  }
-
-  /* 一行放不下：气泡自己占一行，键帽留在页签那一行的右头 */
-  .stage-say {
-    flex-basis: 100%;
-    order: 1;
   }
 }
 
@@ -791,16 +798,18 @@
     padding: 4px 8px;
   }
 
-  /* 气泡和「等所有聊天窗口」同一行，固定两行字高：说的话换长换短，下面的聊天窗口都不跳 */
   .stage-say {
-    flex: 1 1 0;
-    order: 0;
+    top: 190px;
     gap: 12px;
-    height: 56px;
+    max-width: calc(100% - 76px);
+  }
+
+  .stage-say--placed {
+    top: 0;
   }
 
   .stage-guide {
-    width: 34px;
+    width: 42px;
   }
 
   .stage-caption {
@@ -810,17 +819,17 @@
   }
 
   .stage-key {
-    order: 1;
     height: 34px;
+    margin: 14px 0;
   }
 
   .stage-more {
     position: static;
-    order: 2;
+    height: 62px;
     margin-left: 0;
   }
 
-  /* 小字折成两行，宽度让给气泡；亮键帽的那一会儿连位置也让出来 */
+  /* 小字折成两行，右边空出来：列表滚上来时小精灵浮在这儿，不压住话术；亮键帽的那一会儿连位置也让出来 */
   .stage-more-btn {
     width: 60px;
     min-height: 40px;
@@ -866,7 +875,6 @@
   }
 
   .chat-input,
-  .chat-hint,
   .stage-dock .app-search-input,
   .editor-field {
     font-size: 16px;
@@ -936,8 +944,13 @@
 @media (prefers-reduced-motion: reduce) {
   .msg--new,
   .typing-dot,
+  .stage-say--idle,
   .stage-say--new .stage-guide,
   .stage-say--new .stage-caption {
     animation: none;
+  }
+
+  .stage-say--glide {
+    transition: none;
   }
 }

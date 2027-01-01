@@ -107,10 +107,10 @@ try { const t = localStorage.getItem("softtalk-theme") || (matchMedia("(prefers-
 }
 </script>
 <link rel="icon" href="assets/favicon.png" />
-<link rel="stylesheet" href="assets/css/site.css?v=b524be4b" />
-<link rel="stylesheet" href="assets/css/client-panel.css?v=aac7a429" />
-<link rel="stylesheet" href="assets/css/home-stage.css?v=7005d053" />
-<script src="assets/js/theme.js?v=64153ebc" defer></script>
+<link rel="stylesheet" href="assets/css/site.css?v=8f22931f" />
+<link rel="stylesheet" href="assets/css/client-panel.css?v=e59ef440" />
+<link rel="stylesheet" href="assets/css/home-stage.css?v=88dc03ae" />
+<script src="assets/js/theme.js?v=39c2044a" defer></script>
 <script src="assets/js/copy.js?v=7d5dae82" defer></script>
 </head>
 <body>
@@ -118,8 +118,7 @@ try { const t = localStorage.getItem("softtalk-theme") || (matchMedia("(prefers-
   <div class="nav-inner">
     <nav class="nav-row" aria-label="主导航">
       <a class="nav-home" href="index.html" aria-label="话术精灵 SoftTalk 首页">
-        <img class="brand-logo" src="assets/logo-small.png" alt="" data-sprite="home" />
-        <span class="brand">话术精灵 SoftTalk</span>
+        <span class="brand brand--text">话术精灵<span class="brand-more"> SoftTalk</span></span>
       </a>
       <a class="nav-link nav-link--current" href="index.html" aria-current="page">首页</a>
       <a class="nav-link" href="experience.html">经验分享</a>
@@ -163,10 +162,6 @@ try { const t = localStorage.getItem("softtalk-theme") || (matchMedia("(prefers-
         <button class="stage-more-btn" id="demo-more-btn" type="button" aria-expanded="false" aria-controls="demo-more-card">… 等所有聊天窗口</button>
         <p class="stage-more-card" id="demo-more-card" hidden>只要电脑上能打字发送的聊天窗口都能用：企业微信、QQ、小红书、快手、钉钉、飞书、得物、各类网页客服后台等。</p>
       </div>
-      <div class="stage-say" id="demo-say">
-        <img class="stage-guide" src="assets/logo-small.png" width="52" height="58" alt="" />
-        <p class="stage-caption" id="demo-caption" aria-live="polite">换你试试：右键话术能改，点纸飞机就发</p>
-      </div>
       <kbd class="stage-key" id="demo-key" hidden></kbd>
     </div>
 
@@ -176,7 +171,6 @@ try { const t = localStorage.getItem("softtalk-theme") || (matchMedia("(prefers-
         <div class="chat-log" id="demo-log" role="log" aria-label="聊天记录"><div class="chat-thread"><div class="msg"><p class="bubble">亲，多久发货？</p></div></div></div>
         <div class="chat-media" id="demo-input-media" hidden></div>
         <textarea class="chat-input" id="demo-input" aria-label="聊天输入框" placeholder="双击右边的话术贴进来，也可以直接打字" spellcheck="false"></textarea>
-        <p class="chat-hint" id="demo-input-hint" aria-hidden="true"><mark>双击右边的话术</mark>贴进来，也可以直接打字</p>
         <button class="chat-send" id="demo-send-btn" type="button">发送</button>
         <div class="chat-lamp"></div>
       </div>
@@ -231,7 +225,6 @@ try { const t = localStorage.getItem("softtalk-theme") || (matchMedia("(prefers-
     <svg class="app-glass" viewBox="0 0 12 12" aria-hidden="true"><circle cx="5" cy="5" r="3.6" /><path d="M7.7 7.7 10.8 10.8" /></svg><input class="app-search-input" id="demo-search" type="text" role="searchbox" aria-label="搜索话术" placeholder="Alt+Q 定位搜索栏" autocomplete="off" />
   </div>
   <div class="app-foot"><span class="app-brand">话术精灵 SoftTalk</span></div>
-  <img class="app-sprite" id="demo-sprite" src="assets/logo.png" alt="" data-sprite />
 </div>
       <div class="app-note ink" id="demo-note" hidden></div>
       <div class="menu ink" id="demo-menu" role="menu" aria-label="话术菜单" hidden>
@@ -247,6 +240,10 @@ try { const t = localStorage.getItem("softtalk-theme") || (matchMedia("(prefers-
       </form>
     </div>
     <svg class="stage-hand" id="demo-hand" viewBox="0 0 14 21" aria-hidden="true" hidden><path d="M1 1v16.2l3.9-3.7 2.6 6.1 2.6-1.1-2.6-6H13Z" /></svg>
+    <div class="stage-say stage-say--idle" id="demo-say">
+      <img class="stage-guide" src="assets/logo.png" width="112" height="126" alt="" data-sprite />
+      <p class="stage-caption" id="demo-caption" aria-live="polite">换你试试：右键话术能改，点纸飞机就发</p>
+    </div>
   </div>
 
   <noscript>
@@ -271,10 +268,11 @@ try { const t = localStorage.getItem("softtalk-theme") || (matchMedia("(prefers-
 </footer>
 
 <script src="assets/js/platform-chat.js?v=ea1da6b1" defer></script>
-<script src="assets/js/client-panel.js?v=fea0ff8a" defer></script>
+<script src="assets/js/client-panel.js?v=5716a8ab" defer></script>
 <script src="assets/js/demo-data.js?v=2ef3ddd7" defer></script>
-<script src="assets/js/demo.js?v=1bf78492" defer></script>
-<script src="assets/js/demo-tour.js?v=112ecefe" defer></script>
+<script src="assets/js/demo-actor.js" defer></script>
+<script src="assets/js/demo.js?v=6803d42c" defer></script>
+<script src="assets/js/demo-tour.js?v=35a210b0" defer></script>
 
 </body>
 </html>

@@ -579,17 +579,6 @@
   color: var(--p-ink);
 }
 
-/* 小精灵：家在右下角；有话术选中时跳上那一行站着（脚本挪 transform） */
-.app-sprite {
-  position: absolute;
-  right: 14px;
-  bottom: 5px;
-  width: 32px;
-  height: 36px;
-  pointer-events: none;
-  transition: transform 0.42s cubic-bezier(0.3, 1.35, 0.5, 1);
-}
-
 /* ---------- 悬停预览：一张小纸片 ---------- */
 .app-note {
   --ink-fill: var(--p-paper);
@@ -805,10 +794,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .app-sprite {
-    transition: none;
-  }
-
   .app-row--saved::before {
     animation: none;
   }

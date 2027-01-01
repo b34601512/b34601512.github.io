@@ -102,7 +102,6 @@
     <svg class="app-glass" viewBox="0 0 12 12" aria-hidden="true"><circle cx="5" cy="5" r="3.6" /><path d="M7.7 7.7 10.8 10.8" /></svg>${search}
   </div>
   <div class="app-foot"><span class="app-brand">话术精灵 SoftTalk</span></div>
-  <img class="app-sprite" ${at("sprite")} src="assets/logo.png" alt="" data-sprite />
 </div>`;
 
   /* ---------- 画布版（各段动画）----------

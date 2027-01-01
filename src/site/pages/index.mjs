@@ -55,10 +55,6 @@ function stage() {
         <button class="stage-more-btn" id="demo-more-btn" type="button" aria-expanded="false" aria-controls="demo-more-card">… 等所有聊天窗口</button>
         <p class="stage-more-card" id="demo-more-card" hidden>只要电脑上能打字发送的聊天窗口都能用：企业微信、QQ、小红书、快手、钉钉、飞书、得物、各类网页客服后台等。</p>
       </div>
-      <div class="stage-say" id="demo-say">
-        <img class="stage-guide" src="assets/logo-small.png" width="52" height="58" alt="" />
-        <p class="stage-caption" id="demo-caption" aria-live="polite">换你试试：右键话术能改，点纸飞机就发</p>
-      </div>
       <kbd class="stage-key" id="demo-key" hidden></kbd>
     </div>
 
@@ -68,7 +64,6 @@ function stage() {
         <div class="chat-log" id="demo-log" role="log" aria-label="聊天记录"><div class="chat-thread"><div class="msg"><p class="bubble">${demoData.OPENINGS[PLATFORMS[0][0]]}</p></div></div></div>
         <div class="chat-media" id="demo-input-media" hidden></div>
         <textarea class="chat-input" id="demo-input" aria-label="聊天输入框" placeholder="双击右边的话术贴进来，也可以直接打字" spellcheck="false"></textarea>
-        <p class="chat-hint" id="demo-input-hint" aria-hidden="true"><mark>双击右边的话术</mark>贴进来，也可以直接打字</p>
         <button class="chat-send" id="demo-send-btn" type="button">发送</button>
         <div class="chat-lamp"></div>
       </div>
@@ -118,12 +113,17 @@ function stage() {
       </form>
     </div>
     <svg class="stage-hand" id="demo-hand" viewBox="0 0 14 21" aria-hidden="true" hidden><path d="M1 1v16.2l3.9-3.7 2.6 6.1 2.6-1.1-2.6-6H13Z" /></svg>
+    <div class="stage-say stage-say--idle" id="demo-say">
+      <img class="stage-guide" src="assets/logo.png" width="112" height="126" alt="" data-sprite />
+      <p class="stage-caption" id="demo-caption" aria-live="polite">换你试试：右键话术能改，点纸飞机就发</p>
+    </div>
   </div>`;
 }
 
 export const indexPage = {
   outputFile: "index.html",
   navLabel: "首页",
+  navLogo: false, // 首页只有一只小精灵：工作台上浮着的那只
   styles: ["assets/css/client-panel.css", "assets/css/home-stage.css"],
   head: seoHead({
     title,
@@ -185,7 +185,7 @@ ${noscriptOverview()}
   </noscript>
 </section>`,
   // 脚本都用 defer：首屏的话术和聊天是构建时写好的静态 HTML，不等脚本。
-  bodyEnd: ["platform-chat", "client-panel", "demo-data", "demo", "demo-tour"]
+  bodyEnd: ["platform-chat", "client-panel", "demo-data", "demo-actor", "demo", "demo-tour"]
     .map((name) => `<script src="assets/js/${name}.js" defer></script>`)
     .join("\n"),
 };

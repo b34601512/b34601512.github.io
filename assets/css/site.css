@@ -741,7 +741,8 @@ a {
 
 /* ---------- 响应式 ---------- */
 @media (max-width: 767px) {
-  .brand {
+  .brand:not(.brand--text),
+  .brand-more {
     display: none;
   }
 
@@ -779,6 +780,14 @@ a {
 
 /* 最窄的手机（320px）：链接挤一点，别压到灯绳 */
 @media (max-width: 350px) {
+  /* 只有字的那一页：四个字叠成两行 */
+  .brand--text {
+    width: 2em;
+    font-size: 14px;
+    line-height: 1.2;
+    white-space: normal;
+  }
+
   .nav-link {
     padding: 0 2px;
   }

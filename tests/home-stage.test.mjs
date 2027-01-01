@@ -113,7 +113,7 @@ test("外壳照店铺数据画；不给数据（freight.html）时还是原来�
 test("主界面照现在的客户端：没有范围按钮和「全部」，有「+」、常用短语、整行搜索框", () => {
   assert.doesNotMatch(main, /范围|>全部</);
   assert.match(main, /app-digit--add/);
-  for (const id of ["tabs", "digits", "chips", "list", "phrases", "search", "sprite"]) assert.match(main, new RegExp(`id="demo-${id}"`), id);
+  for (const id of ["tabs", "digits", "chips", "list", "phrases", "search"]) assert.match(main, new RegExp(`id="demo-${id}"`), id);
   const labels = [...main.matchAll(/role="menuitem"[^>]*>([^<]+)</g)].map((match) => match[1]);
   assert.deepEqual(labels, ["发送到输入框（双击）", "直接发送（粘贴+回车）", "编辑话术"]);
 });
@@ -134,34 +134,53 @@ test("客户端两套配色变量成对", () => {
   assert.deepEqual(names('[data-theme="dark"] .client'), light);
 });
 
-test("小精灵的气泡是工作台上方唯一的焦点：头像 + 带尖角的气泡，没有橙色按钮（issue #39）", () => {
-  assert.match(main, /<div class="stage-say" id="demo-say">\s*<img class="stage-guide" src="assets\/logo-small\.png"[^>]*alt="" \/>\s*<p class="stage-caption" id="demo-caption" aria-live="polite">换你试试：右键话术能改，点纸飞机就发<\/p>/);
+const stageCss = read("assets/css/home-stage.css");
+const ruleOf = (selector) => stageCss.slice(stageCss.indexOf(`\n${selector} {`)).match(/\{([^}]*)\}/)[1];
+
+test("整个首页只有一只小精灵，就是浮着的那只；别的页面导航里照旧（issue #40）", () => {
+  const body = html.slice(html.indexOf("<body"));
+  assert.equal(body.match(/<img[^>]*assets\/logo/g).length, 1);
+  assert.match(body, /<img class="stage-guide"[^>]*data-sprite \/>/);
+  assert.doesNotMatch(body, /brand-logo|app-sprite/);
+  assert.match(body, /<a class="nav-home" href="index\.html"[^>]*>\s*<span class="brand brand--text">话术精灵<span class="brand-more"> SoftTalk<\/span><\/span>/);
+  for (const file of ["assets/js/client-panel.js", "assets/js/demo.js", "assets/js/demo-tour.js"]) assert.doesNotMatch(read(file), /assets\/logo|app-sprite/, file);
+  assert.match(read("pricing.html"), /<img class="brand-logo"/);
+});
+
+test("小精灵和气泡浮在工作台最上层，不在工具栏里，鼠标点得穿（issue #40）", () => {
+  // 直接挂在 .stage 下面、排在最后
+  assert.match(main, /\n    <div class="stage-say stage-say--idle" id="demo-say">\s*<img [^>]*\/>\s*<p class="stage-caption" id="demo-caption" aria-live="polite">换你试试：右键话术能改，点纸飞机就发<\/p>\s*<\/div>\s*<\/div>/);
+  for (const [bar] of main.matchAll(/<div class="stage-bar[\s\S]*?\n    <\/div>/g)) assert.doesNotMatch(bar, /stage-say|stage-caption/);
+  const say = ruleOf(".stage-say");
+  assert.match(say, /position: absolute;/);
+  assert.match(say, /pointer-events: none;/);
+  assert.match(say, /filter: drop-shadow/);
+  const layer = Number(say.match(/z-index: (\d+);/)[1]);
+  for (const selector of [".stage-more-card", ".menu,\n.editor"]) assert.ok(layer > Number(ruleOf(selector).match(/z-index: (\d+);/)[1]), selector);
   assert.doesNotMatch(main, /class="btn|下载 Windows 版/);
   assert.match(main, /<p class="note">适用 Windows 10 \/ 11（64 位） · 本地永久免费<\/p>/);
-  const css = read("assets/css/home-stage.css");
-  const rule = (selector) => css.slice(css.indexOf(`\n${selector} {`)).match(/\{([^}]*)\}/)[1];
-  assert.match(rule(".stage-caption"), /border: 2px solid var\(--accent\);/);
-  assert.match(rule(".stage-caption::before"), /rotate\(45deg\)/);
-  for (const selector of [".scene", ".scene svg", ".scene:hover", '.scene[aria-pressed="true"]']) assert.doesNotMatch(rule(selector), /--accent|--fill/, selector);
+  for (const selector of [".scene", ".scene svg", ".scene:hover", '.scene[aria-pressed="true"]']) assert.doesNotMatch(ruleOf(selector), /--accent|--fill/, selector);
 });
 
-test("换了新话小精灵才点头、气泡才弹；减少动效时只换字", () => {
-  const js = read("assets/js/demo.js");
-  assert.match(js, /if \(el\.caption\.textContent === text\) return;[\s\S]*?classList\.add\("stage-say--new"\)/);
-  const css = read("assets/css/home-stage.css");
-  const quiet = css.slice(css.lastIndexOf("@media (prefers-reduced-motion: reduce)"));
-  assert.match(quiet, /\.stage-say--new \.stage-guide,\s*\.stage-say--new \.stage-caption \{\s*animation: none;/);
+test("小精灵飘到正在讲的地方；换了新话才点头；减少动效时不飘、只换字（issue #40）", () => {
+  const actor = read("assets/js/demo-actor.js");
+  const places = [...actor.matchAll(/^    (\w+): \([^)]*\) => \(\{/gm)].map((match) => match[1]);
+  assert.deepEqual(places, ["perch", "edit", "seam", "search", "bar"]);
+  const used = [...read("assets/js/demo-tour.js").matchAll(/demo\.say\(.*, "(\w+)"\);/g)].map((match) => match[1]);
+  assert.deepEqual([...new Set(used)].sort(), ["bar", "edit", "seam", "search"]);
+  assert.match(actor, /PLACES\[reduced\.matches \? "perch" : place\]/);
+  assert.match(actor, /if \(caption\.textContent !== text\) \{[\s\S]*?classList\.add\("stage-say--new"\)/);
+  const quiet = stageCss.slice(stageCss.lastIndexOf("@media (prefers-reduced-motion: reduce)"));
+  assert.match(quiet, /\.stage-say--idle,\s*\.stage-say--new \.stage-guide,\s*\.stage-say--new \.stage-caption \{\s*animation: none;/);
+  assert.match(quiet, /\.stage-say--glide \{\s*transition: none;/);
 });
 
-test("空输入框的提示看得清，框里一有东西就没了，输入框还是真的", () => {
-  const box = main.match(/<div class="chat-media"[\s\S]*?<textarea[^>]*><\/textarea>\s*<p class="chat-hint"[\s\S]*?<\/p>/)[0];
-  assert.match(box, /<mark>双击右边的话术<\/mark>贴进来，也可以直接打字<\/p>/);
-  // :placeholder-shown 靠的是 placeholder 不为空
-  assert.match(box, /<textarea class="chat-input"[^>]*placeholder="双击右边的话术贴进来，也可以直接打字"/);
-  assert.doesNotMatch(box, /readonly|disabled/);
-  const css = read("assets/css/home-stage.css");
-  assert.match(css, /\.chat-input:not\(:placeholder-shown\) ~ \.chat-hint,\s*\.chat-media:not\(\[hidden\]\) ~ \.chat-hint \{\s*display: none;/);
-  assert.match(css, /\n\.chat-hint \{[^}]*pointer-events: none;/);
+test("空输入框只有原生 placeholder，没有盖在上面的高亮提示（issue #40）", () => {
+  assert.match(main, /<textarea class="chat-input"[^>]*placeholder="双击右边的话术贴进来，也可以直接打字"[^>]*><\/textarea>/);
+  assert.doesNotMatch(main, /chat-hint|<mark/);
+  assert.doesNotMatch(stageCss, /chat-hint/);
+  assert.match(ruleOf(".chat-input::placeholder"), /opacity: 1;/);
+  assert.match(read("assets/js/demo.js"), /el\.input\.placeholder = "点一下话术就贴进来"/);
 });
 
 test("自动演示：访客一动手就停，减少动效时不演", () => {
