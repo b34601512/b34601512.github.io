@@ -184,7 +184,8 @@
 }
 
 /* 首页唯一的小精灵：连同气泡浮在整个工作台上面，哪一栏都关不住它；鼠标点得穿。
-   落在哪由 demo-actor.js 写进 transform；没有 JavaScript 时停在聊天窗口上沿 */
+   落在哪由 demo-actor.js 写进 transform；没有 JavaScript 时停在聊天窗口上沿。
+   这一层和气泡都不加 filter、不做循环动画：否则字会先画成位图再按小数像素挪，Windows 上发糊（issue #42） */
 .stage-say {
   --say-bg: color-mix(in srgb, var(--fill) 17%, var(--paper));
   --say-shadow: rgba(60, 28, 8, 0.3);
@@ -197,7 +198,6 @@
   gap: 14px;
   width: max-content;
   max-width: min(520px, calc(100% - 16px));
-  filter: drop-shadow(0 2px 2px var(--say-shadow)) drop-shadow(0 10px 14px var(--say-shadow));
   pointer-events: none;
 }
 
@@ -216,8 +216,8 @@
   transition: transform 0.7s cubic-bezier(0.45, 0.05, 0.2, 1);
 }
 
-/* 待命时轻轻浮着。用单独的 translate，不和落点的 transform 打架 */
-.stage-say--idle {
+/* 待命时只有小精灵轻轻浮着，气泡不动。用单独的 translate，不和点头的 transform 打架 */
+.stage-say--idle .stage-guide {
   animation: say-float 3.6s ease-in-out infinite;
 }
 
@@ -232,7 +232,7 @@
   flex: none;
   width: 56px;
   height: auto;
-  filter: drop-shadow(2px 0 0 var(--paper)) drop-shadow(-2px 0 0 var(--paper)) drop-shadow(0 2px 0 var(--paper)) drop-shadow(0 -2px 0 var(--paper));
+  filter: drop-shadow(2px 0 0 var(--paper)) drop-shadow(-2px 0 0 var(--paper)) drop-shadow(0 2px 0 var(--paper)) drop-shadow(0 -2px 0 var(--paper)) drop-shadow(0 3px 4px var(--say-shadow));
   transform-origin: 50% 100%;
 }
 
@@ -243,7 +243,7 @@
   border: 2px solid var(--accent);
   border-radius: 15px 18px 14px 19px;
   background: var(--say-bg);
-  box-shadow: 0 0 0 2px var(--paper);
+  box-shadow: 0 0 0 2px var(--paper), 0 4px 4px 1px var(--say-shadow), 0 12px 24px var(--say-shadow);
   color: var(--fg);
   font-size: 18px;
   font-weight: 700;
@@ -252,7 +252,8 @@
   transform-origin: 0 50%;
 }
 
-/* 尖角：转 45° 的小方块，只描朝向小精灵的两条边，另一半盖住气泡的边线 */
+/* 尖角：转 45° 的小方块，只描朝向小精灵的两条边，另一半盖住气泡的边线。
+   纸边和影子接着气泡的画（方向按转过的坐标写，合起来是朝下），clip-path 不让它们落到气泡里面 */
 .stage-caption::before {
   content: "";
   position: absolute;
@@ -264,11 +265,18 @@
   border-width: 0 0 2px 2px;
   border-radius: 0 0 0 3px;
   background: var(--say-bg);
+  box-shadow: 0 0 0 2px var(--paper), 3px 3px 4px 1px var(--say-shadow);
+  clip-path: polygon(-12px -12px, 0 0, 100% 0, 100% 100%, calc(100% + 12px) calc(100% + 12px), -12px calc(100% + 12px));
   transform: translateY(-50%) rotate(45deg);
 }
 
 .stage-say--new .stage-guide {
   animation: guide-nod 0.55s ease;
+}
+
+/* --new 会一直留着：待命时点完头还得接着浮 */
+.stage-say--idle.stage-say--new .stage-guide {
+  animation: guide-nod 0.55s ease, say-float 3.6s ease-in-out infinite;
 }
 
 .stage-say--new .stage-caption {
@@ -944,8 +952,9 @@
 @media (prefers-reduced-motion: reduce) {
   .msg--new,
   .typing-dot,
-  .stage-say--idle,
+  .stage-say--idle .stage-guide,
   .stage-say--new .stage-guide,
+  .stage-say--idle.stage-say--new .stage-guide,
   .stage-say--new .stage-caption {
     animation: none;
   }

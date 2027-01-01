@@ -9,7 +9,8 @@ import test from "node:test";
 import vm from "node:vm";
 
 const repo = resolve(import.meta.dirname, "..");
-const read = (file) => readFileSync(resolve(repo, file), "utf8");
+// Windows 上检出的文件是 CRLF：统一成 LF 再比对
+const read = (file) => readFileSync(resolve(repo, file), "utf8").replace(/\r?\n/g, "\n");
 const require = createRequire(import.meta.url);
 const panel = require("../assets/js/client-panel.js");
 const data = require("../assets/js/demo-data.js");
@@ -154,12 +155,21 @@ test("小精灵和气泡浮在工作台最上层，不在工具栏里，鼠标�
   const say = ruleOf(".stage-say");
   assert.match(say, /position: absolute;/);
   assert.match(say, /pointer-events: none;/);
-  assert.match(say, /filter: drop-shadow/);
   const layer = Number(say.match(/z-index: (\d+);/)[1]);
   for (const selector of [".stage-more-card", ".menu,\n.editor"]) assert.ok(layer > Number(ruleOf(selector).match(/z-index: (\d+);/)[1]), selector);
   assert.doesNotMatch(main, /class="btn|下载 Windows 版/);
   assert.match(main, /<p class="note">适用 Windows 10 \/ 11（64 位） · 本地永久免费<\/p>/);
   for (const selector of [".scene", ".scene svg", ".scene:hover", '.scene[aria-pressed="true"]']) assert.doesNotMatch(ruleOf(selector), /--accent|--fill/, selector);
+});
+
+test("气泡的字始终清楚：投影是气泡自己的 box-shadow，待命时只有小精灵在浮（issue #42）", () => {
+  for (const selector of [".stage-say", ".stage-caption"]) assert.doesNotMatch(ruleOf(selector), /filter:|animation:|will-change:/, selector);
+  assert.match(ruleOf(".stage-caption"), /box-shadow: [^;]*var\(--say-shadow\)/);
+  assert.match(ruleOf(".stage-caption::before"), /box-shadow: [^;]*var\(--say-shadow\)/);
+  assert.match(ruleOf(".stage-guide"), /filter: [^;]*drop-shadow\([^;]*var\(--say-shadow\)\);/);
+  // 浮动只挂在小精灵身上；说过新话（--new 一直留着）以后也还在浮
+  const floating = [...stageCss.matchAll(/\n([^\n{}]+) \{[^{}]*animation:[^;]*say-float/g)].map((match) => match[1]);
+  assert.deepEqual(floating, [".stage-say--idle .stage-guide", ".stage-say--idle.stage-say--new .stage-guide"]);
 });
 
 test("小精灵飘到正在讲的地方；换了新话才点头；减少动效时不飘、只换字（issue #40）", () => {
@@ -171,7 +181,7 @@ test("小精灵飘到正在讲的地方；换了新话才点头；减少动效�
   assert.match(actor, /PLACES\[reduced\.matches \? "perch" : place\]/);
   assert.match(actor, /if \(caption\.textContent !== text\) \{[\s\S]*?classList\.add\("stage-say--new"\)/);
   const quiet = stageCss.slice(stageCss.lastIndexOf("@media (prefers-reduced-motion: reduce)"));
-  assert.match(quiet, /\.stage-say--idle,\s*\.stage-say--new \.stage-guide,\s*\.stage-say--new \.stage-caption \{\s*animation: none;/);
+  assert.match(quiet, /\.stage-say--idle \.stage-guide,\s*\.stage-say--new \.stage-guide,\s*\.stage-say--idle\.stage-say--new \.stage-guide,\s*\.stage-say--new \.stage-caption \{\s*animation: none;/);
   assert.match(quiet, /\.stage-say--glide \{\s*transition: none;/);
 });
 
