@@ -6,7 +6,7 @@
 
 构建时：
 
-1. `scripts/build-site.mjs` 依次读取 `indexPage`、`pricingPage`、`contactPage`。
+1. `scripts/build-site.mjs` 依次读取 `src/site/pages.mjs` 里的 `sitePages` 和 `extraPages`。
 2. 每个页面模块从 `site-data.mjs` 取公共数据，拼出自己的 `head` 与 `main`。
 3. `layout.mjs` 用页面清单生成导航（当前页高亮 `aria-current="page"`）、页脚与完整 HTML。
 4. 构建脚本写出 `allPages` 的全部 HTML，并按 `sitemapPages` 生成 `sitemap.xml`（首页用站点根地址，其余用绝对地址）。
@@ -45,7 +45,7 @@ node .\scripts\check-site.mjs
 $files = @(
   '.\scripts\build-site.mjs', '.\scripts\check-site.mjs',
   '.\src\site\layout.mjs', '.\src\site\site-data.mjs',
-  '.\src\site\pages\index.mjs', '.\src\site\pages\why.mjs', '.\src\site\pages\pricing.mjs', '.\src\site\pages\contact.mjs',
+  '.\src\site\pages\index.mjs', '.\src\site\pages\why.mjs', '.\src\site\pages\pricing.mjs', '.\src\site\pages\who.mjs',
   '.\assets\js\demo-data.js', '.\assets\js\demo.js'
 )
 foreach ($file in $files) { node --check $file; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE } }

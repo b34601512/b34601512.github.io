@@ -36,7 +36,7 @@ export const freightPage = {
     <noscript><p class="note">视频是浏览器现场画出来的，需要执行 JavaScript。</p></noscript>
     <div class="actions">
       ${primaryCta()}
-      <a class="btn btn--ghost" href="contact.html">加微信聊聊</a>
+      <a class="btn btn--ghost" href="who.html">加微信聊聊</a>
     </div>
   </section>
 </div>`,

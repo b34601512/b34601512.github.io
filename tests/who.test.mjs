@@ -1,0 +1,40 @@
+// 「我是谁」（issue #33）：四句原文一个字不能动，联系方式紧跟其后，旧的联系页跳过来。
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import test from "node:test";
+
+const html = await readFile("who.html", "utf8");
+const main = html.match(/<main[\s\S]*<\/main>/)[0];
+
+test("标题和四句话是作者原文，页面上没有别的段落", () => {
+  assert.equal(main.match(/<h1>(.*?)<\/h1>/)[1], "我是谁");
+  const lines = [...main.matchAll(/<p>(.*?)<\/p>/g)].map((match) => match[1]);
+  assert.deepEqual(lines, [
+    "我37岁",
+    "一个干了十几年电商客服的电脑迷。（2013 至今）",
+    "在做一款话术管理的软件。（每次更新话术十几个店都要改）",
+    "想认识其他客服同行朋友。",
+  ]);
+});
+
+test("最后一句下面就是能点一下复制的微信", () => {
+  assert.match(main, /想认识其他客服同行朋友。<\/p><\/div>\s*<div class="copy-rows ink">\s*<button class="copy-row" type="button" data-copy="luyao2089">/);
+});
+
+test("动作只在 .who--play 下面，减少动效时不自动播、给播放键", async () => {
+  const css = await readFile("assets/css/who.css", "utf8");
+  for (const [, selector, body] of css.matchAll(/^([^\s@}][^{]*)\{([^}]*)\}/gm)) {
+    if (/animation:/.test(body)) assert.match(selector, /\.who--play/, selector);
+  }
+  assert.match(main, /if \(!matchMedia\("\(prefers-reduced-motion: reduce\)"\)\.matches\) play\(\)/);
+  assert.match(main, /id="who-play"/);
+});
+
+test("contact.html 跳到 who.html，不进 sitemap", async () => {
+  const old = await readFile("contact.html", "utf8");
+  assert.match(old, /http-equiv="refresh" content="0; url=who\.html"/);
+  assert.match(old, /rel="canonical" href="https:\/\/luyao2089\.cc\/who\.html"/);
+  const sitemap = await readFile("sitemap.xml", "utf8");
+  assert.doesNotMatch(sitemap, /contact\.html/);
+  assert.match(sitemap, /who\.html/);
+});

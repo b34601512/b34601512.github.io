@@ -12,7 +12,8 @@
 - `why.html`：问题与解法页（SEO 长尾主阵地）。issue #6 起正文砍掉、换成一段动画（`assets/js/why-film.js`，Canvas 现画）；issue #28 起页面上是无框、无声、自动循环、跟随白天 / 黑夜换色的舞台（`film-stage.js` + `why-stage.css`），桌面是原生 16:9、手机是 9:16，不再出 MP4、也没有声音；issue #29 起按网页静看定节奏（约 65 秒一圈，每句字幕停够读完）：多平台多店铺、改一句话术每家店都要改 → 话术精灵只改一次、所有店铺都能用 →「节约时间，快速高效率」→ 片尾作者微信。第 0 帧就是 20 家店和平台自带的快捷短语（issue #20）；远景/特写靠镜头关键帧切换，手机上字要读得清。爬虫看的是 `noscript` 里那段原文。不要再把三条问题、对比表这类正文加回来。
 - `pricing.html`：定价页。本地免费与云端按工号付费的价格表、云端包含的能力。
 - `guide.html`：怎么用。45 秒操作演示短片，外加同样五步的文字。
-- `contact.html`：联系页。作者微信与邮箱，点击整行复制。
+- `who.html`：我是谁。作者本人写的四句话（原文，一个字不改、不加宣传语）+ 每句一张小墨线画 + 微信与邮箱（点击整行复制）；「客服经验分享」从这里进。
+- `contact.html`：旧联系页地址，马上跳到 `who.html`，不进 sitemap。
 - `404.html`：未知地址。
 
 内容原则（重构时定下的基调，后续新增内容也要遵守）：
@@ -53,7 +54,8 @@ D:\SoftTalk官网
 │     ├─ why.mjs             为什么页（H1 + 无框动画舞台 + 去 diff.html 的链接；noscript 里留原文）
 │     ├─ pricing.mjs         定价页 head + 价格表
 │     ├─ blog.mjs            博客列表页 + 文章页模板（root: "/"，站内链接走根路径）
-│     └─ contact.mjs         联系页
+│     ├─ who.mjs             我是谁（四句原文 + 小画 + 联系方式）
+│     └─ contact.mjs         旧联系页：跳到 who.html
 ├─ scripts\
 │  ├─ build-site.mjs         生成根目录四张 HTML 与 sitemap.xml
 │  ├─ check-site.mjs         站点自检（见“自动检查”）
@@ -81,7 +83,7 @@ D:\SoftTalk官网
 │  └─ beian.png              公安备案图标（16px 显示）
 ├─ content\blog\            博客原稿 .md + slugs.json（文件名→slug）+ README.md（给钟灵的说明）
 ├─ blog\                    构建产物：blog/index.html 与 blog/<slug>/index.html
-├─ index.html / why.html / pricing.html / contact.html   构建产物
+├─ index.html / why.html / pricing.html / who.html / contact.html   构建产物
 ├─ sitemap.xml               构建产物，由页面清单生成
 ├─ robots.txt                抓取规则，指向 sitemap
 ├─ CNAME                     GitHub Pages 自定义域名

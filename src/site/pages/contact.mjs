@@ -1,50 +1,16 @@
-// contact.html 的页面专属内容。公共结构由 layout 生成，公共信息由 site-data 提供。
-import { experienceListing } from "../experience-series.mjs";
-import { seoHead } from "../seo.mjs";
-import { pageUrl, siteData } from "../site-data.mjs";
-
-const url = pageUrl("contact.html");
-const title = "联系话术精灵 - 微信、邮箱";
-const share = `使用、账号、续费相关问题，可联系微信 ${siteData.authorWechat} 或邮箱 ${siteData.authorEmail}。`;
+// contact.html：联系方式已并进「我是谁」（issue #33）。旧地址还在外面流传，留一张马上跳过去的页面。
+// GitHub Pages 做不了服务器跳转，所以用 meta refresh；canonical 指向新地址，不进 sitemap。
+import { pageUrl } from "../site-data.mjs";
 
 export const contactPage = {
   outputFile: "contact.html",
-  navLabel: "我是谁",
-  head: seoHead({
-    title,
-    description: share,
-    url,
-    jsonLd: [
-      {
-        "@type": "ContactPage",
-        name: title,
-        url,
-        inLanguage: "zh-CN",
-        isPartOf: { "@type": "WebSite", name: siteData.siteName, url: siteData.siteUrl },
-      },
-    ],
-  }),
+  navUnder: "who.html",
+  head: `<meta http-equiv="refresh" content="0; url=who.html" />
+<title>我是谁 - 话术精灵 SoftTalk</title>
+<link rel="canonical" href="${pageUrl("who.html")}" />`,
   main: `<div class="wrap">
   <section class="hero">
-    <p class="eyebrow">联系</p>
-    <h1>联系我</h1>
-    <p class="lead">使用、账号、续费相关问题，微信或邮箱都可以，我看到就会回。</p>
-  </section>
-
-  <section class="section">
-    <div class="copy-rows ink">
-      <button class="copy-row" type="button" data-copy="${siteData.authorWechat}">
-        <span class="copy-label">微信</span>
-        <span class="copy-value">${siteData.authorWechat}</span>
-        <span class="copy-hint">点击复制</span>
-      </button>
-      <button class="copy-row" type="button" data-copy="${siteData.authorEmail}">
-        <span class="copy-label">邮箱</span>
-        <span class="copy-value">${siteData.authorEmail}</span>
-        <span class="copy-hint">点击复制</span>
-      </button>
-    </div>
-    <p class="section-more"><a class="text-link" href="${experienceListing.outputFile}">${experienceListing.name} →</a></p>
+    <p class="lead">联系方式搬到了 <a class="text-link" href="who.html">我是谁</a>。</p>
   </section>
 </div>`,
 };

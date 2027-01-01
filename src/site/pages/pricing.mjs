@@ -61,7 +61,7 @@ export const pricingPage = {
     <p class="lead">本地知识库可以长期免费用。需要云同步、工号协作和云附件时，按「工号」购买；注册团队账号赠送 1 个月会员，之后可用礼品卡充值。</p>
     <div class="actions">
       ${primaryCta("下载体验")}
-      <a class="btn btn--ghost" href="contact.html">咨询购买</a>
+      <a class="btn btn--ghost" href="who.html">咨询购买</a>
     </div>
   </section>
 

@@ -14,7 +14,7 @@ const read = (file) => readFileSync(resolve(repo, file), "utf8");
 const files = [...sitePages, ...extraPages].map((page) => page.outputFile);
 
 // 期望值写死：导航或页面归属变了，这里要跟着确认
-const WHO = "contact.html";
+const WHO = "who.html";
 const ITEMS = [
   ["", "index.html"],
   ["为什么", "why.html"],
@@ -24,7 +24,7 @@ const ITEMS = [
   ["下载", siteData.downloadUrl],
 ];
 // 不占导航项的页面 → 打开时高亮哪一项
-const UNDER = { "diff.html": "why.html", "experience.html": WHO, "freight.html": WHO };
+const UNDER = { "diff.html": "why.html", "experience.html": WHO, "freight.html": WHO, "contact.html": WHO };
 
 const navOf = (html) => html.match(/<nav class="nav-row" aria-label="主导航">([\s\S]*?)<\/nav>/)?.[1];
 const linksOf = (nav) =>

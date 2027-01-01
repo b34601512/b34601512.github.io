@@ -1,0 +1,310 @@
+/* 「我是谁」：四句话，每句一张小墨线画，最后是联系方式，一屏放完。
+   静态就是画完的样子；动作只写在 .who--play 下面（减少动效时不会自动加上，点「播放动画」才演）。 */
+.who {
+  padding: clamp(28px, 5vh, 52px) 0 clamp(32px, 5vh, 52px);
+}
+
+.who h1 {
+  margin-bottom: 14px;
+  font-size: clamp(30px, 4.2vw, 44px);
+}
+
+.who-row {
+  display: grid;
+  grid-template-columns: 132px minmax(0, 1fr);
+  gap: 30px;
+  align-items: center;
+  min-height: 104px;
+  font-size: clamp(17px, 1.9vw, 23px);
+  line-height: 1.6;
+}
+
+.who .copy-rows {
+  margin-top: 14px;
+}
+
+.who .section-more {
+  display: flex;
+  gap: 26px;
+  align-items: baseline;
+}
+
+.who-play {
+  display: none;
+  padding: 0;
+  border-width: 0 0 1px;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .who-play {
+    display: inline-block;
+  }
+}
+
+/* ---------- 小画 ---------- */
+.who-art {
+  width: 132px;
+  height: 92px;
+  overflow: visible;
+  fill: none;
+  stroke: var(--fg);
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.who-art path {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.who-paper {
+  fill: var(--paper);
+}
+
+.who-fill,
+.who-flame {
+  fill: var(--fill);
+}
+
+.who-num,
+.who-year {
+  fill: var(--fg);
+  stroke: none;
+  font-weight: 700;
+  text-anchor: middle;
+}
+
+.who-num {
+  font-size: 30px;
+  letter-spacing: 3px;
+}
+
+.who-year {
+  font-size: 12px;
+  opacity: 0;
+}
+
+.who-year--now {
+  opacity: 1;
+}
+
+.who-type {
+  stroke: var(--line-strong);
+  stroke-width: 5;
+}
+
+.who-type--out,
+.who-mark {
+  stroke: var(--fill);
+  stroke-width: 5;
+}
+
+.who-slip {
+  vector-effect: non-scaling-stroke;
+}
+
+.who-slip--1 {
+  transform: translate(-9px, 2px) rotate(-13deg);
+}
+
+.who-slip--2 {
+  transform: translate(9px, 1px) rotate(12deg);
+}
+
+.who-slip--3 {
+  transform: translate(-5px, 1px) rotate(-8deg);
+}
+
+.who-slip--4 {
+  transform: translate(6px, 2px) rotate(8deg);
+}
+
+.who-slip--5 {
+  transform: rotate(-4deg);
+}
+
+.who-slip--6 {
+  transform: rotate(4deg);
+}
+
+.who-friend {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+
+.who-sprite {
+  width: 66px;
+  height: 74px;
+}
+
+.who-wave {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 24px;
+  height: 24px;
+}
+
+/* ---------- 动作：四句依次活起来，演一遍就停 ---------- */
+.who--play .who-flame {
+  transform-origin: bottom;
+  animation: who-pop 0.4s 0.3s cubic-bezier(0.34, 1.6, 0.64, 1) backwards, who-flicker 0.3s 0.7s 9 alternate;
+}
+
+.who--play .who-type {
+  transform-origin: left;
+  animation: who-type 0.35s backwards;
+}
+
+.who--play .who-type:nth-of-type(3) {
+  animation-delay: 1s;
+}
+
+.who--play .who-type:nth-of-type(4) {
+  animation-delay: 1.5s;
+}
+
+.who--play .who-type:nth-of-type(5) {
+  animation-delay: 2s;
+}
+
+.who--play .who-year {
+  animation: who-year 0.36s 0.9s steps(1);
+}
+
+.who--play .who-year:nth-of-type(2) {
+  animation-delay: 1.26s;
+}
+
+.who--play .who-year:nth-of-type(3) {
+  animation-delay: 1.62s;
+}
+
+.who--play .who-year:nth-of-type(4) {
+  animation-delay: 1.98s;
+}
+
+.who--play .who-year--now {
+  animation: who-now 0.36s 2.34s cubic-bezier(0.34, 1.6, 0.64, 1) backwards;
+}
+
+.who--play .who-slip {
+  animation: who-gather 0.7s 2.3s cubic-bezier(0.5, 0, 0.2, 1) backwards;
+}
+
+.who-slip--1 {
+  --from: translate(-46px, -20px) rotate(-18deg) scale(0.42);
+}
+
+.who-slip--2 {
+  --from: translate(46px, -18px) rotate(14deg) scale(0.42);
+}
+
+.who-slip--3 {
+  --from: translate(-44px, 24px) rotate(10deg) scale(0.42);
+}
+
+.who-slip--4 {
+  --from: translate(44px, 24px) rotate(-9deg) scale(0.42);
+}
+
+.who-slip--5 {
+  --from: translate(-16px, -12px) rotate(-6deg) scale(0.42);
+}
+
+.who-slip--6 {
+  --from: translate(18px, 16px) rotate(7deg) scale(0.42);
+}
+
+.who--play .who-slip:nth-of-type(even) {
+  animation-delay: 2.45s;
+}
+
+.who--play .who-sheet {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: who-pop 0.4s 3s cubic-bezier(0.34, 1.6, 0.64, 1) backwards;
+}
+
+.who--play .who-sprite {
+  animation: who-hop 0.55s 3.3s 2;
+}
+
+.who--play .who-wave {
+  animation: who-flicker 0.28s 3.3s 6 alternate;
+}
+
+@keyframes who-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+}
+
+@keyframes who-flicker {
+  to {
+    transform: scale(0.86) rotate(5deg);
+  }
+}
+
+@keyframes who-type {
+  from {
+    opacity: 0;
+    transform: scaleX(0.1);
+  }
+}
+
+@keyframes who-year {
+  from,
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes who-now {
+  from {
+    opacity: 0;
+    transform: translateY(-5px);
+  }
+}
+
+@keyframes who-gather {
+  from {
+    transform: var(--from);
+  }
+}
+
+@keyframes who-hop {
+  40% {
+    transform: translateY(-13px) rotate(-4deg);
+  }
+}
+
+@media (max-width: 560px) {
+  .who-row {
+    grid-template-columns: 92px minmax(0, 1fr);
+    gap: 16px;
+    min-height: 92px;
+  }
+
+  .who-art {
+    width: 92px;
+    height: 65px;
+  }
+
+  .who-sprite {
+    width: 50px;
+    height: 56px;
+  }
+
+  .who-wave {
+    top: 0;
+    right: 0;
+    width: 20px;
+  }
+}
