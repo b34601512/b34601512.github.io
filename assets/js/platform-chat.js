@@ -12,36 +12,36 @@
   const SANS = '"MiSans", "HarmonyOS Sans SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", system-ui, sans-serif';
   const BLUR = "rgba(150,156,166,0.55)";
 
-  // 颜色：截图取样（区域众数），与 CLAUDE.md「平台皮肤的真值来源」一致
+  // 颜色：界面结构与气泡照截图取样；发送键按各家一眼认得出的主色（微信绿、千牛蓝、京东红、拼多多红、抖店蓝，issue #33）
   const SKINS = {
     jd: {
       top: 30, rail: 36, list: 150, railBg: "#eceef2", railFg: "#4b5563", railOn: "#d9dde4", railOnFg: "#1f2937",
       msgBg: "#ffffff", headBg: "#ffffff", line: "#e6e8eb", in: "#ffffff", inLine: "#e3e5e8", own: "#d9e8ff", ownFg: "#1f2329",
-      send: "#4960f4", sendOff: "#4960f4", sendFg: "#ffffff", accent: "#4960f4", avatar: "round", read: true, sideTabs: ["首页", "服务单", "商品", "优惠券", "智能服务"],
+      send: "#e1251b", accent: "#e1251b", avatar: "round", read: true, sideTabs: ["首页", "服务单", "商品", "优惠券", "智能服务"],
       quickTabs: ["个人", "团队", "卡片"], quickTitle: "搜索短语", placeholder: "按住Shift+Space可快速选中输入框",
     },
     tm: {
       top: 0, rail: 40, list: 150, railBg: "#3d7fff", railFg: "#ffffff", railOn: "#2f6ae6", railOnFg: "#ffffff",
       msgBg: "#f0f2f5", headBg: "#f5f6f7", line: "#e4e7ec", in: "#ffffff", inLine: "#ffffff", own: "#d8e4ff", ownFg: "#1f2329",
-      send: "#3d7fff", sendOff: "#3d7fff", sendFg: "#ffffff", accent: "#3d7fff", avatar: "round", read: true, sideTabs: ["客服", "足迹", "推荐", "知识库"],
+      send: "#3d7fff", accent: "#3d7fff", avatar: "round", read: true, sideTabs: ["客服", "足迹", "推荐", "知识库"],
       quickTabs: ["个人短语", "团队短语"], quickTitle: "快捷短语", placeholder: "",
     },
     pdd: {
       top: 30, rail: 34, list: 150, railBg: "#f7f8fa", railFg: "#9aa0aa", railOn: "#eceffe", railOnFg: "#5864e8",
       msgBg: "#ffffff", headBg: "#ffffff", line: "#eceef1", in: "#f2f3f5", inLine: "#f2f3f5", own: "#d4e9fe", ownFg: "#1f2329",
-      send: "#ffffff", sendOff: "#ffffff", sendFg: "#333333", sendLine: "#c9ccd2", accent: "#3d6cf0", avatar: "round", read: true, sideTabs: ["买家订单", "商品推荐", "快捷回复", "待办详情"],
+      send: "#e02e24", accent: "#e02e24", avatar: "round", read: true, sideTabs: ["买家订单", "商品推荐", "快捷回复", "待办详情"],
       quickTabs: ["个人", "团队"], quickTitle: "快捷回复", placeholder: "",
     },
     dy: {
       top: 32, rail: 40, list: 150, railBg: "#f3f5fa", railFg: "#6b7280", railOn: "#ffffff", railOnFg: "#2f6df9",
       msgBg: "#ffffff", headBg: "#ffffff", line: "#eceef2", in: "#f5f6fa", inLine: "#f5f6fa", own: "#e3effe", ownFg: "#1f2329",
-      send: "#2f6df9", sendOff: "#2f6df9", sendFg: "#ffffff", accent: "#2f6df9", avatar: "round", read: true, sideTabs: ["订单", "会话搜索", "商品", "快捷短语"],
+      send: "#2f6df9", accent: "#2f6df9", avatar: "round", read: true, sideTabs: ["订单", "会话搜索", "商品", "快捷短语"],
       quickTabs: ["个人", "团队"], quickTitle: "快捷短语", placeholder: "发送给 顾客，使用Enter 发送消息，使用Ctrl+Enter 换行",
     },
     wx: {
       top: 0, rail: 34, list: 150, railBg: "#2e2e2e", railFg: "#9b9b9b", railOn: "#2e2e2e", railOnFg: "#07c160",
       msgBg: "#f5f5f5", headBg: "#f5f5f5", line: "#e7e7e7", in: "#ffffff", inLine: "#ffffff", own: "#95ec69", ownFg: "#1a1a1a",
-      send: "#e9e9e9", sendOff: "#e9e9e9", sendFg: "#07c160", accent: "#07c160", avatar: "square", read: false, sideTabs: [],
+      send: "#07c160", accent: "#07c160", avatar: "square", read: false, sideTabs: [],
       quickTabs: [], quickTitle: "", placeholder: "",
     },
   };
@@ -343,8 +343,8 @@
       winCtl(ctx, x + w, y + h / 2, "#ffffff");
     } else if (key === "dy") {
       const g = ctx.createLinearGradient(x, y, x + w, y);
-      g.addColorStop(0, "#dfe6fb");
-      g.addColorStop(1, "#e9e3f8");
+      g.addColorStop(0, "#161823");
+      g.addColorStop(1, "#262a3f");
       box(ctx, x, y, w, h, 0, g);
       let tx = x + 30;
       shops.forEach((s, i) => {
@@ -354,7 +354,7 @@
         box(ctx, tx, y + 5, sw, h - 10, (h - 10) / 2, on ? "#ffffff" : "rgba(255,255,255,0)");
         dot(ctx, tx + 13, y + h / 2, 6, on ? "#2e8b57" : "#7aa58c");
         blur(ctx, tx + 23, y + h / 2, Math.min(44, sw - 34));
-        if (sw >= 100) txt(ctx, "旗舰店", tx + 70, y + h / 2, 10, on ? "#1f2329" : "#5b616b");
+        if (sw >= 100) txt(ctx, "旗舰店", tx + 70, y + h / 2, 10, on ? "#1f2329" : "#c9cddb");
         if (s.done) dot(ctx, tx + sw - 8, y + 9, 3, "#22c55e");
         out.push({ x: tx, y: y + 5, w: sw, h: h - 10 });
         tx += sw + 6;
@@ -368,7 +368,7 @@
         icon(ctx, "search", x + w - 236, y + h / 2, 10, "#2f6df9");
         txt(ctx, "智能客服回复错误如何…", x + w - 226, y + h / 2, 9.5, "#5b616b");
       }
-      winCtl(ctx, x + w, y + h / 2, "#3b3f46");
+      winCtl(ctx, x + w, y + h / 2, "#ffffff");
     }
     return out;
   }
@@ -588,7 +588,7 @@
       icon(ctx, "chat", x + w - 38, y + 15, 11, "#5b616b");
     }
     let ty = y + 30;
-    if (key === "pdd") {
+    if (key === "pdd" && !o.tidy) {
       // 拼多多：输入框上面一条红框的服务用语提醒，底下一条黄色的隐私号提示
       box(ctx, x + 8, ty, w - 16, 18, 2, "#fff5f5", "#f5a3a3");
       dot(ctx, x + 17, ty + 9, 4.5, "#e02e24");
@@ -596,7 +596,7 @@
       ty += 22;
     }
     const empty = !o.typing;
-    if (empty && sk.placeholder) txt(ctx, sk.placeholder, x + 14, ty + 10, 10, "#a0a6ae", { maxW: w - 28 });
+    if (empty && sk.placeholder && o.placeholder !== false) txt(ctx, sk.placeholder, x + 14, ty + 10, 10, "#a0a6ae", { maxW: w - 28 });
     // 发送键
     const press = o.press || 0;
     let send;
@@ -616,13 +616,15 @@
       vline(ctx, send.x + 44, send.y + 5, 12, "rgba(255,255,255,.55)");
       txt(ctx, "▾", send.x + 53, send.y + 11, 8.5, "#fff", { align: "center" });
     } else if (key === "pdd") {
-      box(ctx, x + 8, y + h - 32, w - 92, 26, 2, "#fff3c2", "#f5c860");
-      txt(ctx, "/隐私号沟通中，严禁与消费者交换手机号、座机号", x + 14, y + h - 19, 8.5, "#7a5b00", { maxW: w - 108 });
+      if (!o.tidy) {
+        box(ctx, x + 8, y + h - 32, w - 92, 26, 2, "#fff3c2", "#f5c860");
+        txt(ctx, "/隐私号沟通中，严禁与消费者交换手机号、座机号", x + 14, y + h - 19, 8.5, "#7a5b00", { maxW: w - 108 });
+      }
       send = { x: x + w - 76, y: by - 1, w: 64, h: 24 };
-      box(ctx, send.x, send.y, send.w, send.h, 2, "#ffffff", sk.sendLine);
-      txt(ctx, "发送", send.x + 25, send.y + 12, 10, "#1f2329", { align: "center" });
-      vline(ctx, send.x + 46, send.y + 5, 14, "#d5d8de");
-      txt(ctx, "▾", send.x + 55, send.y + 12, 8, "#5b616b", { align: "center" });
+      box(ctx, send.x, send.y, send.w, send.h, 2, sk.send);
+      txt(ctx, "发送", send.x + 25, send.y + 12, 10, "#fff", { align: "center" });
+      vline(ctx, send.x + 46, send.y + 5, 14, "rgba(255,255,255,.5)");
+      txt(ctx, "▾", send.x + 55, send.y + 12, 8, "#fff", { align: "center" });
     } else if (key === "dy") {
       send = { x: x + w - 82, y: by - 2, w: 70, h: 26 };
       txt(ctx, "0/800", send.x - 10, send.y + 13, 9, "#9aa0a8", { align: "right" });
@@ -630,8 +632,9 @@
       txt(ctx, "发 送", send.x + send.w / 2, send.y + 13, 10.5, "#fff", { align: "center", weight: 600 });
     } else {
       send = { x: x + w - 82, y: by - 2, w: 70, h: 26 };
-      box(ctx, send.x, send.y, send.w, send.h, 3, "#e9e9e9");
-      txt(ctx, "发送(S)", send.x + send.w / 2, send.y + 13, 10, o.typing ? "#07c160" : "#a8a8a8", { align: "center" });
+      // 微信：输入框里有字，发送键才变绿
+      box(ctx, send.x, send.y, send.w, send.h, 3, o.typing ? sk.send : "#e9e9e9");
+      txt(ctx, "发送(S)", send.x + send.w / 2, send.y + 13, 10, o.typing ? "#ffffff" : sk.send, { align: "center" });
     }
     if (o.sendGlow > 0) box(ctx, send.x - 2, send.y - 2, send.w + 4, send.h + 4, 6, null, `rgba(255,107,44,${o.sendGlow})`, 2.5);
     return { send, text: { x: x + 14, y: ty } };
@@ -768,24 +771,36 @@
     }
   }
 
-  // 话术精灵的吸附搜索栏：贴在平台窗口底边，和窗口一样宽（客户端 attached_search_bar）
+  // 话术精灵的吸附搜索栏：贴在平台窗口底边，和窗口一样宽（客户端 attached_search_bar：朝聊天窗口那边是毛边，另外三边是墨线）
   function attachedBar(ctx, x, y, w, h, o) {
     box(ctx, x, y, w, h, 0, "#ffffff");
-    ctx.fillStyle = "#f0a46a";
-    ctx.fillRect(x, y, w, 1.4);
-    ctx.fillRect(x, y + h - 1, w, 1);
-    ctx.fillRect(x, y, 1, h);
-    ctx.fillRect(x + w - 1, y, 1, h);
-    txt(ctx, o.barText || "输入关键词搜索", x + 12, y + h / 2, 10, o.barText ? "#1f2329" : "#9aa0a8");
-    vline(ctx, x + w - 64, y + 4, h - 8, "#e6e0d8");
-    txt(ctx, "全部", x + w - 54, y + h / 2, 9.5, "#1f2329");
-    box(ctx, x + w - 24, y + h / 2 - 8, 16, 16, 8, "#ffffff", "#d6cabb");
-    txt(ctx, "›", x + w - 16, y + h / 2, 10, "#5b616b", { align: "center" });
+    ctx.beginPath();
+    ctx.moveTo(x + 0.8, y);
+    ctx.lineTo(x + 0.8, y + h - 1);
+    ctx.lineTo(x + w - 0.8, y + h - 0.6);
+    ctx.lineTo(x + w - 0.8, y);
+    ctx.lineWidth = 1.2;
+    ctx.strokeStyle = "#7a6a5e";
+    ctx.stroke();
+    icon(ctx, "search", x + 14, y + h / 2, 10, "#68605a");
+    txt(ctx, o.barText || "输入关键词搜索", x + 25, y + h / 2, 10, o.barText ? "#2a1a12" : "#68605a");
+    box(ctx, x + w - 24, y + h / 2 - 8, 16, 16, 4, "#ffffff", "#dcd8d2");
+    txt(ctx, "›", x + w - 16, y + h / 2, 11, "#68605a", { align: "center" });
+  }
+
+  // 台灯夜读：平台窗口还是它自己的颜色，只是被灯光照暖、压暗一点
+  const LAMPLIGHT = "#dcc6a4";
+  function lamplight(ctx, r) {
+    ctx.save();
+    ctx.globalCompositeOperation = "multiply";
+    ctx.fillStyle = LAMPLIGHT;
+    ctx.fillRect(r.x, r.y, r.w, r.h);
+    ctx.restore();
   }
 
   // ---------- 主入口 ----------
   // o：customer 顾客昵称；shops [{done}] 与 active 第几家店；list / side（"order" | "quick" | null）是否画会话列表、右侧面板；
-  //    listW / sideW 宽度；inputH 输入区高度；typing 输入框里有没有字（控制占位提示）；press 发送键按下 0–1；sendGlow 发送键描边；
+  //    listW / sideW 宽度；inputH 输入区高度；typing 输入框里有没有字（控制占位提示）；placeholder: false 不画输入框占位提示；tidy 矮窗口里省掉拼多多输入区的两条提示；press 发送键按下 0–1；sendGlow 发送键描边；
   //    bar 底下画不画话术精灵吸附栏（barH 高度）；notice 画不画横幅；frame 窗口外框颜色
   // 聊天栏四周的外壳有多宽多高（调用方据此把聊天栏摆进一块给定大小的窗口里）
   function dims(key, o = {}) {
@@ -867,6 +882,6 @@
     txt(ctx, "已读", x, y, size, "#a0a6ae", { align: "right" });
   }
 
-  const api = { SKINS, draw, dims, face, icon, blur, readMark, KEYS: ["jd", "tm", "pdd", "dy", "wx"] };
+  const api = { SKINS, LAMPLIGHT, draw, dims, lamplight, face, icon, blur, readMark, KEYS: ["jd", "tm", "pdd", "dy", "wx"] };
   (typeof globalThis !== "undefined" ? globalThis : window).PlatformChat = api;
 })();

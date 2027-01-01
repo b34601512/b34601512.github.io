@@ -1,0 +1,815 @@
+/* ==========================================================================
+   话术精灵主界面与吸附搜索栏（照客户端 origin/main，即 4.287 那一版）
+   首页、「怎么用」共用这一份；标记来自 assets/js/client-panel.js。
+   外面包一层 .client 拿配色：白天是客户端的「白纸」，夜里是「台灯夜读」（knowledge_main_visual_theme.py）。
+   ========================================================================== */
+.client {
+  --p-frame: #f7f6f4;
+  --p-paper: #fff;
+  --p-tab: #f0eeeb;
+  --p-peach: #ffe4d1;
+  --p-ink: #2a1a12;
+  --p-muted: #68605a;
+  --p-answer: #4a3a2e;
+  --p-sep: #dcd8d2;
+  --p-hover: #ece8e4;
+  --p-title: #e53935;
+  --p-rust: #9a3412;
+  --p-hot: #b43a0a;
+  --p-focus: #e0773f;
+  --p-cloud: #fd6f2d;
+  --p-chip: #fff;
+  --p-chip-ink: #3a2a1e;
+  --p-chip-hover: #fff1e5;
+  --p-lv1-team: #ebddc8;
+  --p-lv1-personal: #f7d2b6;
+  --p-lv1-local: #f8e7b0;
+  --p-lv1-rest: 0.55;
+  /* 选中行的荧光笔色带（两端斜切、上下各一道手绘边）和悬停时淡淡的一笔 */
+  --p-ribbon: url("data:image/svg+xml,%3Csvg xmlns='http://www%2Ew3%2Eorg/2000/svg' viewBox='0 0 280 28' preserveAspectRatio='none'%3E%3Cpath fill='%23f9b78c' d='M9 1.6C60 .6 120 2 180 1.2S250 .6 271 1.4L280 27C220 26 160 27.6 100 26.6S30 27.4 0 26.8Z'/%3E%3Cg fill='none' stroke-linecap='round' stroke-width='1.5'%3E%3Cpath stroke='%23b8501f' vector-effect='non-scaling-stroke' d='M13 1.3C60 .5 130 2 190 1S250 .8 268 1.5'/%3E%3Cpath stroke='%23e39a6c' vector-effect='non-scaling-stroke' d='M4 27C60 26 130 27.6 190 26.6S250 27.2 276 26.7'/%3E%3C/g%3E%3C/svg%3E");
+  --p-swipe: url("data:image/svg+xml,%3Csvg xmlns='http://www%2Ew3%2Eorg/2000/svg' viewBox='0 0 280 28' preserveAspectRatio='none'%3E%3Cpath fill='%23ece8e4' d='M9 1.6C60 .6 120 2 180 1.2S250 .6 271 1.4L280 27C220 26 160 27.6 100 26.6S30 27.4 0 26.8Z'/%3E%3C/svg%3E");
+  --p-rule: url("data:image/svg+xml,%3Csvg xmlns='http://www%2Ew3%2Eorg/2000/svg' viewBox='0 0 280 3' preserveAspectRatio='none'%3E%3Cpath fill='none' stroke='%23dcd8d2' vector-effect='non-scaling-stroke' d='M0 1.6C50 .8 110 2.2 160 1.3S240 2 280 1.4'/%3E%3C/svg%3E");
+  --p-pencil: url("data:image/svg+xml,%3Csvg xmlns='http://www%2Ew3%2Eorg/2000/svg' viewBox='0 0 60 4' preserveAspectRatio='none'%3E%3Cpath fill='none' stroke='%236e5f52' stroke-width='1.3' vector-effect='non-scaling-stroke' d='M0 2.4C15 1 28 3.2 42 1.8S54 2.6 60 1.6'/%3E%3C/svg%3E");
+}
+
+[data-theme="dark"] .client {
+  --p-frame: #241a13;
+  --p-paper: #2c2018;
+  --p-tab: #30241a;
+  --p-peach: #583a19;
+  --p-ink: #f1e3cb;
+  --p-muted: #d0bda1;
+  --p-answer: #e3d4ba;
+  --p-sep: #4d3c2b;
+  --p-hover: #3f3022;
+  --p-title: #f58b7c;
+  --p-rust: #f9c6a2;
+  --p-hot: #fad4b8;
+  --p-focus: #e8935f;
+  --p-cloud: #f08a4b;
+  --p-chip: #372a1e;
+  --p-chip-ink: #e9dbc3;
+  --p-chip-hover: #4a3625;
+  --p-lv1-team: #55452f;
+  --p-lv1-personal: #5f4029;
+  --p-lv1-local: #5a4a20;
+  --p-lv1-rest: 0.8;
+  --p-ribbon: url("data:image/svg+xml,%3Csvg xmlns='http://www%2Ew3%2Eorg/2000/svg' viewBox='0 0 280 28' preserveAspectRatio='none'%3E%3Cpath fill='%23583a19' d='M9 1.6C60 .6 120 2 180 1.2S250 .6 271 1.4L280 27C220 26 160 27.6 100 26.6S30 27.4 0 26.8Z'/%3E%3Cpath fill='none' stroke='%23ffd59a' stroke-width='1.5' stroke-linecap='round' vector-effect='non-scaling-stroke' d='M10 1.3C60 .5 130 2 190 1S250 .8 270 1.5'/%3E%3C/svg%3E");
+  --p-swipe: url("data:image/svg+xml,%3Csvg xmlns='http://www%2Ew3%2Eorg/2000/svg' viewBox='0 0 280 28' preserveAspectRatio='none'%3E%3Cpath fill='%233f3022' d='M9 1.6C60 .6 120 2 180 1.2S250 .6 271 1.4L280 27C220 26 160 27.6 100 26.6S30 27.4 0 26.8Z'/%3E%3C/svg%3E");
+  --p-rule: url("data:image/svg+xml,%3Csvg xmlns='http://www%2Ew3%2Eorg/2000/svg' viewBox='0 0 280 3' preserveAspectRatio='none'%3E%3Cpath fill='none' stroke='%234d3c2b' vector-effect='non-scaling-stroke' d='M0 1.6C50 .8 110 2.2 160 1.3S240 2 280 1.4'/%3E%3C/svg%3E");
+  --p-pencil: url("data:image/svg+xml,%3Csvg xmlns='http://www%2Ew3%2Eorg/2000/svg' viewBox='0 0 60 4' preserveAspectRatio='none'%3E%3Cpath fill='none' stroke='%23bca78e' stroke-width='1.3' vector-effect='non-scaling-stroke' d='M0 2.4C15 1 28 3.2 42 1.8S54 2.6 60 1.6'/%3E%3C/svg%3E");
+}
+
+/* ---------- 窗口 ---------- */
+.app {
+  display: flex;
+  flex-direction: column;
+  width: 306px;
+  height: 100%;
+  padding: 3px 7px 4px;
+  --ink-fill: var(--p-frame);
+  color: var(--p-ink);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+/* 标题栏：磁吸、置顶、最小化三颗图标靠右 */
+.app-bar {
+  display: flex;
+  flex: none;
+  justify-content: flex-end;
+  gap: 6px;
+  padding: 5px 4px 3px;
+}
+
+.app-win {
+  width: 22px;
+  height: 22px;
+  padding: 3px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* 话术域页签：选中的那张底边敞开，和下面连成一片；团队、个人（在云端）的线是橙色，离线是墨色 */
+.app-tabs {
+  --scope-line: var(--p-cloud);
+  display: flex;
+  flex: none;
+  gap: 6px;
+  margin: 0 -4px;
+  padding: 0 7px;
+  background: linear-gradient(var(--scope-line), var(--scope-line)) bottom / 100% 2px no-repeat;
+}
+
+.app[data-scope="local"] .app-tabs {
+  --scope-line: var(--p-muted);
+}
+
+.app-tab {
+  flex: 1;
+  height: 32px;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 11px 9px 0 0;
+  background: var(--p-tab) padding-box;
+  color: var(--p-muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.app-tab:hover {
+  color: var(--p-ink);
+}
+
+.app-tab--active {
+  border-color: var(--scope-line) var(--scope-line) var(--p-frame);
+  background: var(--p-frame);
+  color: var(--p-ink);
+  font-weight: 700;
+}
+
+/* 手绘小块：套号、分类、常用短语、选中态共用的墨线外框 */
+.app-digit--active::before,
+.app-chip::before,
+.app-lv2-head::before,
+.app-row-digit::before,
+.app-cap::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border: 8px solid transparent;
+  border-image: var(--ink-a) 14 / 8px / 1px;
+  border-radius: 6px;
+  background: var(--chip-fill, var(--p-peach));
+  pointer-events: none;
+}
+
+/* 套号：0–9 一行，最后是「+」；放不下就横着滑 */
+.app-digits {
+  display: flex;
+  flex: none;
+  gap: 4px;
+  padding: 6px 0 5px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.app-digit {
+  position: relative;
+  isolation: isolate;
+  flex: 1 0 22px;
+  height: 27px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--p-muted);
+  font: inherit;
+  font-size: 13px;
+  line-height: 27px;
+  text-align: center;
+  cursor: pointer;
+}
+
+.app-digit:hover {
+  background: var(--p-hover);
+  color: var(--p-ink);
+}
+
+.app-digit--active {
+  color: var(--p-ink);
+  font-weight: 700;
+}
+
+.app-digit--add {
+  cursor: default;
+}
+
+/* 一级分类：每个话术域一种底色，没选中的淡一些 */
+.app-lv1 {
+  flex: none;
+  padding: 5px 4px;
+  border: 1px solid color-mix(in srgb, var(--p-ink) 45%, transparent);
+  border-radius: 8px 7px 9px 7px;
+  background: var(--p-paper);
+}
+
+.app-chips,
+.app-common {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.app-chip {
+  --chip-fill: var(--p-chip);
+  position: relative;
+  isolation: isolate;
+  flex: none;
+  height: 24px;
+  padding: 0 9px;
+  border: 0;
+  background: none;
+  color: var(--p-chip-ink);
+  font: inherit;
+  font-size: 12px;
+  line-height: 24px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.app-chip:hover {
+  --chip-fill: var(--p-chip-hover);
+}
+
+.app-lv1 .app-chip {
+  --chip-fill: var(--p-lv1-team);
+  color: var(--p-ink);
+}
+
+.app[data-scope="personal"] .app-lv1 .app-chip {
+  --chip-fill: var(--p-lv1-personal);
+}
+
+.app[data-scope="local"] .app-lv1 .app-chip {
+  --chip-fill: var(--p-lv1-local);
+}
+
+.app-lv1 .app-chip::before {
+  opacity: var(--p-lv1-rest);
+}
+
+.app-lv1 .app-chip:hover::before,
+.app-lv1 .app-chip--active::before {
+  opacity: 1;
+}
+
+.app-lv1 .app-chip--active {
+  font-weight: 700;
+}
+
+.app-chip--add,
+.app-lv1 .app-chip--add {
+  --chip-fill: var(--p-peach);
+  width: 24px;
+  padding: 0;
+  color: var(--p-rust);
+  font-size: 15px;
+  text-align: center;
+  cursor: default;
+}
+
+.app-chip--add::before {
+  border-radius: 50%;
+}
+
+/* ---------- 话术树 ---------- */
+.app-tree {
+  flex: 1;
+  min-height: 0;
+  margin-top: 6px;
+  padding: 3px;
+  border: 1px solid color-mix(in srgb, var(--p-ink) 45%, transparent);
+  border-radius: 8px 9px 7px 8px;
+  background: var(--p-paper);
+  overflow: hidden auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--p-sep) transparent;
+}
+
+.app-tree:focus-visible {
+  outline: none;
+}
+
+.app-lv2 + .app-lv2 {
+  margin-top: 3px;
+}
+
+.app-lv2-head {
+  --chip-fill: var(--p-tab);
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  margin: 1px 2px;
+  padding: 0 9px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.app-lv2-head[aria-expanded="true"] {
+  --chip-fill: var(--p-peach);
+}
+
+/* 展开 / 收起的三角是一笔画的 */
+.app-lv2-arrow {
+  width: 7px;
+  height: 7px;
+  border: solid currentColor;
+  border-width: 0 1.6px 1.6px 0;
+  transform: rotate(-45deg);
+}
+
+.app-lv2-head[aria-expanded="true"] .app-lv2-arrow {
+  transform: translateY(-2px) rotate(45deg);
+}
+
+.app-row {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  height: 32px;
+  padding: 0 10px 0 7px;
+  background: var(--p-rule) center bottom / calc(100% - 16px) 3px no-repeat;
+  cursor: pointer;
+}
+
+.app-row:hover::before,
+.app-row--hover::before,
+.app-row--selected::before {
+  content: "";
+  position: absolute;
+  inset: 2px 3px;
+  z-index: -1;
+  background: var(--p-swipe) center / 100% 100% no-repeat;
+}
+
+.app-row--selected::before,
+.app-row--selected:hover::before {
+  background-image: var(--p-ribbon);
+}
+
+/* 列表会裁掉伸出去的描边，键盘焦点画在行里面 */
+.app-row:focus-visible,
+.app-lv2-head:focus-visible {
+  outline-offset: -2px;
+}
+
+/* 刚改好的那一行亮一下 */
+.app-row--saved::before {
+  animation: app-saved 0.9s ease both;
+}
+
+@keyframes app-saved {
+  40% {
+    filter: brightness(1.12) saturate(1.5);
+  }
+}
+
+/* 行首的纸飞机：位置一直留着；有鼠标时悬停才出现（客户端就是这样），触屏一直在 */
+.app-row-send {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin-right: 3px;
+  padding: 4px;
+  border: 0;
+  border-radius: 6px 5px 7px 5px;
+  background: var(--p-ink);
+  color: var(--p-paper);
+  cursor: pointer;
+}
+
+.app-row-send svg {
+  display: block;
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .app-row-send {
+    opacity: 0;
+  }
+
+  .app-row:hover .app-row-send,
+  .app-row--hover .app-row-send,
+  .app-row:focus-visible .app-row-send,
+  .app-row-send:focus-visible {
+    opacity: 1;
+  }
+}
+
+.app-row-send:hover,
+.app-row-send:active {
+  background: var(--p-rust);
+}
+
+.app-row-icon {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin-right: 5px;
+}
+
+/* 标题空一格接答案，同一行排开，放不下就省略 */
+.app-row-line {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--p-answer);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.app-row-title {
+  color: var(--p-title);
+}
+
+.app-row--selected .app-row-title {
+  font-weight: 700;
+}
+
+.app-row--selected .app-row-title,
+.app-row--selected .app-row-text {
+  color: var(--p-ink);
+}
+
+.app-row-count {
+  flex: none;
+  padding-left: 6px;
+  color: var(--p-muted);
+  font-size: 11px;
+}
+
+/* 键帽：Tab 之后的临时数字、提示语里的按键 */
+.app-row-digit,
+.app-cap {
+  --chip-fill: var(--p-paper);
+  position: relative;
+  isolation: isolate;
+  flex: none;
+  min-width: 19px;
+  margin-right: 5px;
+  padding: 0 5px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 20px;
+  text-align: center;
+}
+
+.app-cap {
+  display: inline-block;
+  margin: 0 1px;
+}
+
+.app-hit {
+  background: var(--p-pencil) bottom / 100% 4px no-repeat;
+}
+
+.app-results-head {
+  position: sticky;
+  top: -3px;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 10px;
+  margin: -3px -3px 2px;
+  padding: 5px 9px 4px;
+  background: var(--p-rule) center bottom / 100% 3px no-repeat, var(--p-paper);
+}
+
+.app-results-title {
+  color: var(--p-hot);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.app-results-hint {
+  color: var(--p-muted);
+  font-size: 11.5px;
+}
+
+.app-empty {
+  margin: 0;
+  padding: 18px 10px;
+  color: var(--p-muted);
+  text-align: center;
+}
+
+/* ---------- 常用短语、搜索、底栏 ---------- */
+.app-common {
+  flex: none;
+  max-height: 60px;
+  padding: 7px 1px 1px;
+  overflow: hidden;
+}
+
+.app-search {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex: none;
+  align-items: center;
+  height: 32px;
+  margin: 6px 0 0;
+  padding-left: 9px;
+}
+
+.app-search::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border: 10px solid transparent;
+  border-image: var(--ink-a) 14 / 10px / 1px;
+  border-radius: 8px;
+  background: var(--p-paper);
+}
+
+.app-search:focus-within::before {
+  border: 1.6px solid var(--p-focus);
+  border-image: none;
+}
+
+.app-glass {
+  flex: none;
+  width: 13px;
+  height: 13px;
+  color: var(--p-muted);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+}
+
+.app-search-input {
+  flex: 1;
+  min-width: 0;
+  height: 28px;
+  padding: 0 8px 0 6px;
+  border: 0;
+  background: none;
+  color: var(--p-ink);
+  font: inherit;
+  font-size: 13px;
+  line-height: 28px;
+}
+
+.app-search-input::placeholder {
+  color: var(--p-muted);
+  opacity: 1;
+}
+
+.app-search-input:focus {
+  outline: none;
+}
+
+.app-foot {
+  display: flex;
+  flex: none;
+  align-items: center;
+  height: 40px;
+  padding: 0 52px 0 4px;
+}
+
+.app-brand {
+  color: var(--p-ink);
+}
+
+/* 小精灵：家在右下角；有话术选中时跳上那一行站着（脚本挪 transform） */
+.app-sprite {
+  position: absolute;
+  right: 14px;
+  bottom: 5px;
+  width: 32px;
+  height: 36px;
+  pointer-events: none;
+  transition: transform 0.42s cubic-bezier(0.3, 1.35, 0.5, 1);
+}
+
+/* ---------- 悬停预览：一张小纸片 ---------- */
+.app-note {
+  --ink-fill: var(--p-paper);
+  position: absolute;
+  z-index: 6;
+  width: max-content;
+  max-width: 300px;
+  padding: 10px 14px 12px;
+  color: var(--p-answer);
+  font-size: 13px;
+  line-height: 1.6;
+  pointer-events: none;
+}
+
+.app-note[hidden] {
+  display: none;
+}
+
+.app-note strong,
+.app-note small {
+  display: block;
+}
+
+.app-note strong {
+  color: var(--p-title);
+}
+
+.app-note small {
+  color: var(--p-muted);
+  font-size: 11.5px;
+}
+
+/* ---------- 吸附搜索栏：贴在聊天窗口底边 ---------- */
+/* 朝聊天窗口那一边是撕出来的毛边；结果向上展开，常用短语与最近搜索在下面 */
+.attached {
+  position: relative;
+  padding: 4px 8px 6px;
+  background: var(--p-paper);
+  color: var(--p-ink);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.attached::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 1.5px solid color-mix(in srgb, var(--p-ink) 62%, transparent);
+  border-top: 0;
+  border-radius: 0 0 9px 7px;
+  pointer-events: none;
+}
+
+.attached--collapsed {
+  align-self: flex-end;
+}
+
+.attached--collapsed .attached-field,
+.attached--collapsed .attached-results,
+.attached--collapsed .attached-phrases,
+.attached--collapsed .attached-history {
+  display: none;
+}
+
+.attached-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.attached-field {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  min-width: 0;
+  padding-left: 4px;
+  border-bottom: 1.5px solid transparent;
+}
+
+.attached-field:focus-within {
+  border-bottom-color: var(--p-focus);
+}
+
+.attached-input {
+  flex: 1;
+  min-width: 0;
+  height: 28px;
+  padding: 0 6px;
+  border: 0;
+  background: none;
+  color: var(--p-ink);
+  font: inherit;
+  font-size: 13px;
+  line-height: 28px;
+}
+
+.attached-input::placeholder {
+  color: var(--p-muted);
+  opacity: 1;
+}
+
+.attached-input:focus {
+  outline: none;
+}
+
+.attached-clear,
+.attached-close,
+.attached-toggle {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--p-hot);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.attached-clear[hidden] {
+  display: none;
+}
+
+.attached-toggle {
+  border: 1px solid var(--p-sep);
+  color: var(--p-muted);
+  font-size: 18px;
+}
+
+.attached-clear:hover,
+.attached-close:hover,
+.attached-toggle:hover {
+  background: var(--p-hover);
+}
+
+.attached-results {
+  position: absolute;
+  right: 0;
+  bottom: 100%;
+  left: 0;
+  z-index: 3;
+  padding: 4px 4px 2px;
+  border: 1.5px solid color-mix(in srgb, var(--p-ink) 62%, transparent);
+  border-bottom: 0;
+  border-radius: 9px 7px 0 0;
+  background: var(--p-paper);
+}
+
+.attached-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 2px 4px 2px 8px;
+}
+
+.attached-title {
+  color: var(--p-hot);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.attached-hint {
+  flex: 1;
+  color: var(--p-muted);
+  font-size: 12px;
+}
+
+.attached-list {
+  max-height: 194px;
+  overflow-y: auto;
+}
+
+.attached-phrases,
+.attached-history {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-top: 4px;
+}
+
+.attached-history[hidden] {
+  display: none;
+}
+
+.attached-label {
+  flex: none;
+  color: var(--p-muted);
+  font-size: 11.5px;
+}
+
+.attached-chips {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.attached-history-clear {
+  flex: none;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--p-muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.attached-history-clear:hover {
+  background: var(--p-hover);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-sprite {
+    transition: none;
+  }
+
+  .app-row--saved::before {
+    animation: none;
+  }
+}

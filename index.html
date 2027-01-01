@@ -68,9 +68,9 @@ try { const t = localStorage.getItem("softtalk-theme") || (matchMedia("(prefers-
 }
 </script>
 <link rel="icon" href="assets/favicon.png" />
-<link rel="stylesheet" href="assets/css/site.css?v=87be0b56" />
-<link rel="stylesheet" href="assets/css/once.css?v=e53525b6" />
-<link rel="stylesheet" href="assets/css/demo.css?v=5eaa15e3" />
+<link rel="stylesheet" href="assets/css/site.css?v=dd33b367" />
+<link rel="stylesheet" href="assets/css/client-panel.css?v=ceeb3ee3" />
+<link rel="stylesheet" href="assets/css/home-stage.css?v=a8906bb8" />
 <script src="assets/js/theme.js?v=64153ebc" defer></script>
 <script src="assets/js/copy.js?v=95a3feb6" defer></script>
 </head>
@@ -95,188 +95,115 @@ try { const t = localStorage.getItem("softtalk-theme") || (matchMedia("(prefers-
 </header>
 
 <main class="main">
-<div class="wrap">
-  <section class="hero hero--once">
-    <div class="hero-say">
-      <p class="eyebrow">电商客服话术工具</p>
-      <h1>话术改一次，<br />所有店铺都能用</h1>
-    </div>
-    <div class="once" id="once">
-      <button class="once-note ink" id="once-note" type="button">
-        <span class="once-label">话术 · 发货时间</span>
-        <span class="once-line">付款后 <span class="once-slot"><span class="once-num" id="once-num">48</span><svg class="once-strike" id="once-strike" viewBox="0 0 40 40" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M2 23C10 19 17 24 24 20S34 20 38 17" /></svg></span> 小时内发货~</span>
-        <span class="once-tip">点一下，改这一句</span>
-      </button>
-      <span class="once-hand" id="once-hand" aria-hidden="true">
-        <img class="once-sprite" src="assets/logo.png" alt="" data-sprite />
-        <svg class="once-pen" viewBox="0 0 40 40"><path d="M1 39 5 27 29 3Q33 0 37 4T37 11L13 35Z" /><path d="M5 27 13 35M26 6 34 14" /></svg>
-      </span>
-      <ul class="once-shops">
-        <li class="once-shop ink"><b>微信</b><p class="once-ask">多久发货？</p><p class="once-reply"><span class="once-hours">48</span> 小时内~</p></li>
-        <li class="once-shop ink"><b>京东</b><p class="once-ask">多久发货？</p><p class="once-reply"><span class="once-hours">48</span> 小时内~</p></li>
-        <li class="once-shop ink"><b>拼多多</b><p class="once-ask">多久发货？</p><p class="once-reply"><span class="once-hours">48</span> 小时内~</p></li>
-        <li class="once-shop ink"><b>千牛</b><p class="once-ask">多久发货？</p><p class="once-reply"><span class="once-hours">48</span> 小时内~</p></li>
-        <li class="once-shop ink"><b>抖音</b><p class="once-ask">多久发货？</p><p class="once-reply"><span class="once-hours">48</span> 小时内~</p></li>
-      </ul>
-      <div class="once-foot"><p id="once-caption" aria-live="polite">同一句话，5 个窗口都在用</p><button class="once-play ink" id="once-play" type="button" hidden>播放动画</button></div>
-    </div>
-    <div class="hero-go">
-      <div class="actions">
-        <a class="btn btn--primary cta-pc" href="https://www.kdocs.cn/l/cvnglmckRGBu" target="_blank" rel="noopener">下载 Windows 版</a>
-      <a class="btn btn--primary cta-phone" href="https://luyao2089.cc/" data-copy="https://luyao2089.cc/" data-copy-done="网址已复制，到电脑浏览器里粘贴打开" data-copy-fail="没复制上，网址是 luyao2089.cc">复制网址，到电脑打开</a>
-        <a class="btn btn--ghost" href="#demo">试用演示</a>
-      </div>
+<section class="home">
+  <div class="home-top">
+    <h1>话术改一次，<br />所有店铺都能用</h1>
+    <div class="home-go">
       <p class="note">适用 Windows 10 / 11（64 位） · 本地永久免费</p>
+      <a class="btn btn--primary cta-pc" href="https://www.kdocs.cn/l/cvnglmckRGBu" target="_blank" rel="noopener">下载 Windows 版</a>
+      <a class="btn btn--primary cta-phone" href="https://luyao2089.cc/" data-copy="https://luyao2089.cc/" data-copy-done="网址已复制，到电脑浏览器里粘贴打开" data-copy-fail="没复制上，网址是 luyao2089.cc">复制网址，到电脑打开</a>
     </div>
-  </section>
+  </div>
 
-  <section class="section" id="demo">
-    <h2>直接上手试试</h2>
-    <p class="section-sub">点话术左边的纸飞机，就发到聊天窗口里。也可以先看 <a class="text-link" href="guide.html">45 秒动画教程</a>。</p>
+  <div class="stage client" id="demo">
+    <div class="stage-bar">
+      <div class="stage-tabs" id="demo-chat-tabs" role="tablist" aria-label="切换聊天窗口">
+        <button class="stage-tab" type="button" role="tab" data-platform="tm" aria-selected="true">千牛</button>
+        <button class="stage-tab" type="button" role="tab" data-platform="wx" aria-selected="false" tabindex="-1">微信</button>
+        <button class="stage-tab" type="button" role="tab" data-platform="jd" aria-selected="false" tabindex="-1">京东</button>
+        <button class="stage-tab" type="button" role="tab" data-platform="pdd" aria-selected="false" tabindex="-1">拼多多</button>
+        <button class="stage-tab" type="button" role="tab" data-platform="dy" aria-selected="false" tabindex="-1">抖音</button>
+      </div>
+      <p class="stage-caption" id="demo-caption" aria-live="polite">点话术左边的纸飞机，就发到聊天窗口里</p>
+      <button class="stage-btn" id="demo-reset" type="button" hidden>重置</button>
+      <button class="stage-btn" id="demo-play" type="button" hidden>播放演示</button>
+    </div>
 
-    <div class="demo">
-        <!-- 平台皮肤：只换聊天窗口的样子（头像、标题、配色），行为完全一样。
-             客户端源码里没有平台白名单：吸附栏认的是「前台外部窗口」本身，所以微信、京东、拼多多、千牛、抖音都能贴。 -->
-        <div class="chat-tabs" id="demo-chat-tabs" role="tablist" aria-label="切换聊天窗口外观">
-          <button class="chat-tab" type="button" role="tab" data-platform="wechat" aria-selected="true">微信</button>
-          <button class="chat-tab" type="button" role="tab" data-platform="jd" aria-selected="false" tabindex="-1">京东</button>
-          <button class="chat-tab" type="button" role="tab" data-platform="pdd" aria-selected="false" tabindex="-1">拼多多</button>
-          <button class="chat-tab" type="button" role="tab" data-platform="qianniu" aria-selected="false" tabindex="-1">千牛</button>
-          <button class="chat-tab" type="button" role="tab" data-platform="douyin" aria-selected="false" tabindex="-1">抖音</button>
-        </div>
-      <div class="chat-wrap">
-
-        <!-- 底部吸附搜索栏：贴在聊天窗口底边，结果向上展开、常用短语与最近搜索向下展开（对应客户端 attached_search_bar）。 -->
-        <div class="chat ink" id="demo-chat">
-          <div class="chat-head">
-            <span class="chat-avatar">晓</span>
-            <span class="chat-who"><strong>客户 晓明</strong><em id="demo-chat-platform">微信 · 在线</em></span>
-          </div>
-          <div class="chat-log" id="demo-log">
-            <div class="msg msg--in"><p class="bubble">今天拍的，什么时候发货？</p></div>
-          </div>
-          <div class="chat-media" id="demo-input-media" hidden></div>
-          <div class="chat-foot">
-            <textarea class="chat-input" id="demo-input" rows="1" aria-label="聊天输入框" placeholder="双击右侧话术贴进来，也可以直接打字，回车发送" spellcheck="false"></textarea>
-            <button class="chat-send" id="demo-send-btn" type="button">发送</button>
-          </div>
-        </div>
-
-        <div class="attached" id="demo-attached">
-          <div class="attached-results" id="demo-attached-results" hidden>
-            <div class="attached-head">
-              <span class="attached-title" id="demo-attached-title">搜索结果 · 0</span>
-              <button class="attached-close" id="demo-attached-close" type="button" title="关闭搜索结果（Esc）" aria-label="关闭搜索结果">×</button>
-            </div>
-            <p class="attached-hint" id="demo-attached-hint" hidden></p>
-            <div class="attached-list" id="demo-attached-list"></div>
-          </div>
-          <div class="attached-row">
-            <span class="attached-field">
-              <input class="attached-input" id="demo-attached-input" type="search" aria-label="吸附栏搜索话术" placeholder="Alt+Q 定位搜索栏" autocomplete="off" />
-              <button class="attached-clear" id="demo-attached-clear" type="button" title="清空搜索" aria-label="清空搜索" hidden>×</button>
-            </span>
-            <button class="attached-range" id="demo-attached-range" type="button">全部</button>
-            <button class="attached-toggle" id="demo-attached-toggle" type="button" title="收起吸附栏" aria-label="收起吸附栏">›</button>
-          </div>
-          <div class="attached-phrases" id="demo-attached-phrases">
-            <span class="attached-label">常用短语：</span>
-            <div class="attached-chips" id="demo-attached-quick"></div>
-          </div>
-          <div class="attached-history" id="demo-attached-history" hidden>
-            <div class="attached-history-head">
-              <span class="attached-label attached-label--strong">最近搜索</span>
-              <button class="attached-history-clear" id="demo-attached-history-clear" type="button">清空</button>
-            </div>
-            <div class="attached-chips" id="demo-attached-history-chips"></div>
-          </div>
-        </div>
+    <div class="stage-desk">
+      <div class="chat" id="demo-chat" data-platform="tm">
+        <canvas class="chat-frame" id="demo-frame" aria-hidden="true"></canvas>
+        <div class="chat-log" id="demo-log" role="log" aria-label="聊天记录"><div class="chat-thread"><div class="msg"><p class="bubble">亲，多久发货？</p></div></div></div>
+        <div class="chat-media" id="demo-input-media" hidden></div>
+        <textarea class="chat-input" id="demo-input" aria-label="聊天输入框" placeholder="双击右边的话术贴进来，也可以直接打字" spellcheck="false"></textarea>
+        <button class="chat-send" id="demo-send-btn" type="button">发送</button>
+        <div class="chat-lamp"></div>
       </div>
 
-      <div class="app ink">
-        <div class="app-bar">
-          <span class="app-tag">演示</span>
-          <span class="app-wins">
-            <svg class="app-win" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.5v5a3 3 0 0 0 6 0v-5" /><path d="M5 3.5h1.6M9.4 3.5H11" /></svg>
-            <svg class="app-win" viewBox="0 0 16 16" aria-hidden="true"><path d="M6.3 3.6h3.4" /><path d="M6.9 3.6 6.4 7.4h3.2l-.5-3.8" /><path d="M8 7.4v5.6" /></svg>
-            <svg class="app-win" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 8h8" /></svg>
+      <div class="attached" id="demo-attached">
+        <div class="attached-results" id="demo-attached-results" hidden>
+          <div class="attached-head">
+            <span class="attached-title" id="demo-attached-title"></span>
+            <span class="attached-hint" id="demo-attached-hint"></span>
+            <button class="attached-close" id="demo-attached-close" type="button" title="关闭搜索结果（Esc）" aria-label="关闭搜索结果">×</button>
+          </div>
+          <div class="attached-list" id="demo-attached-list"></div>
+        </div>
+        <div class="attached-row">
+          <span class="attached-field">
+            <svg class="app-glass" viewBox="0 0 12 12" aria-hidden="true"><circle cx="5" cy="5" r="3.6" /><path d="M7.7 7.7 10.8 10.8" /></svg>
+            <input class="attached-input" id="demo-attached-input" type="text" role="searchbox" aria-label="吸附栏搜索话术" placeholder="Alt+Q 定位搜索栏" autocomplete="off" />
+            <button class="attached-clear" id="demo-attached-clear" type="button" aria-label="清空搜索" hidden>×</button>
           </span>
+          <button class="attached-toggle" id="demo-attached-toggle" type="button" title="收起吸附栏" aria-label="收起吸附栏">›</button>
         </div>
-        <div class="app-tabs" id="demo-tabs">
-          <button class="app-tab" type="button" data-scope="team">团队话术</button>
-          <button class="app-tab" type="button" data-scope="personal">个人话术</button>
-          <button class="app-tab" type="button" data-scope="local">离线话术</button>
-        </div>
-        <div class="app-set" id="demo-set"></div>
-        <div class="app-digits" id="demo-digits"></div>
-        <div class="app-lv1"><div class="app-chips" id="demo-chips"></div></div>
-        <div class="app-tree" id="demo-list" tabindex="-1"><div class="app-lv2">
-      <div class="app-lv2-head" role="button" tabindex="0" data-section="0" aria-expanded="true" title="点一下展开或收起这一组">
-        <span class="app-lv2-arrow" aria-hidden="true">▾</span>
-        <span class="app-lv2-title">发货时效</span>
-      </div>
-    <div class="app-row" role="button" tabindex="0" data-key="0" title="双击贴进输入框，点左侧纸飞机直接发送">
-      
-      <button class="app-row-send" type="button" data-send="0" aria-label="直接发送这条话术" title="直接发送（粘贴 + 回车）">
-        <svg viewBox="0 0 14 14" aria-hidden="true"><path d="M1 7 L13 1 L7 7 L13 13 Z" /><path d="M7 7 L13 1" /></svg>
-      </button>
-      <span class="app-row-num">1.</span>
-      <span class="app-row-body">
-        <span class="app-row-main">
-          <span class="app-row-title">常规发货</span>
-          
-          
-        </span>
-        <span class="app-row-text">付款后 48 小时内安排发货，节假日顺延 1-2 天哦~</span>
-        
-      </span>
-    </div>
-    <div class="app-row" role="button" tabindex="0" data-key="1" title="双击贴进输入框，点左侧纸飞机直接发送">
-      
-      <button class="app-row-send" type="button" data-send="1" aria-label="直接发送这条话术" title="直接发送（粘贴 + 回车）">
-        <svg viewBox="0 0 14 14" aria-hidden="true"><path d="M1 7 L13 1 L7 7 L13 13 Z" /><path d="M7 7 L13 1" /></svg>
-      </button>
-      <span class="app-row-num">2.</span>
-      <span class="app-row-body">
-        <span class="app-row-main">
-          <span class="app-row-title">急单处理</span>
-          
-          
-        </span>
-        <span class="app-row-text">有急用可在订单备注写「急」，我们会优先安排发货~</span>
-        
-      </span>
-    </div></div><div class="app-lv2">
-      <div class="app-lv2-head" role="button" tabindex="0" data-section="1" aria-expanded="false" title="点一下展开或收起这一组">
-        <span class="app-lv2-arrow" aria-hidden="true">▶</span>
-        <span class="app-lv2-title">快递查询</span>
-      </div></div></div>
-        <div class="app-common"><span class="app-chip app-chip--add" aria-hidden="true">+</span></div>
-        <div class="app-search">
-          <svg class="app-search-glass" viewBox="0 0 12 12" aria-hidden="true"><circle cx="5" cy="5" r="3.6" /><path d="M7.7 7.7 10.8 10.8" /></svg>
-          <input class="app-search-input" id="demo-search" type="search" aria-label="搜索话术" placeholder="Alt+Q 定位搜索栏" autocomplete="off" />
-          <button class="app-range" id="demo-range" type="button">全部 ▾</button>
-        </div>
-        <div class="app-foot">
-          <span class="app-brand">话术精灵 官网: luyao2089.cc</span>
-          <img class="app-settings" src="assets/logo-small.png" alt="" />
-        </div>
+        <div class="attached-phrases"><span class="attached-label">常用短语</span><div class="attached-chips" id="demo-attached-quick"><button class="app-chip" type="button" data-phrase="你好～">你好～</button><button class="app-chip" type="button" data-phrase="稍等一下~">稍等一下~</button><button class="app-chip" type="button" data-phrase="好的">好的</button><button class="app-chip" type="button" data-phrase="感谢您">感谢您</button><button class="app-chip" type="button" data-phrase="已收到">已收到</button><button class="app-chip" type="button" data-phrase="马上处理">马上处理</button><span class="app-chip app-chip--add" aria-hidden="true">+</span></div></div>
+        <div class="attached-history" id="demo-attached-history" hidden><span class="attached-label">最近搜索</span><div class="attached-chips" id="demo-attached-history-chips"></div><button class="attached-history-clear" id="demo-attached-history-clear" type="button">清空</button></div>
       </div>
     </div>
 
-    <noscript>
-      <p>演示需要浏览器执行 JavaScript。下面是演示里内置的话术，装好客户端后就是这些内容。</p>
+    <div class="stage-dock" id="demo-dock">
+      <div class="app ink" id="demo-app" data-scope="team">
+  <div class="app-bar" aria-hidden="true">
+    <svg class="app-win" viewBox="0 0 16 16"><path d="M4.4 3v5.2a3.6 3.6 0 0 0 7.2 0V3M4.4 5.4h2.2M9.4 5.4h2.2M6.6 3v5.1a1.4 1.4 0 0 0 2.8 0V3" /></svg>
+    <svg class="app-win" viewBox="0 0 16 16"><path d="M6 2.6h4M6.6 2.6 6.2 7l-1.8 2h7.2L9.8 7l-.4-4.4M8 9v4.4" /></svg>
+    <svg class="app-win" viewBox="0 0 16 16"><path d="M3.6 8.4c3-.5 6-.5 8.8-.2" /></svg>
+  </div>
+  <div class="app-tabs" id="demo-tabs"><button class="app-tab app-tab--active" type="button" data-scope="team" aria-pressed="true">团队话术</button><button class="app-tab" type="button" data-scope="personal" aria-pressed="false">个人话术</button><button class="app-tab" type="button" data-scope="local" aria-pressed="false">离线话术</button></div>
+  <div class="app-digits" id="demo-digits"><button class="app-digit app-digit--active" type="button" data-digit="0" aria-pressed="true" title="第 0 套 · 默认话术" aria-label="第 0 套 · 默认话术">0</button><button class="app-digit" type="button" data-digit="1" aria-pressed="false" title="第 1 套 · 售前答疑" aria-label="第 1 套 · 售前答疑">1</button><button class="app-digit" type="button" data-digit="2" aria-pressed="false" title="第 2 套 · 大促活动" aria-label="第 2 套 · 大促活动">2</button><button class="app-digit" type="button" data-digit="3" aria-pressed="false" title="第 3 套 · 催付跟进" aria-label="第 3 套 · 催付跟进">3</button><button class="app-digit" type="button" data-digit="4" aria-pressed="false" title="第 4 套 · 物流查询" aria-label="第 4 套 · 物流查询">4</button><button class="app-digit" type="button" data-digit="5" aria-pressed="false" title="第 5 套 · 售后处理" aria-label="第 5 套 · 售后处理">5</button><button class="app-digit" type="button" data-digit="6" aria-pressed="false" title="第 6 套 · 退换货" aria-label="第 6 套 · 退换货">6</button><button class="app-digit" type="button" data-digit="7" aria-pressed="false" title="第 7 套 · 差评安抚" aria-label="第 7 套 · 差评安抚">7</button><button class="app-digit" type="button" data-digit="8" aria-pressed="false" title="第 8 套 · 发票优惠" aria-label="第 8 套 · 发票优惠">8</button><button class="app-digit" type="button" data-digit="9" aria-pressed="false" title="第 9 套 · 老客户维护" aria-label="第 9 套 · 老客户维护">9</button><span class="app-digit app-digit--add" aria-hidden="true">+</span></div>
+  <div class="app-lv1"><div class="app-chips" id="demo-chips"><button class="app-chip" type="button" data-category="0" aria-pressed="false">售前</button><button class="app-chip" type="button" data-category="1" aria-pressed="false">催付</button><button class="app-chip" type="button" data-category="2" aria-pressed="false">售后</button><button class="app-chip app-chip--active" type="button" data-category="3" aria-pressed="true">发货</button><button class="app-chip" type="button" data-category="4" aria-pressed="false">退换</button><button class="app-chip" type="button" data-category="5" aria-pressed="false">好评</button><span class="app-chip app-chip--add" aria-hidden="true">+</span></div></div>
+  <div class="app-tree" id="demo-list" tabindex="-1"><div class="app-lv2">
+      <div class="app-lv2-head" role="button" tabindex="0" data-section="0" aria-expanded="true"><span class="app-lv2-arrow" aria-hidden="true"></span><span>发货时效</span></div>
+    <div class="app-row" role="button" tabindex="0" data-key="0">
+      <button class="app-row-send" type="button" data-send="0" aria-label="直接发送：常规发货" title="直接发送（粘贴 + 回车）"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M1 7 L13 1 L7 7 L13 13 Z" /><path d="M7 7 L13 1" /></svg></button>
+      <img class="app-row-icon" src="assets/type-text.png" alt="" />
+      <span class="app-row-line"><span class="app-row-title">1. 常规发货</span> <span class="app-row-text">付款后 48 小时内安排发货，节假日顺延 1-2 天哦~</span></span>
+    </div>
+    <div class="app-row" role="button" tabindex="0" data-key="1">
+      <button class="app-row-send" type="button" data-send="1" aria-label="直接发送：急单处理" title="直接发送（粘贴 + 回车）"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M1 7 L13 1 L7 7 L13 13 Z" /><path d="M7 7 L13 1" /></svg></button>
+      <img class="app-row-icon" src="assets/type-text.png" alt="" />
+      <span class="app-row-line"><span class="app-row-title">2. 急单处理</span> <span class="app-row-text">有急用可在订单备注写「急」，我们会优先安排发货~</span></span>
+    </div></div><div class="app-lv2">
+      <div class="app-lv2-head" role="button" tabindex="0" data-section="1" aria-expanded="false"><span class="app-lv2-arrow" aria-hidden="true"></span><span>快递查询</span></div></div></div>
+  <div class="app-common" id="demo-phrases"><button class="app-chip" type="button" data-phrase="你好～">你好～</button><button class="app-chip" type="button" data-phrase="稍等一下~">稍等一下~</button><button class="app-chip" type="button" data-phrase="好的">好的</button><button class="app-chip" type="button" data-phrase="感谢您">感谢您</button><button class="app-chip" type="button" data-phrase="已收到">已收到</button><button class="app-chip" type="button" data-phrase="马上处理">马上处理</button><span class="app-chip app-chip--add" aria-hidden="true">+</span></div>
+  <div class="app-search">
+    <svg class="app-glass" viewBox="0 0 12 12" aria-hidden="true"><circle cx="5" cy="5" r="3.6" /><path d="M7.7 7.7 10.8 10.8" /></svg><input class="app-search-input" id="demo-search" type="text" role="searchbox" aria-label="搜索话术" placeholder="Alt+Q 定位搜索栏" autocomplete="off" />
+  </div>
+  <div class="app-foot"><span class="app-brand">话术精灵 SoftTalk</span></div>
+  <img class="app-sprite" id="demo-sprite" src="assets/logo.png" alt="" data-sprite />
+</div>
+      <div class="app-note ink" id="demo-note" hidden></div>
+      <div class="menu ink" id="demo-menu" role="menu" aria-label="话术菜单" hidden>
+        <button class="menu-item" type="button" role="menuitem" data-act="insert">发送到输入框（双击）</button>
+        <button class="menu-item" type="button" role="menuitem" data-act="send">直接发送（粘贴+回车）</button>
+        <button class="menu-item" type="button" role="menuitem" data-act="edit">编辑话术</button>
+      </div>
+      <form class="editor ink" id="demo-editor" role="dialog" aria-labelledby="demo-editor-title" hidden>
+        <strong class="editor-title" id="demo-editor-title">编辑话术</strong>
+        <label>问句<input class="editor-field" id="demo-editor-name" type="text" autocomplete="off" maxlength="200" /></label>
+        <label>答案<textarea class="editor-field" id="demo-editor-text" rows="3" spellcheck="false"></textarea></label>
+        <div class="editor-actions"><button class="editor-btn ink" id="demo-editor-cancel" type="button">取消</button><button class="editor-btn editor-btn--save ink" id="demo-editor-save" type="submit">保存</button></div>
+      </form>
+    </div>
+    <svg class="stage-hand" id="demo-hand" viewBox="0 0 14 21" aria-hidden="true" hidden><path d="M1 1v16.2l3.9-3.7 2.6 6.1 2.6-1.1-2.6-6H13Z" /></svg>
+  </div>
+
+  <noscript>
+    <p>演示需要浏览器执行 JavaScript。下面是演示里内置的话术，装好客户端后就是这些内容。</p>
       <p><strong>团队话术</strong>（默认 0–9 十套，还能再加）：默认话术（售前、催付、售后、发货、退换、好评）；售前答疑（产品咨询、库存与价格）；大促活动（活动规则、权益提醒）；催付跟进（未付款、支付问题）；物流查询（发货时效、快递异常）；售后处理（质量问题、使用指导）；退换货（退货流程、换货补发）；差评安抚（差评挽回、中评引导）；发票优惠（发票、优惠券）；老客户维护（复购推荐、会员权益）</p>
       <p><strong>个人话术</strong>（默认 0–9 十套，还能再加）：默认话术（常用、投诉、VIP、资料）；常用短句（口语短句、结束语）；售后口吻（我的安抚、进度回复）；催付口吻（轻柔提醒、优惠提醒）；活动话术（活动介绍、下单引导）；物流话术（查询回复、异常处理）；安抚话术（情绪安抚、补偿口径）；老客户（熟客问候、复购提醒）；应急备用（系统异常、交接班）；临时记录（待补充、草稿）</p>
       <p><strong>离线话术</strong>（默认 0–9 十套，还能再加）：默认话术（售后政策）；断网备用（纯文本常用、联系不上）；售前备用（咨询答复、报价口径）；售后备用（售后答复、运费口径）；大促备用（活动应答、延迟说明）；客服轮班（交接说明、夜间回复）；支付与地址（支付问题、地址修改）；违规风险（禁语提醒、客诉升级）；临时政策（特殊时期、补偿上限）；备份话术（备用文案、归档）</p>
-    </noscript>
-
-    <div class="demo-status">
-      <span class="demo-count" id="demo-count" hidden>已发送 <b id="demo-count-num">0</b> 条</span>
-      <button class="demo-reset" id="demo-reset" type="button" hidden>重置演示</button>
-    </div>
-  </section>
-</div>
+  </noscript>
+</section>
 </main>
 
 <footer class="footer">
@@ -285,9 +212,11 @@ try { const t = localStorage.getItem("softtalk-theme") || (matchMedia("(prefers-
   </div>
 </footer>
 
-<script src="assets/js/once.js?v=5c21fc6d" defer></script>
-<script src="assets/js/demo-data.js?v=736e3bcd" defer></script>
-<script src="assets/js/demo.js?v=3bc1d0c9" defer></script>
+<script src="assets/js/platform-chat.js?v=dfbf4a40" defer></script>
+<script src="assets/js/client-panel.js?v=4d196f79" defer></script>
+<script src="assets/js/demo-data.js?v=f184323c" defer></script>
+<script src="assets/js/demo.js?v=a100c906" defer></script>
+<script src="assets/js/demo-tour.js?v=4ac6534e" defer></script>
 
 </body>
 </html>

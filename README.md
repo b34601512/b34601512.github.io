@@ -5,7 +5,7 @@
 - 线上地址：https://luyao2089.cc
 - 源码仓库：https://github.com/b34601512/b34601512.github.io
 - 页面：首页 `index.html`、为什么 `why.html`、怎么用 `guide.html`、定价 `pricing.html`、我是谁 `who.html`（含联系方式），另有 `404.html` 和跳去 `who.html` 的旧地址 `contact.html`
-- 配色有两套：黑夜是纯黑底，白天是暖白纸面。演示区仍按客户端主界面复刻。
+- 配色有两套，和客户端一致：白天是白纸，夜里是台灯夜读的深暖棕。
 
 ## 本地预览
 
@@ -27,8 +27,8 @@ node .\scripts\check-site.mjs
 
 - 文案与页面结构：`src/site/pages/*.mjs`
 - 公共信息（域名、链接、联系方式、备案）：`src/site/site-data.mjs`
-- 样式：`assets/css/site.css`；首页招牌动画：`assets/css/once.css`、`assets/js/once.js`；首页交互演示：`assets/css/demo.css`
-- 首页演示：`assets/js/demo.js`
+- 样式：`assets/css/site.css`；客户端界面（全站共用）：`assets/css/client-panel.css`、`assets/js/client-panel.js`；首页工作台：`assets/css/home-stage.css`
+- 首页工作台：`assets/js/demo.js`（交互）、`assets/js/demo-tour.js`（自动演示）
 - 没有 `package.json`，不需要 `npm install`
 
 ## 图片

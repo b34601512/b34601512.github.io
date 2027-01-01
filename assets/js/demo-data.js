@@ -1,14 +1,6 @@
-/* 首页演示的话术数据与话术行标记：浏览器与构建脚本共用同一份，避免两处各写一遍。
-   浏览器：本文件在 demo.js 之前加载，挂到 window.SOFTTALK_DEMO。
-   构建：src/site/pages/index.mjs 在 Node 里 import 同一份，把默认那一套话术预先写进
-   index.html —— 爬虫不执行 JS，首页才有可索引的正文；页面加载后 demo.js 接管渲染，
-   用的是同一个 treeHtml()，所以静态 HTML 与运行时渲染逐字一致，不会闪也不会重复。 */
-/* 话术类型角标取自客户端 platform_images（见 scripts/optimize-images.py）。 */
-const TYPE_ICONS = {
-  text: "assets/type-text.png",
-  image: "assets/type-image.png",
-  pdf: "assets/type-pdf.png",
-};
+/* 首页演示的话术数据：浏览器与构建脚本共用一份。行与分类树的标记在 client-panel.js。
+   浏览器挂到 window.SOFTTALK_DEMO；构建时 src/site/pages/index.mjs 在 Node 里 import 同一份，
+   把默认那一套话术预先写进 index.html（爬虫不执行 JS），运行时用同一个 treeHtml() 渲染，逐字一致。 */
 
 /* ---------- 演示数据：3 个话术域 × 0–9 十套话术，默认 30 套（和客户端的初始状态一致；客户端里还能再加） ---------- */
 const SCOPES = {
@@ -25,8 +17,8 @@ const SCOPES = {
                 title: "欢迎话术",
                 open: true,
                 items: [
-                  { title: "欢迎问候", text: "亲，您好！欢迎光临，有什么可以帮到您的吗？", tag: "text" },
-                  { title: "忙时提醒", text: "您好，稍等一下哦，马上为您服务~", tag: "text" },
+                  { title: "欢迎问候", text: "亲，您好！欢迎光临，有什么可以帮到您的吗？" },
+                  { title: "忙时提醒", text: "您好，稍等一下哦，马上为您服务~" },
                   {
                     title: "店铺介绍",
                     text: "亲，欢迎光临~先给您看看我们家的热销款：",
@@ -1288,84 +1280,22 @@ const SCOPES = {
   },
 };
 
-const esc = (value) =>
-  String(value).replace(
-    /[&<>"]/g,
-    (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch],
-  );
-
-/* 一条话术的内容（对应客户端 answer-v3 有序正文）：
-   text + images 是第 1 段（段内文字后跟图片），more 是后续各段，files 是普通附件。
-   客户端纸飞机发送时逐段发出、普通附件放在最后一起投递（phrase_sequence.build_execution_plan）。 */
-const segmentsOf = (item) => [{ text: item.text, images: item.images ?? [] }, ...(item.more ?? [])];
-const filesOf = (item) => item.files ?? [];
-const isRich = (item) => Boolean(item.images?.length || item.more?.length || item.files?.length);
-
-// 类型角标由内容推出来，不另存一份：有附件显示文件角标，有图片显示图片角标。
-const typeTag = (item) =>
-  filesOf(item).length ? "pdf" : segmentsOf(item).some((segment) => segment.images?.length) ? "image" : item.tag;
-
-// 列表里的预览文字照客户端 derive_preview：图片写成 [图片]，文件写成 [文件]文件名。
-const previewText = (item) =>
-  segmentsOf(item)
-    .map((segment) => segment.text + "[图片]".repeat(segment.images?.length ?? 0))
-    .join("") + filesOf(item).map((file) => `[文件]${file.name}`).join("");
-
-/* 话术行标记：首页首屏静态 HTML 与运行时渲染共用（数字序号只有数字选择态才传）。
-   排列照客户端：[临时序号] [纸飞机] [行号.] 标题 答案；纸飞机与行号占固定宽度，标题都从同一列开始。
-   行号只在分类树里有（num），搜索结果和客户端一样不带行号。 */
-const rowHtml = (item, key, path, shortcut = "", num = "") => `
-    <div class="app-row" role="button" tabindex="0" data-key="${key}" title="双击贴进输入框，点左侧纸飞机直接发送">
-      ${shortcut ? `<span class="app-row-digit">${shortcut}</span>` : ""}
-      <button class="app-row-send" type="button" data-send="${key}" aria-label="直接发送这条话术" title="直接发送（粘贴 + 回车）">
-        <svg viewBox="0 0 14 14" aria-hidden="true"><path d="M1 7 L13 1 L7 7 L13 13 Z" /><path d="M7 7 L13 1" /></svg>
-      </button>
-      ${num ? `<span class="app-row-num">${num}.</span>` : ""}
-      <span class="app-row-body">
-        <span class="app-row-main">
-          <span class="app-row-title">${esc(item.title)}</span>
-          ${typeTag(item) ? `<img class="app-row-icon" src="${TYPE_ICONS[typeTag(item)]}" alt="" />` : ""}
-          ${typeof item.count === "number" ? `<span class="app-row-count">${item.count}</span>` : ""}
-        </span>
-        <span class="app-row-text">${esc(previewText(item))}</span>
-        ${path ? `<span class="app-row-path">${esc(path)}</span>` : ""}
-      </span>
-    </div>`;
-
-/* 一级分类 → 二级分类 → 话术行。返回 { html, items }：items 是当前展开的话术，
-   数字选择态与点行发送按这个顺序取第 N 条。 */
-const treeHtml = (category) => {
-  if (!category) return { html: `<p class="app-empty">暂无话术</p>`, items: [] };
-  const items = [];
-  const parts = category.sections.map((section, sectionIndex) => {
-    const head = `<div class="app-lv2">
-      <div class="app-lv2-head" role="button" tabindex="0" data-section="${sectionIndex}" aria-expanded="${section.open ? "true" : "false"}" title="点一下展开或收起这一组">
-        <span class="app-lv2-arrow" aria-hidden="true">${section.open ? "▾" : "▶"}</span>
-        <span class="app-lv2-title">${esc(section.title)}</span>
-      </div>`;
-    const body = section.open
-      ? section.items
-          .map((item, itemIndex) => {
-            items.push(item);
-            return rowHtml(item, items.length - 1, "", "", itemIndex + 1);
-          })
-          .join("")
-      : "";
-    return `${head}${body}</div>`;
-  });
-  return { html: parts.join(""), items };
-};
-
 /* 打开页面时（和重置后）选中的一级分类：团队话术第 0 套的「发货」，和开场客户问的发货问题对上。
-   demo.js 的初始状态与这里的静态预渲染都读这一个常量，两边才会逐字一致。 */
+   demo.js 的初始状态与静态预渲染都读这一个常量，两边才会逐字一致。 */
 const DEFAULT_CATEGORY = SCOPES.team.sets[0].categories.findIndex((category) => category.label === "发货");
 
-/* 首页首屏预渲染用的那一套：团队话术第 0 套的默认一级分类。 */
-const initialTreeHtml = () => treeHtml(SCOPES.team.sets[0].categories[DEFAULT_CATEGORY]).html;
+/* 常用短语：主界面搜索框上面与吸附栏里是同一份 */
+const COMMON_PHRASES = ["你好～", "稍等一下~", "好的", "感谢您", "已收到", "马上处理"];
 
-/* 浏览器挂到 window，Node（构建脚本）拿到 module.exports。 */
-/* 交给两种运行环境：浏览器挂到 window.SOFTTALK_DEMO（demo.js 取 SCOPES/DEFAULT_CATEGORY/esc/rowHtml/treeHtml 与内容读取函数），
-   构建脚本在 Node 里 import（index.mjs 用 initialTreeHtml 做静态预渲染）；TYPE_ICONS 只在本文件内部用。 */
-const DEMO = { SCOPES, DEFAULT_CATEGORY, esc, rowHtml, treeHtml, initialTreeHtml, segmentsOf, filesOf, isRich };
+/* 五个平台窗口里客户各自的开场白，都在问发货，同一句话术都答得上 */
+const OPENINGS = {
+  tm: "亲，多久发货？",
+  wx: "老板，刚下单，多久能发货？",
+  jd: "你好，今天拍的什么时候发货？",
+  pdd: "什么时候发货呀",
+  dy: "直播间拍的，多久发货？",
+};
+
+const DEMO = { SCOPES, DEFAULT_CATEGORY, COMMON_PHRASES, OPENINGS };
 if (typeof module !== "undefined" && module.exports) module.exports = DEMO;
 else globalThis.SOFTTALK_DEMO = DEMO;

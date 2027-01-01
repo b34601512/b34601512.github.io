@@ -1,0 +1,659 @@
+/* 首页：一句标题，下面整幅就是一个真实大小的工作台——左边平台聊天窗口（外壳由 platform-chat.js 画，消息、输入框、发送键是真的 HTML），
+   右边停靠话术精灵（client-panel.css）。演示自己演一遍（demo-tour.js），点一下或按个键就交到访客手里（demo.js）。 */
+.home {
+  max-width: 1480px;
+  margin: 0 auto;
+  padding: clamp(14px, 2.4vh, 24px) var(--pad) clamp(28px, 5vh, 48px);
+}
+
+.home-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 28px;
+}
+
+.home-top h1 {
+  font-size: clamp(27px, 3.1vw, 42px);
+}
+
+.home-top h1 br {
+  display: none;
+}
+
+.home-go {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.home-go .note {
+  margin: 0;
+}
+
+/* ---------- 工作台 ---------- */
+.stage {
+  display: grid;
+  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) 306px;
+  gap: 10px 6px;
+  height: clamp(560px, calc(100vh - var(--nav-h) - 110px), 764px);
+  margin-top: 14px;
+}
+
+.stage-bar {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 6px 18px;
+  min-height: 34px;
+}
+
+.stage-tabs {
+  display: flex;
+  flex: none;
+  gap: 4px;
+}
+
+/* 平台页签：选中的那家底下一道它自己的颜色 */
+.stage-tab {
+  position: relative;
+  padding: 4px 14px 6px;
+  border: 0;
+  background: none;
+  color: var(--fg-dim);
+  font: inherit;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.stage-tab:hover {
+  color: var(--fg);
+}
+
+.stage-tab[aria-selected="true"] {
+  color: var(--fg);
+  font-weight: 600;
+}
+
+.stage-tab[aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  right: 10px;
+  bottom: 0;
+  left: 10px;
+  height: 4px;
+  border-radius: 3px 5px 2px 4px;
+  background: var(--plat, var(--fill));
+  transform: rotate(-0.8deg);
+}
+
+.stage-caption {
+  flex: 1;
+  min-width: 0;
+  color: var(--accent);
+  font-size: 16px;
+  font-weight: 600;
+  text-align: right;
+}
+
+.stage-btn {
+  flex: none;
+  padding: 4px 4px;
+  border: 0;
+  background: none;
+  color: var(--fg-dim);
+  font: inherit;
+  font-size: 14px;
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+.stage-btn:hover {
+  color: var(--accent);
+}
+
+.stage-btn[hidden] {
+  display: none;
+}
+
+.stage-desk {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.stage-dock {
+  position: relative;
+  min-height: 0;
+}
+
+/* ---------- 聊天窗口 ---------- */
+/* 各块位置由 demo.js 按 PlatformChat.draw 返回的矩形写进变量；这里的初值让没有 JS 时也排得开 */
+.chat {
+  --log: 92px 24px 160px 24px;
+  --text: auto 24px 48px 24px;
+  --send: auto 24px 12px auto;
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  color: #1f2329;
+}
+
+.chat-frame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.chat-log {
+  position: absolute;
+  inset: var(--log);
+  overflow: hidden auto;
+  scrollbar-width: thin;
+  scrollbar-color: #cfd3da transparent;
+}
+
+.chat-thread {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px 18px;
+}
+
+.chat-thread[hidden] {
+  display: none;
+}
+
+.msg {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.msg--out {
+  flex-direction: row-reverse;
+}
+
+.msg--new {
+  animation: msg-in 0.22s ease both;
+}
+
+@keyframes msg-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+.bubble {
+  max-width: min(78%, 440px);
+  padding: 8px 12px;
+  border: 1px solid var(--in-line, #e3e5e8);
+  border-radius: 4px 10px 10px 10px;
+  background: var(--in, #fff);
+  font-size: 14.5px;
+  line-height: 1.55;
+  /* pre-wrap：Shift+Enter 打出的换行发出去以后还要是换行 */
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.msg--out .bubble {
+  border-color: transparent;
+  border-radius: 10px 4px 10px 10px;
+  background: var(--own, #d8e4ff);
+}
+
+/* 商家工作台发出去的消息旁边都有「已读」，微信没有 */
+.msg-read {
+  color: #8c929b;
+  font-size: 11.5px;
+}
+
+[data-platform="wx"] .msg-read {
+  display: none;
+}
+
+/* 图片与文件各占一条消息 */
+.msg-pic,
+.msg-file {
+  border: 1px solid #e3e5e8;
+  border-radius: 6px;
+  background: #fff;
+}
+
+.msg-pic {
+  display: grid;
+  place-content: center;
+  place-items: center;
+  gap: 4px;
+  width: 132px;
+  height: 92px;
+  color: #6b7280;
+  font-size: 12px;
+}
+
+.msg-pic svg {
+  width: 40px;
+  height: 30px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.msg-file {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 12px;
+  font-size: 13px;
+}
+
+.msg-file small {
+  display: block;
+  color: #6b7280;
+}
+
+.msg-file b {
+  padding: 9px 5px;
+  border-radius: 3px;
+  background: #e5484d;
+  color: #fff;
+  font-size: 11px;
+}
+
+.typing {
+  display: flex;
+  gap: 4px;
+  padding: 11px 12px;
+  border-radius: 4px 10px 10px 10px;
+  background: var(--in, #fff);
+}
+
+.typing-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #8c929b;
+  animation: dot-blink 1s infinite ease-in-out;
+}
+
+.typing-dot:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.typing-dot:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+@keyframes dot-blink {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+/* 双击贴进输入框、还没发出去的图片与附件 */
+.chat-media {
+  position: absolute;
+  inset: var(--media, auto 24px 160px 24px);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 6px;
+  font-size: 12px;
+}
+
+.chat-media[hidden] {
+  display: none;
+}
+
+.chat-media-item {
+  padding: 2px 8px;
+  border: 1px solid #d5d8de;
+  border-radius: 4px;
+  background: #fff;
+}
+
+.chat-media-clear {
+  width: 24px;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  color: #5b616b;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.chat-input {
+  position: absolute;
+  inset: var(--text);
+  width: auto;
+  padding: 2px 4px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 14.5px;
+  line-height: 1.5;
+  resize: none;
+}
+
+.chat-input::placeholder {
+  color: #7d848e;
+}
+
+.chat-input:focus {
+  outline: none;
+}
+
+/* 发送键的样子画在画布上，这颗真按钮盖在它上面 */
+.chat-send {
+  position: absolute;
+  inset: var(--send);
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: transparent;
+  cursor: pointer;
+}
+
+/* 台灯夜读：平台窗口被灯光照暖一点，不改它自己的配色 */
+.chat-lamp {
+  position: absolute;
+  inset: 0;
+  display: none;
+  background: var(--lamplight);
+  mix-blend-mode: multiply;
+  pointer-events: none;
+}
+
+[data-theme="dark"] .chat-lamp {
+  display: block;
+}
+
+/* ---------- 右键菜单与「编辑话术」窗口 ---------- */
+.menu,
+.editor {
+  --ink-fill: var(--p-paper);
+  position: absolute;
+  z-index: 8;
+  color: var(--p-ink);
+}
+
+.menu[hidden],
+.editor[hidden] {
+  display: none;
+}
+
+.menu {
+  display: grid;
+  width: 190px;
+  padding: 7px 6px;
+}
+
+.menu-item {
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.menu-item:hover,
+.menu-item:focus-visible,
+.menu-item--hover {
+  background: var(--p-hover);
+}
+
+.editor {
+  top: 96px;
+  right: calc(100% + 16px);
+  display: grid;
+  gap: 10px;
+  width: 400px;
+  padding: 14px 18px 18px;
+  font-size: 13px;
+}
+
+.editor-title {
+  font-size: 15px;
+}
+
+.editor label {
+  display: grid;
+  gap: 4px;
+  color: var(--p-muted);
+}
+
+.editor-field {
+  width: 100%;
+  padding: 7px 10px;
+  border: 1.5px solid color-mix(in srgb, var(--p-ink) 50%, transparent);
+  border-radius: 8px 7px 9px 7px;
+  background: var(--p-frame);
+  color: var(--p-ink);
+  font: inherit;
+  font-size: 15px;
+  line-height: 1.6;
+  resize: none;
+}
+
+.editor-field:focus,
+.editor-field--live {
+  border-color: var(--p-focus);
+  outline: none;
+}
+
+.editor-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.editor-btn {
+  position: relative;
+  isolation: isolate;
+  min-height: 36px;
+  padding: 0 20px;
+  border: 0;
+  background: none;
+  color: var(--p-ink);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.editor-btn--save {
+  --ink-fill: var(--fill);
+  color: var(--on-fill);
+  font-weight: 600;
+}
+
+/* ---------- 自动演示的那只鼠标 ---------- */
+.stage-hand {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 40;
+  width: 20px;
+  height: 30px;
+  fill: #fff;
+  stroke: #1c120b;
+  stroke-width: 1.2;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+.stage-hand[hidden] {
+  display: none;
+}
+
+/* ---------- 窄屏 ---------- */
+@media (max-width: 1100px) {
+  .stage-bar {
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 860px) {
+  .home-go {
+    flex-wrap: wrap;
+  }
+
+  .stage {
+    grid-template: auto auto auto / minmax(0, 1fr);
+    height: auto;
+  }
+
+  .stage-desk {
+    height: 400px;
+  }
+
+  .stage-dock {
+    height: 560px;
+  }
+
+  .stage-dock .app {
+    width: 100%;
+  }
+
+  .stage-caption {
+    flex-basis: 100%;
+    order: 3;
+    text-align: left;
+  }
+
+  .editor {
+    top: 60px;
+    right: 8px;
+    left: 8px;
+    width: auto;
+  }
+}
+
+/* 手机：聊天窗口压矮，话术列表紧跟在下面，一屏里就能「点话术 → 看它进聊天」；能点的都有 40px 高，输入框 16px 字（iOS 不放大页面） */
+@media (max-width: 767px) {
+  .home {
+    padding-right: 12px;
+    padding-left: 12px;
+  }
+
+  .home-top h1 br {
+    display: inline;
+  }
+
+  .home-go {
+    width: 100%;
+  }
+
+  .stage-tabs {
+    width: 100%;
+  }
+
+  .stage-tab {
+    flex: 1;
+    min-height: 40px;
+    padding: 4px 0 6px;
+  }
+
+  .stage-caption {
+    flex: 1 1 60%;
+  }
+
+  .stage-btn {
+    min-height: 40px;
+  }
+
+  .stage-desk {
+    height: 300px;
+  }
+
+  .stage-desk .attached,
+  .stage-dock .app-bar,
+  .stage-dock .app-common {
+    display: none;
+  }
+
+  .chat-thread {
+    gap: 10px;
+    padding: 10px 12px;
+  }
+
+  .chat-input,
+  .stage-dock .app-search-input,
+  .editor-field {
+    font-size: 16px;
+  }
+
+  .stage-dock {
+    height: 480px;
+  }
+
+  .stage-dock .app {
+    padding-top: 10px;
+    font-size: 14px;
+  }
+
+  .stage-dock .app-tab,
+  .stage-dock .app-digit,
+  .stage-dock .app-lv2-head {
+    height: 40px;
+    line-height: 40px;
+  }
+
+  .stage-dock .app-chips {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .stage-dock .app-chip {
+    height: 38px;
+    padding: 0 14px;
+    font-size: 14px;
+    line-height: 38px;
+  }
+
+  .stage-dock .app-chip--add {
+    display: none;
+  }
+
+  .stage-dock .app-row {
+    height: 46px;
+  }
+
+  .stage-dock .app-row-send {
+    width: 34px;
+    height: 34px;
+    margin-right: 8px;
+    padding: 8px;
+  }
+
+  .stage-dock .app-row-send svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  .stage-dock .app-search {
+    height: 42px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .msg--new,
+  .typing-dot {
+    animation: none;
+  }
+}
