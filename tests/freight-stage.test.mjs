@@ -50,7 +50,7 @@ test("两套配色名字成对，话术精灵用共用的那一份；没有声�
 
 test("experience.html：16:9 大图白天、夜里各一张，跟主题换", () => {
   const html = read("experience.html");
-  for (const theme of ["light", "dark"]) assert.match(html, new RegExp(`episode-still--${theme}" src="assets/img/experience-01[^"]*\\.webp" width="1280" height="720"`));
+  for (const theme of ["light", "dark"]) assert.match(html, new RegExp(`episode-still--${theme}" src="assets/img/experience-01[^"]*\\.webp" width="1920" height="1080"`));
   const css = read("assets/css/site.css");
   assert.match(css, /\[data-theme="light"\] \.episode-still--dark,\s*\[data-theme="dark"\] \.episode-still--light \{\s*display: none;/);
 });

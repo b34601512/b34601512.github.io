@@ -13,7 +13,7 @@ const newestFirst = [...episodes].sort((a, b) => b.no - a.no);
 function renderEpisode(episode) {
   return `<li>
         <a class="episode" href="${episode.href}">
-          <span>${["light", "dark"].map((theme) => `<img class="episode-still episode-still--${theme}" src="${episode.cover[theme]}" width="1280" height="720" alt="${episode.title}动画里的一帧：一条话术发出去，顾客回「好的谢谢」" loading="lazy" />`).join("")}</span>
+          <span>${["light", "dark"].map((theme) => `<img class="episode-still episode-still--${theme}" src="${episode.cover[theme]}" width="1920" height="1080" alt="${episode.title}动画里的一帧：一条话术发出去，顾客回「好的谢谢」" loading="lazy" />`).join("")}</span>
           <span class="episode-text">
             <span class="episode-meta"><span class="eyebrow">${episodeNo(episode.no)}</span><span>${formatDuration(episode.duration)}</span></span>
             <span class="episode-title">${episode.title}</span>

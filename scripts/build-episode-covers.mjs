@@ -1,7 +1,7 @@
 // 「客服经验分享」列表页的静帧：每一期的动画定格的那一帧（stage.still），白天、夜里各一张，透明底 WebP，直接长在页面背景上。
 // 画面就是片子自己的 render 画出来的，不另画插图；片子改了画面后重跑一次即可：
 //   CHROME=/path/to/chrome node scripts/build-episode-covers.mjs
-// 只用 Node 自带模块：起一个本地静态服务，用 Chrome 的远程调试协议打开每一期页面，读画布、缩成 1280×720 写进 cover 路径（让页面按「减少动效」打开，动画自己就停在定格那一帧）。
+// 只用 Node 自带模块：起一个本地静态服务，用 Chrome 的远程调试协议打开每一期页面，让画布本身就按 1920×1080 现画、原样（不缩放）写进 cover 路径（让页面按「减少动效」打开，动画自己就停在定格那一帧）。
 import { spawn } from "node:child_process";
 import { readFile, writeFile } from "node:fs/promises";
 import { createServer } from "node:http";
@@ -15,6 +15,11 @@ if (!CHROME) {
   console.error("请用环境变量 CHROME 指定 Chrome / Chromium 的可执行文件路径");
   process.exit(1);
 }
+
+// 静帧尺寸：把舞台钉成 1280 CSS 像素宽、按 1.5 倍屏打开，片子就直接在 1920×1080 的画布上现画，字不经过任何缩放
+const COVER = { width: 1920, height: 1080 };
+const STAGE_WIDTH = 1280;
+const VIEWPORT = { width: 1440, height: 1000, deviceScaleFactor: COVER.width / STAGE_WIDTH, mobile: false };
 
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".jpg": "image/jpeg" };
 const server = createServer(async (req, res) => {
@@ -51,6 +56,7 @@ try {
   const send = (method, params = {}) => new Promise((resolve) => { pending.set(++id, resolve); ws.send(JSON.stringify({ id, method, params })); });
   const evaluate = async (expression) => (await send("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true })).result.result.value;
 
+  await send("Emulation.setDeviceMetricsOverride", VIEWPORT);
   for (const [episode, theme] of episodes.flatMap((e) => ["light", "dark"].map((t) => [e, t]))) {
     await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }, { name: "prefers-color-scheme", value: theme }] });
     await send("Page.navigate", { url: `${origin}/${episode.href}` });
@@ -58,15 +64,16 @@ try {
     // 等字体与小精灵图加载完、舞台画好定格那一帧
     const dataUrl = await evaluate(`(async () => {
       for (let i = 0; i < 100 && !document.querySelector("canvas"); i++) await new Promise((r) => setTimeout(r, 100));
+      // 舞台变大会撑高外面那一栏，film-stage.js 量到后自己按新尺寸重画
+      document.querySelector("canvas").parentElement.style.width = "${STAGE_WIDTH}px";
       await document.fonts.ready;
       await new Promise((r) => setTimeout(r, 1500));
       const src = document.querySelector("canvas");
-      const out = Object.assign(document.createElement("canvas"), { width: 1280, height: 720 });
-      const ctx = out.getContext("2d");
-      ctx.imageSmoothingQuality = "high";
-      ctx.drawImage(src, 0, 0, out.width, out.height);
-      return out.toDataURL("image/webp", 0.86);
+      if (src.width !== ${COVER.width} || src.height !== ${COVER.height}) return "画布是 " + src.width + "×" + src.height;
+      return src.toDataURL("image/webp", 0.86);
     })()`);
+    // 画布没按钉好的尺寸重画就停下，别把小画布拉大（会糊）
+    if (!dataUrl?.startsWith("data:image/webp")) throw new Error(`${episode.href}（${theme}）：${dataUrl}，应为 ${COVER.width}×${COVER.height}`);
     const image = Buffer.from(dataUrl.split(",")[1], "base64");
     await writeFile(episode.cover[theme], image);
     console.log(`[covers] ${episode.cover[theme]}（${(image.length / 1024).toFixed(1)} KB）`);
