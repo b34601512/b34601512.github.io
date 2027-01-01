@@ -19,7 +19,7 @@ test("diff.html 用无框舞台，不再挂黑底竖屏播放器", () => {
   assert.match(html, /assets\/css\/why-stage\.css/);
   assert.doesNotMatch(html, /class="promo\b|promo-film\.css|film-page-turn|og:type" content="video|有声|短片/);
   const order = [...html.matchAll(/<script src="([^"?]+)/g)].map((m) => m[1]).filter((s) => /film|platform-chat/.test(s));
-  assert.deepEqual(order, ["assets/js/film-engine.js", "assets/js/film-stage.js", "assets/js/platform-chat.js", "assets/js/diff-film.js"]);
+  assert.deepEqual(order, ["assets/js/film-stage.js", "assets/js/platform-chat.js", "assets/js/diff-film.js"]);
 });
 
 test("diff-film：两套配色、两种版式、减少动效有定格；没有声音、翻页和纯黑底", () => {
@@ -29,7 +29,7 @@ test("diff-film：两套配色、两种版式、减少动效有定格；没有�
   const names = (s) => [...s.matchAll(/(\w+):/g)].map((m) => m[1]).sort();
   assert.deepEqual(names(light), names(dark), "两套颜色的名字成对");
   assert.doesNotMatch(dark, /#000|rgba\(0,0,0/);
-  assert.match(code, /clock: "stage"/);
+  assert.match(code, /window\.mountFilm\(root, \{/);
   assert.match(code, /still: stageAt\(/);
   assert.match(code, /const WD = \{ w: 1600, h: 900 \};/);
   assert.match(code, /use\(themeNow\(\)\);\s*useLayout\(key\);/);

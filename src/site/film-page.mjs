@@ -3,7 +3,7 @@
 export function filmPage({ above = "", heading, chapters, stage, after = "", actions }) {
   return `<section class="film-page">
   <div class="film-page-head">
-    ${above}<h1>${heading}</h1>
+    ${above ? `<div class="film-page-title">${above}<h1>${heading}</h1></div>` : `<h1>${heading}</h1>`}
     <ol class="chapters" aria-label="章节">
       ${chapters.map((name, index) => `<li><button class="chapter" type="button" data-chapter="${index}" aria-current="${index === 0}">${name}</button></li>`).join("\n      ")}
     </ol>

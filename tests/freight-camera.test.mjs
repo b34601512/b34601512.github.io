@@ -1,8 +1,6 @@
-// 补运费短片的镜头（issue #5）：取景框永远在画布里、比例 9:16（issue #9 起竖屏），推拉连续不跳，每一拍都包住它对准的东西；
-// issue #16 起没有片头：第一帧镜头已经推近聊天窗，顾客第一句马上进来，钩子标题条从第 0 秒挂起。
-// issue #16 起整屏板子（时间线、话术卡片、对比条、六问对照）都砍了，翻页只剩换顾客的三处和片尾。
-// issue #18 起换到不相干的画面用翻页（assets/js/film-page-turn.js）：一帧里可能有两页，逐帧检查按「实际画出来的每一页」走——
-// 同一页上镜头必须连续；只有翻页进来的新页可以和上一帧不连续，而且它必须从屏幕右边外面进来、只出现在登记过的画面交界上。
+// 补运费动画的镜头（issue #5）。手机 9:16：取景框永远在画布里、比例不变，推拉连续不跳，每一拍都包住它对准的东西；第一帧已经推近聊天窗（issue #16）。
+// 桌面 16:9（issue #33）：镜头不推近，只在话术精灵滑进、滑出时左右平移。
+// 换到不相干的画面（换了一位顾客、片尾）时旧画面淡出、新画面淡入（film.pages），其余时候一帧只有一页。
 // 运行：node --test tests/
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -15,10 +13,10 @@ const H = 1920;
 const sandbox = {};
 sandbox.globalThis = sandbox;
 // 工作台外壳的尺寸由 platform-chat.js 量（页面上也是它先加载）
-for (const f of ["platform-chat.js", "film-page-turn.js", "freight-film.js"]) vm.runInNewContext(readFileSync(resolve(import.meta.dirname, `../assets/js/${f}`), "utf8"), sandbox);
-const film = sandbox.__freightFilm();
+for (const f of ["platform-chat.js", "client-panel.js", "freight-film.js"]) vm.runInNewContext(readFileSync(resolve(import.meta.dirname, `../assets/js/${f}`), "utf8"), sandbox);
+const film = sandbox.__freightFilm("portrait");
 const track = film.cameraTrack();
-const view = sandbox.FilmPageTurn.compose({ width: W, height: H, render: film.render, camera: film.camera, overlay: film.overlay, turns: film.turns() });
+const turns = film.turns();
 
 test("每一拍剧本镜头都进了镜头表，按时间排好", () => {
   const targets = new Set(track.map((b) => b.target));
@@ -26,7 +24,7 @@ test("每一拍剧本镜头都进了镜头表，按时间排好", () => {
   for (let i = 1; i < track.length; i++) assert.ok(track[i].at >= track[i - 1].at);
 });
 
-test("开场不放片头：第一帧就推近聊天窗，顾客第一句 0.3 秒内进来并在取景框里，钩子标题条从第 0 秒挂起", () => {
+test("开场不放片头：第一帧就推近聊天窗，顾客第一句 0.3 秒内进来并在取景框里，钩子从第 0 秒挂起", () => {
   const first = film.TL.msgs.find((x) => x.side === "in");
   assert.ok(first.at <= 0.3, `顾客第一句在第 ${first.at} 秒才来`);
   const beat = track[0];
@@ -51,10 +49,10 @@ const smooth = (prev, c, u) => {
   assert.ok(pan < 50, `第 ${u.toFixed(2)} 秒摇得太快（${pan.toFixed(1)}px）`);
 };
 
-// 翻页盖住的那一下（from–to，原来的快切）从来不画出来：换顾客时镜头在这里直接对准新聊天窗，不算跳
-const hidden = (a, b) => view.turns.some((t) => a < t.to + 1e-9 && b > t.from - 1e-9);
+// 换场盖住的那一下（from–to）从来不画出来：换顾客时镜头在这里直接对准新聊天窗，不算跳
+const hidden = (a, b) => turns.some((t) => a < t.to + 1e-9 && b > t.from - 1e-9);
 
-test("片子自己的镜头逐帧（60 帧/秒）都在画布里、比例 9:16，推拉每帧不超过 2%，中心每帧不超过 50 画面像素（翻页盖住的快切除外）", () => {
+test("片子自己的镜头逐帧（60 帧/秒）都在画布里、比例 9:16，推拉每帧不超过 2%，中心每帧不超过 50 画面像素（换场盖住的快切除外）", () => {
   let prev = film.camera(0);
   for (let u = 1 / 60; u <= film.TL.base; u += 1 / 60) {
     const c = film.camera(u);
@@ -64,61 +62,50 @@ test("片子自己的镜头逐帧（60 帧/秒）都在画布里、比例 9:16�
   }
 });
 
-test("翻页只在不相干的画面交界上：换了一位顾客（一家平台）的三处、片尾；时长 0.35–0.5 秒、互不重叠", () => {
-  assert.ok(view.DUR >= 0.35 && view.DUR <= 0.5, `翻页 ${view.DUR} 秒`);
-  const m = film.TL.m;
-  // 换顾客：新的一段聊天（session）从翻页的 to 开始
-  const switches = ["B", "C", "D"].map((id) => film.TL.sessions.find((x) => x.id === id).at);
-  const edges = [...switches, m.end[0]];
-  assert.equal(view.turns.length, edges.length, "翻页次数不对");
-  view.turns.forEach((t, i) => {
-    assert.ok(edges.some((e) => Math.abs(t.from - e) <= 0.121 || Math.abs(t.to - e) < 1e-6), `第 ${i + 1} 次翻页（${t.from.toFixed(2)} 秒）不在画面交界上`);
-    assert.ok(t.to >= t.from && t.to - t.from <= 0.25, `第 ${i + 1} 次翻页 from/to 不对`);
-    if (i) assert.ok(view.turns[i - 1].from + view.DUR <= t.from, `第 ${i + 1} 次翻页和上一次叠在一起`);
-    // 镜头推拉不翻页：同一段操作（话术精灵滑进滑出、聊天里的推近）里没有翻页
-    for (const s of film.TL.scenes) assert.ok(Math.abs(s.at - t.from) > 1e-6 || s.mode === "end", `第 ${i + 1} 次翻页落在场景模式切换（${s.mode}）上`);
+test("换场只在不相干的画面交界上：换了一位顾客（一家平台）的三处、片尾", () => {
+  const edges = [...["B", "C", "D"].map((id) => film.TL.sessions.find((x) => x.id === id).at), film.TL.m.end[0] + 0.12];
+  assert.equal(turns.length, edges.length);
+  turns.forEach((t, i) => {
+    assert.ok(Math.abs(t.to - edges[i]) < 1e-6, `第 ${i + 1} 次换场（${t.from.toFixed(2)} 秒）不在画面交界上`);
+    assert.ok(t.to > t.from && t.to - t.from <= 0.25);
   });
-  assert.ok(view.turns.at(-1).from + view.DUR < film.TL.base);
 });
 
-test("实际画出来的每一页逐帧（60 帧/秒）：取景框在画布里、比例 9:16；同一页镜头连续；不连续只发生在新页从右边外面翻进来的那一帧", () => {
-  let prev = view.pages(0);
-  let turns = 0;
-  for (let u = 1 / 60; u <= film.TL.base; u += 1 / 60) {
-    const now = view.pages(u);
-    for (const p of now.list) inCanvas(p.cam, u);
-    const live = now.list.find((p) => p.live);
-    const prevLive = prev.list.find((p) => p.live);
-    assert.equal(now.list.filter((p) => p.live).length, 1);
-    if (now.turn >= 0 && now.turn !== prev.turn) {
-      turns++;
-      // 翻页的第一帧：旧页就是上一帧那一页（定格），新页整页还在屏幕右边外面附近，没有缩放和压暗
-      const [old, neu] = now.list;
-      smooth(prevLive.cam, old.cam, u);
-      assert.ok(neu.dx >= W * 0.85, `第 ${u.toFixed(2)} 秒新页不是从右边推进来（dx=${neu.dx.toFixed(0)}）`);
-      assert.equal(neu.dim, 0);
-    } else {
-      smooth(prevLive.cam, live.cam, u);
+test("换场：旧页定格淡出、新页淡入，始终看得见东西，0.5 秒内换完、时间接得上；其余时候一帧只有一页", () => {
+  for (const t of turns) {
+    let last = null;
+    let u = t.from;
+    for (; film.pages(u).length > 1 || u < t.from + 0.1; u += 1 / 120) {
+      const list = film.pages(u);
+      assert.ok(Math.max(...list.map((p) => p.a)) > 0.45, `第 ${u.toFixed(2)} 秒两页都太淡`);
+      const neu = list.find((p) => p.at >= t.to - 1e-9);
+      for (const p of list) assert.ok(p === neu || (p.at < t.from && p.dx <= 0), "旧页没定格在换场之前");
+      if (neu && last) assert.ok(neu.at >= last.at && neu.dx <= last.dx && neu.a >= last.a, "新页往回走了");
+      last = neu || last;
+      assert.ok(u < t.from + 0.5, "换场太长");
     }
-    if (now.turn >= 0) {
-      const [old, neu] = now.list;
-      // 旧页定格、往左退、退得比新页慢；两页之间不留缝；新页时间单调往前、翻完那一刻追上真实时间
-      assert.ok(old.dx <= 0 && neu.dx >= 0 && old.dx + W >= neu.dx, `第 ${u.toFixed(2)} 秒两页之间露了缝`);
-      assert.ok(-old.dx < W - neu.dx + 1e-6, `第 ${u.toFixed(2)} 秒旧页退得不比新页慢`);
-      assert.ok(neu.at <= view.turns[now.turn].from + view.DUR && neu.at >= view.turns[now.turn].to, `第 ${u.toFixed(2)} 秒新页时间不对`);
-      if (prev.turn === now.turn) {
-        assert.equal(old.at, prev.list[0].at, "旧页没定格");
-        assert.ok(neu.dx <= prev.list[1].dx && old.dx <= prev.list[0].dx, `第 ${u.toFixed(2)} 秒翻页往回走了`);
-        assert.ok(neu.at > prev.list[1].at, "新页时间没往前走");
-      }
-    } else {
-      assert.equal(now.list.length, 1);
-      assert.equal(live.at, u);
-      assert.equal(live.dx, 0);
-    }
-    prev = now;
+    const after = film.pages(t.from + 0.5);
+    assert.deepEqual({ ...after[0] }, { at: t.from + 0.5, dx: 0, a: 1 });
   }
-  assert.equal(turns, view.turns.length, "有翻页没翻到");
+  const live = film.pages(50);
+  assert.equal(live.length, 1);
+  assert.equal(live[0].at, 50);
+});
+
+test("桌面 16:9：取景框大小不变、只左右平移不跳；话术精灵在时贴着左边，两个窗口都看得见；两种版式时间线一样", () => {
+  const wide = sandbox.__freightFilm("wide");
+  const c0 = wide.camera(0);
+  assert.ok(Math.abs(c0.w / c0.h - 16 / 9) < 1e-3);
+  assert.ok(c0.x < -100, "没有话术精灵时工作台应摆在正中");
+  let prev = c0;
+  for (let u = 0; u <= wide.TL.base; u += 1 / 60) {
+    const c = wide.camera(u);
+    assert.ok(c.w === c0.w && c.h === c0.h && c.y === 0 && c.x <= 40, `第 ${u.toFixed(2)} 秒`);
+    if (!hidden(u - 1 / 60, u)) assert.ok(Math.abs(c.x - prev.x) < 60, `第 ${u.toFixed(2)} 秒平移太快（${Math.abs(c.x - prev.x).toFixed(0)}）`);
+    prev = c;
+  }
+  assert.ok(Math.abs(wide.camera(97).x) < 1e-6);
+  assert.deepEqual(JSON.stringify(wide.TL.msgs), JSON.stringify(film.TL.msgs));
 });
 
 test("每一拍停住时都包住它对准的东西", () => {

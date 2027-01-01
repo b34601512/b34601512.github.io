@@ -28,7 +28,7 @@ test("why.html 用无框舞台，不再挂竖屏播放器", () => {
   assert.ok(main.indexOf('class="btn') > main.indexOf("data-why-film"), "按钮在舞台下面");
   assert.match(read("index.html"), /id="demo"/);
   const order = scripts(html).filter((s) => /film|platform-chat/.test(s));
-  assert.deepEqual(order, ["assets/js/film-engine.js", "assets/js/film-stage.js", "assets/js/platform-chat.js", "assets/js/why-film.js"]);
+  assert.deepEqual(order, ["assets/js/film-stage.js", "assets/js/platform-chat.js", "assets/js/why-film.js"]);
 });
 
 test("舞台播放器：不建声音、自动循环、主题一换就重画、小按钮有 aria-label", () => {
@@ -39,9 +39,9 @@ test("舞台播放器：不建声音、自动循环、主题一换就重画、�
   assert.match(js, /u %= BASE/);
   assert.match(js, /IntersectionObserver/);
   for (const label of ["暂停动画", "继续播放", "从头播放", "播放动画"]) assert.ok(js.includes(`"${label}"`), label);
-  // 其余片子原样交给 film-engine，paint 也照传（出片工具走 mountFilm.paint）
-  assert.match(js, /o\.clock === "stage" \? mountStage\(root, o\) : engine\(root, o\)/);
-  assert.match(js, /mountFilm\.paint = engine\.paint/);
+  // 三部片子都用舞台，老的视频播放器（引擎、翻页、样式）删干净了
+  for (const gone of ["assets/js/film-engine.js", "assets/js/film-page-turn.js", "assets/css/promo-film.css"]) assert.ok(!existsSync(resolve(repo, gone)), `${gone} 应已删除`);
+  assert.match(js, /window\.mountFilm = function mountFilm\(root, o\)/);
 });
 
 // 用一个最小的假 DOM 把 film-stage.js 真跑起来；IntersectionObserver 一次都不回调
@@ -85,11 +85,7 @@ function mountStage(reduce) {
     IntersectionObserver: class {
       observe() {} // 故意从不回调
     },
-    mountFilm: () => {
-      throw new Error("stage 时钟不该交给 film-engine");
-    },
   };
-  win.mountFilm.paint = () => {};
   const sandbox = {
     window: win,
     matchMedia: win.matchMedia,
@@ -108,7 +104,6 @@ function mountStage(reduce) {
   vm.runInNewContext(read("assets/js/film-stage.js"), sandbox);
   let drawn = 0;
   const film = win.mountFilm(root, {
-    clock: "stage",
     base: 32,
     stage: {
       frame: () => ({ key: "wide", w: 1600, h: 900 }),
@@ -187,7 +182,7 @@ test("why-film：白天 / 黑夜两套配色，舞台按 data-theme 取色；没
   for (const c of ['fg: "#f1e3cb"', 'surface: "#30241a"', 'accent: "#ff6b2c"']) assert.ok(dark.includes(c), c);
   assert.doesNotMatch(dark, /#000|rgba\(0,0,0/, "夜里没有纯黑");
   assert.match(js, /dataset\.theme === "dark" \? "dark" : "light"/);
-  assert.match(js, /clock: "stage"/);
+  assert.match(js, /window\.mountFilm\(root, \{/);
   // issue #29：MP4 出片工具删了，why-film 不再带 Web Audio 合成、配乐、翻页和出片选项
   const code = strip(js);
   assert.doesNotMatch(code, /AudioContext|Synth|buildScore|score:|createSynth|FilmPageTurn|TURNS|duration:|\bSTAGE\b|pulse\(/);

@@ -9,7 +9,7 @@ import vm from "node:vm";
 
 const sandbox = {};
 sandbox.globalThis = sandbox;
-for (const f of ["platform-chat.js", "film-page-turn.js", "freight-film.js"]) vm.runInNewContext(readFileSync(resolve(import.meta.dirname, `../assets/js/${f}`), "utf8"), sandbox);
+for (const f of ["platform-chat.js", "client-panel.js", "freight-film.js"]) vm.runInNewContext(readFileSync(resolve(import.meta.dirname, `../assets/js/${f}`), "utf8"), sandbox);
 const film = sandbox.__freightFilm();
 const TL = film.TL;
 

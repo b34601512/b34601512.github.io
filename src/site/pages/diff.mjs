@@ -44,8 +44,7 @@ export const diffPage = {
     actions: `${primaryCta()}
     <a class="btn btn--ghost" href="index.html#demo">自己上手试一试</a>`,
   }),
-  bodyEnd: `<script src="assets/js/film-engine.js" defer></script>
-<script src="assets/js/film-stage.js" defer></script>
+  bodyEnd: `<script src="assets/js/film-stage.js" defer></script>
 <script src="assets/js/platform-chat.js" defer></script>
 <script src="assets/js/client-panel.js" defer></script>
 <script src="assets/js/diff-film.js" defer></script>`,

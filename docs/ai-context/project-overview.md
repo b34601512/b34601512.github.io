@@ -72,7 +72,11 @@ D:\SoftTalk官网
 │  ├─ css\pricing.css        定价页的票与云端小画（动作只在 .act--play / .paste--play 下面）
 │  ├─ js\pricing.js          点票后演一遍贴进微信；小画看见时演一遍、点播放键再演；减少动效时停在演完的画面
 │  ├─ css\home-stage.css    首页工作台的排版、聊天消息、右键菜单、编辑窗
-│  ├─ js\platform-chat.js   五个平台聊天窗口的外壳（画布；首页与各短片共用）
+│  ├─ js\platform-chat.js   五个平台聊天窗口的外壳（画布；首页与各动画页共用）
+│  ├─ js\film-stage.js      动画页唯一的播放器：无框舞台、自动循环、章节按钮（why / diff / freight）
+│  ├─ js\why-film.js、diff-film.js、freight-film.js   三部动画的画面
+│  ├─ css\why-stage.css     三个动画页的舞台、章节按钮与整页排版
+│  ├─ img\experience-01*.webp   经验分享列表的静帧（白天、夜里各一张）
 │  ├─ js\demo-data.js       演示话术数据与各平台的开场消息（浏览器与构建脚本共用一份）
 │  ├─ js\demo.js            首页工作台交互（渲染、改话术、模拟发送）
 │  ├─ js\demo-tour.js       首页工作台的四个场景（画的鼠标点真按钮；访客一动手就停）

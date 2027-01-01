@@ -394,7 +394,7 @@
     ctx.restore();
   };
 
-  const api = { SCOPES, PLANE, esc, segmentsOf, filesOf, isRich, rowHtml, treeHtml, resultsHtml, keycap, tabsHtml, digitsHtml, chipsHtml, phrasesHtml, panelHtml, PAINT, PAINT_COLORS, paint, paintBar, paintEditor };
+  const api = { SCOPES, PLANE, esc, segmentsOf, filesOf, isRich, rowHtml, treeHtml, resultsHtml, keycap, tabsHtml, digitsHtml, chipsHtml, phrasesHtml, panelHtml, PAINT, PAINT_COLORS, inkBox, paint, paintBar, paintEditor };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else globalThis.ClientPanel = api;
 })();

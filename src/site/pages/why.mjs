@@ -49,8 +49,7 @@ export const whyPage = {
     <p class="section-more"><a class="text-link" href="diff.html">和别的话术软件有什么不同 →</a></p>
   </section>
 </div>`,
-  bodyEnd: `<script src="assets/js/film-engine.js" defer></script>
-<script src="assets/js/film-stage.js" defer></script>
+  bodyEnd: `<script src="assets/js/film-stage.js" defer></script>
 <script src="assets/js/platform-chat.js" defer></script>
 <script src="assets/js/client-panel.js" defer></script>
 <script src="assets/js/why-film.js" defer></script>`,

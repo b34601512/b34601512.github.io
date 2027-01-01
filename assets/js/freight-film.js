@@ -1,42 +1,38 @@
-// 推广视频「补运费登记案例」（知识分享第一期）：整片用 Canvas 2D 现画、声音用 Web Audio 现合成，没有视频文件、没有音频文件。
+// 客服经验分享第一期「补运费登记案例」（freight.html）：无框舞台（film-stage.js），整页 Canvas 现画，没有视频文件，也没有声音。
 // 剧本是 GitHub issue #4 的原文，屏幕上的对白、话术、旁白一字不改照抄（见下面的 L 与 V1–V6）；issue #16 砍掉的段落，字也一并删掉了。
-// 画面与声音都是剧本时间 u 的函数：拖到哪一秒都能还原同一帧；时间线在加载时由 build() 按剧本顺序排出来。
+// 画面是剧本时间 u 的函数：拖到哪一秒都能还原同一帧；时间线在加载时由 build() 按剧本顺序排出来，两种版式共用。
 //
-// 竖屏 1080×1920（issue #9：抖音手机上的竖屏比例）。摆法照真电脑（issue #16）：商家工作台在左、话术精灵磁吸在它右边，
-// 不因为画布是竖的就改成上下；全景按真实比例占满宽度、上下留白，要看字时镜头推近、看完退回全景。
-// 开场不放片头（issue #16：观众只有两秒耐心）：第一帧就是顾客发来消息，钩子问话作为标题条同时挂在画面顶上，之后收成一条题目条挂到片尾。
-// 整片没有「整屏只有字」的画面（issue #16）：能演的不说，一段里没有新东西出现就压短；灯泡只是叠在画面上的提示，不停下来等。
-//
-// 挂到任何页面：放一个容器 <div class="promo promo--tall" data-freight-film></div>，引 assets/css/promo-film.css（播放器外框与宣传片同一套）
-// 与 assets/js/film-engine.js、assets/js/freight-film.js（都 defer，引擎在前）。播放器（封面、控制条、时钟、声音排程、全屏）在 film-engine.js。
+// 版式（issue #33）：桌面 16:9（LAYOUTS.wide）照真电脑摆——完整的商家工作台（会话列表、聊天、订单栏）在左，话术精灵磁吸在它右边，
+// 镜头不推近，字幕、章节、好评数都在底下那一条；手机 9:16（LAYOUTS.portrait）镜头跟着操作推近、拉远，字幕叠在上下两头（后面的画面擦淡，不压黑）。
+// 画布透明、四边羽化，颜色跟着 <html data-theme> 走；平台窗口是它自己的颜色，夜里被台灯照暖；话术精灵用 client-panel.js 的画布版。
+// 整片没有「整屏只有字」的画面（issue #16）：能演的不说；灯泡只是叠在画面上的提示，不停下来等。
 (() => {
-  const W = 1080;
-  const H = 1920;
   const SANS = '"MiSans", "HarmonyOS Sans SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", system-ui, sans-serif';
   const MONO = 'ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace';
   const ACCENT = "#ff6b2c";
-  const ACCENT_HOT = "#ff9a5c";
-  const FG = "#f5f5f5";
-  const MUTED = "#b8b8b8";
-  const DIM = "#8c8c8c";
+  // 画面自己的字和牌子：白纸 / 台灯夜读两套，名字成对
+  const PALETTES = {
+    light: { fg: "#2a1a12", muted: "#5c483b", hot: "#e2511a", surface: "#fffdf8", line: "rgba(42,26,18,0.3)", glow: 0.55 },
+    dark: { fg: "#f1e3cb", muted: "#d0bda1", hot: "#ff8a4e", surface: "#30241a", line: "#7d654d", glow: 0.8 },
+  };
+  let THEME, FG, MUTED, HOT, SURFACE, LINE, GLOW, P;
+  const PANEL = () => globalThis.ClientPanel;
+  function useTheme(theme) {
+    THEME = theme;
+    ({ fg: FG, muted: MUTED, hot: HOT, surface: SURFACE, line: LINE, glow: GLOW } = PALETTES[theme]);
+    P = PANEL().PAINT_COLORS[theme]; // 话术精灵自己的那一套
+  }
   const HEART = "💗";
   const PINK = "#ff4d8d";
-  // 话术精灵主界面：客户端白色主题（同 demo.css 的 --p-*，取样自客户端实机截图）
-  const P = {
-    frame: "#fbf6ec", paper: "#fffdf8", tab: "#f4eadb", peach: "#ffe4d1", ink: "#2a1a12", chip: "#f4ebde",
-    muted: "#7f7b74", digit: "#8c7b6b", answer: "#4a3a2e", box: "#8d8279", base: "#75685f", tabLine: "#b3a79b",
-    chipLine: "#d6cabb", lv2Line: "#645145", hover: "#fdf3e7", badge: "#fff3e7", hot: "#c2410c", focus: "#e07f4a", title: "#e53935",
-  };
   // 聊天窗：默认是微信样子（issue #8）——自己发的气泡是微信绿 + 深字、发送键是微信绿；
   // 原来的品牌橙会和「灵机一动」的橙色底撞成一片，橙色只留给话术精灵自己的动作（灯泡、双击、贴入闪光）
   const C = { bg: "#ededed", head: "#f7f7f7", line: "#e3e3e3", in: "#ffffff", inFg: "#1a1a1a", sub: "#8a8a8a", note: "#a54626" };
   // 平台聊天窗（issue #11）：照真实的商家工作台画——京东咚咚、千牛（天猫）、拼多多商家版、抖店飞鸽（assets/js/platform-chat.js），
   // 顶栏店铺页签、左侧导航、聊天头、工具栏、发送键、底边贴着的话术精灵吸附栏；平台名与标志一律不画，客服一眼认得出就够了。
-  // 不画会话列表（issue #16 老板看片后定：完整工作台竖屏放不下，只留店铺页签、导航、聊天区）。
+  // 竖屏放不下完整工作台，只留店铺页签、导航、聊天区；宽屏画全（会话列表、订单栏），见 LAYOUTS 的 shell。
   // 窗口按「原生像素 ×2」画（PLAT_K），聊天栏（消息区 + 输入区）是 lay.chat 那块矩形，导航栏与顶栏围着它往外画。
   const PLATFORMS = ["jd", "tm", "pdd", "dy"];
   const PLAT_K = 2;
-  const BENCH_OPTS = { list: false }; // 工作台外壳：不画会话列表（量尺寸与画图用同一份）
   const PLAT_SHOPS = [{}, {}, {}]; // 顶栏上开着的几家店
   const skin = (plat) => globalThis.PlatformChat.SKINS[plat];
   // 聊天头 41（原生）＝ 82；拼多多聊天头下面还有一条红色的售后义务提醒
@@ -168,14 +164,12 @@
     const keys = [];
     const steps = [];
     const flies = []; // 点话术行贴入（02 单击、05 老王那次双击）：那条话术从话术精灵飞进聊天输入框（看得出是另一个软件把字送过去的）
-    const score = [];
     const shots = []; // 镜头：每一拍对准什么（target）、几秒推过去（dur）；makeFilm 里换算成取景框
-    const turns = []; // 翻页：{ from, to }（assets/js/film-page-turn.js）
+    const turns = []; // 换场：{ from, to }（画法见 pages）
     const m = {}; // 各段的起止时刻
     let t = 0;
     let sess = null;
     let bulbCount = 0;
-    const sfx = (u, type, arg = {}, dur = 0) => score.push({ u, type, arg, dur });
     const shot = (target, dur = 0.9, at = t) => shots.push({ at, dur: dur / CAM_SPEED, target });
 
     let app = { rows: [], sel: -1, dialog: null, menu: null, flash: null };
@@ -198,7 +192,6 @@
     const readT = (s) => 0.8 + chars(s).length * 0.085;
     const say = (side, text, o = {}) => {
       msgs.push({ s: sess, at: t, side, kind: o.kind || "text", text, note: o.note, bars: o.bars, sticker: o.sticker, answers: o.answers });
-      sfx(t, side === "in" ? "msgIn" : "msgOut");
       t += o.hold ?? readT(text || "");
     };
     const stamp = (label) => msgs.push({ s: sess, at: t, side: "time", text: label });
@@ -208,14 +201,12 @@
       chars(text).forEach((c, i) => {
         acc += c;
         inputSet(acc);
-        sfx(t, "key", { v: 0.4 + rnd(i) * 0.3 });
         t += (0.1 + rnd(i * 3 + t) * 0.06) / TYPE_SPEED;
       });
       t += 0.3;
     };
     const send = (text, hold, o = {}) => {
       keys.push({ at: t, label: "Enter" });
-      sfx(t, "enter");
       inputSet("", { focus: false });
       t += 0.12;
       say("out", text, { ...o, hold });
@@ -231,26 +222,19 @@
       const key = cur[cur.length - 1];
       clicks.push({ at: t, key, kind });
       if (kind === "dbl" && typeof key.ref === "string" && key.ref.startsWith("row:")) flies.push({ at: t + 0.12, key });
-      sfx(t, "click");
-      if (kind === "dbl") {
-        sfx(t + 0.12, "click");
-        t += 0.35;
-      } else t += 0.22;
+      t += kind === "dbl" ? 0.35 : 0.22;
     };
     // 「灵机一动」第几次（第二次起标 ×N）。只是叠在画面上的提示（issue #16）：亮 1.5 秒自己消失，不占进度，操作照常往下走
     const bulb = (label) => {
       bulbs.push({ at: t, label, n: label === L.bulb ? ++bulbCount : 1 });
-      sfx(t, "ding");
     };
-    // 翻页（issue #18）：换到不相干的画面（换了一位顾客、一家平台）。旧画面定格在 from，新画面从 to 开始（中间那一下快切被翻页盖住）
+    // 换场（issue #18）：换到不相干的画面（换了一位顾客、一家平台）。旧画面定格在 from，新画面从 to 开始（中间那一下快切被换场盖住）
     const pageTurn = () => {
       turns.push({ from: t, to: t + CUT });
       t += CUT;
     };
     const waitLong = (label, c0, c1, d) => {
       waits.push({ from: t, to: t + d, label, c0, c1 });
-      for (let k = 0, u = t + 0.2; u < t + d - 0.2; k++, u += 0.42 - k * 0.012) sfx(u, k % 2 ? "tock" : "tick");
-      sfx(t + d - 0.2, "yawn", {}, 0.6);
       t += d + 0.25;
     };
     // 话术编辑框里打字（一个字一个键）
@@ -259,7 +243,6 @@
       chars(text).forEach((c, i) => {
         acc += c;
         dlg({ [field]: acc, caret: field, ci: chars(acc).length });
-        sfx(t, "key", { v: 0.35 + rnd(i + 50) * 0.3 });
         t += (0.065 + rnd(i * 5 + t) * 0.04) / TYPE_SPEED;
       });
       t += 0.25;
@@ -291,7 +274,6 @@
         for (let d = 0; d < del; d++) {
           now.splice(end - d - 1, 1);
           dlg({ body: now.join(""), ci: end - d - 1 });
-          sfx(t, "key", { v: 0.3 });
           t += 0.06 / TYPE_SPEED;
         }
         let p = pos;
@@ -299,7 +281,6 @@
           now.splice(p, 0, c);
           p++;
           dlg({ body: now.join(""), ci: p });
-          sfx(t, "key", { v: 0.35 + rnd(i + 70) * 0.3 });
           t += (0.065 + rnd(i * 7 + t) * 0.04) / TYPE_SPEED;
         });
         pos = p;
@@ -311,13 +292,11 @@
       click();
       appSet({ dialog: null, rows, sel: i, flash: { i, at: t } });
       shot(next, 0.9);
-      sfx(t, "save");
       t += hold;
     };
 
     // ① 一开始，没有话术的时候：问一句、等一阵，一共三轮。
-    // 没有片头（issue #16）：第 0 秒镜头已经对准聊天窗，顾客的第一句马上进来；钩子问话是顶上的标题条（m.hook），
-    // 挂到第一次干等开始时收成顶上一条细的题目条，从此一直挂到片尾（drawTopic）
+    // 没有片头（issue #16）：第 0 秒镜头已经对准聊天窗，顾客的第一句马上进来；钩子问话同时挂着（m.hook），第一次干等开始时收起来（drawHook）
     scene("solo");
     head(L.h1, "01");
     session("A", "顾客 · 小陈", "tm");
@@ -340,7 +319,7 @@
     say("in", null, { kind: "shot", note: "运费截图", hold: 1.4 });
 
     // ② 后面用了话术精灵：灵感来了 → 新增话术 → 编辑 → 单击 → 发送（issue #16：原来中间那块时间线、话术卡片整屏板子砍掉，
-    // 一条话术问齐、顾客一次给齐，靠这一段演出来）。换了一位顾客、一家平台：翻页过去
+    // 一条话术问齐、顾客一次给齐，靠这一段演出来）。换了一位顾客、一家平台：换场过去
     pageTurn();
     head(L.h3, "02");
     session("B", "顾客 · 阿杰", "jd");
@@ -359,7 +338,6 @@
     click();
     appSet({ dialog: { mode: "新增话术", title: "", body: "", caret: "title", ci: 0 } });
     shot("dlg:title", 0.8);
-    sfx(t, "whoosh", {}, 0.35);
     t += 0.3;
     steps.push({ at: t, n: 1 });
     move("dlg:title", 0.4);
@@ -381,14 +359,12 @@
     t += 0.13;
     appSet({ sel: 0 });
     inputSet(L.one, { flash: t });
-    sfx(t, "paste");
     t += 1.2;
     steps.push({ at: t, n: 3 });
     send(L.one, 1.6);
     say("in", null, { kind: "redact", bars: [[64, 96, 96, 80], [72]], note: "收款方式和姓名", hold: 0.6 });
     say("in", null, { kind: "shot", note: "运费支付后截图", hold: 1.2 });
     steps.push({ at: t, n: 4 });
-    sfx(t - 0.8, "chime", { n: 84 });
     m.s2[1] = t;
 
     // ③ 然后没有话术精灵的时候：顾客一句句追问，客服每回答一次就灵机一动，把答案补进同一条话术。
@@ -425,7 +401,6 @@
         click();
         appSet({ dialog: { mode: "新增话术", title: "", body: "", caret: "title", ci: 0 } });
         shot("dlg:title", 0.8);
-        sfx(t, "whoosh", {}, 0.35);
         t += 0.3;
         move("dlg:title", 0.4);
         click();
@@ -445,7 +420,6 @@
         click();
         appSet({ menu: null, dialog: { mode: "编辑话术", title: "已登记", body: ROUNDS[i - 1].v, caret: "body", ci: chars(ROUNDS[i - 1].v).length } });
         shot("dlg:body", 0.7);
-        sfx(t, "whoosh", {}, 0.35);
         t += 0.15;
         editBody(r.v);
       }
@@ -471,9 +445,7 @@
     const capMontage = t;
     appSet({ sel: 1 });
     inputSet(V6, { flash: t });
-    sfx(t, "paste");
     t += 1.2;
-    for (let k = 0; k < ANSWERS.length; k++) sfx(t + 0.12 + ANSWER_AT + k * ANSWER_GAP, "blip", { n: 76 + k * 2, v: 0.6 });
     send(V6, 2.0, { answers: true });
     say("in", L.thanks, { hold: 1.2 });
     say("in", "一次就说清楚了，你们服务真贴心！", { hold: 1.5 });
@@ -484,14 +456,11 @@
     // ⑦ 一窗接一窗（issue #17）：画面上永远只有一个聊天窗、话术精灵吸在它右边，全景不推近。
     // 顾客来了 → 单击话术行左边的纸飞机（粘贴 + 回车，自动发出）→ 顾客道谢 → 这个窗口往下滑、慢慢消失 → 新窗口从上面落下来……
     // 一轮比一轮快，快到最后话术精灵成了一挺机枪（m.gun）：窗口像传送带一样往下飞，纸飞机一发一发打进聊天框；
-    // 右上角好评数一路往上跳，左上角的钟从下午走到半夜。急停之后最后一位顾客照常一发、道谢，窗口一滑走就翻页进片尾。
+    // 好评数一路往上跳，钟从下午走到半夜。急停之后最后一位顾客照常一发、道谢，窗口一滑走就进片尾。
     // 一个字都不说（老板：「是意会，不是言传」）。
     const rush = { wins: [], fires: [], coins: [], clock: [], belt: null, base: 86 };
     m.rush = [t, 0];
-    const coin = (at, add, id, gun = false) => {
-      rush.coins.push({ at, add, id, gun });
-      sfx(at + HEART_FLY, "coin", { n: gun ? 84 + Math.min(14, Math.floor(rush.coins.length / 3)) : 88, v: gun ? 0.6 : 1 });
-    };
+    const coin = (at, add, id, gun = false) => rush.coins.push({ at, add, id, gun });
     const putIn = (id, at, rep) => msgs.push({ s: id, at, side: "in", kind: rep.text ? "text" : "sticker", text: rep.text || null, sticker: rep.sticker });
     const putOut = (id, at) => msgs.push({ s: id, at, side: "out", kind: "text", text: V6 });
     const putStamp = (id, at, min) => msgs.push({ s: id, at, side: "time", text: clockLabel(min) });
@@ -506,17 +475,13 @@
     // 单击纸飞机：话术飞进输入框（贴入）→ 回车自动发出（客户端的「纸飞机 = 粘贴 + 回车」，不是双击）
     const fire = (w, fly, gap) => {
       clicks.push({ at: t, key: cur[cur.length - 1], kind: "l" });
-      sfx(t, "click");
-      sfx(t, "zip", {}, fly);
       rush.fires.push({ at: t, hit: t + fly, id: w.id, gun: false });
       t += fly;
       inputs[w.id].push({ at: t, text: V6, focus: true, flash: t });
-      sfx(t, "paste");
       t += gap;
       inputs[w.id].push({ at: t, text: "", focus: false, flash: null });
       w.send = t;
       putOut(w.id, t);
-      sfx(t, "msgOut");
     };
     // 一窗：越往后越快（每轮的时长乘 0.7）
     const CLOCK = [14 * 60 + 10, 15 * 60 + 5, 16 * 60, 16 * 60 + 50, 17 * 60 + 35, 18 * 60 + 15, 18 * 60 + 50];
@@ -525,11 +490,9 @@
       const w = k
         ? newWin(`R${k}`, `顾客 · ${NAMES[(k * 7) % NAMES.length]}`, PLATFORMS[(k + 3) % PLATFORMS.length], t, t + Math.max(0.22, 0.8 * f))
         : newWin("R0", FIRST.who, FIRST.plat, t, t + 0.8);
-      sfx(t, "whoosh", {}, w.rest - t);
       putStamp(w.id, t, min);
       if (k) msgs.push({ s: w.id, at: t, side: "in", kind: "shot" });
       t = w.rest;
-      sfx(t, "drop", { v: Math.max(0.35, f) });
       rush.clock.push({ at: t, min });
       if (!k) {
         say("in", FIRST.ask, { hold: 0.45 });
@@ -539,19 +502,17 @@
       fire(w, Math.max(0.07, 0.4 * f), Math.max(0.04, 0.18 * f));
       t += Math.max(0.1, 0.5 * f);
       putIn(w.id, t, k ? REPLIES[(k * 5) % REPLIES.length] : { text: FIRST.back });
-      sfx(t, "msgIn");
       coin(t, 1, w.id);
       t += Math.max(0.12, 0.7 * f);
       w.leave = t;
       w.gone = t + Math.max(0.3, 1.3 * f);
-      sfx(t, "slide", { v: Math.max(0.4, f) }, w.gone - t);
       t += (w.gone - w.leave) * (k < 2 ? 0.8 : 0.5);
     });
 
     // 机枪：N 个窗口挂在一条传送带上往下飞（belt.x(u) 是传送带走了多远），每个窗口经过原位的那一刻正好挨一发
     const N = 26;
     const GUN = 5.2;
-    const SP = BENCH.h + 90; // 传送带上相邻两个窗口的间距
+    const SP = BENCH_H + 90; // 传送带上相邻两个窗口的间距
     const g0 = t;
     const g1 = t + GUN;
     // 速度：先慢后快一路加速，最后 10% 急刹到零；积分成表，按表查位置与「第 j 个窗口到位」的时刻
@@ -584,8 +545,6 @@
       const fly = 0.05;
       clicks.push({ at: hit - fly, key: cur[cur.length - 1], kind: "l" });
       rush.fires.push({ at: hit - fly, hit, id, gun: true });
-      sfx(hit - fly, "gun", { v: 0.6 + 0.4 * (j / N) });
-      if (j % 2) sfx(hit - fly + 0.09, "tink", { n: j });
       inputs[id].push({ at: hit, text: V6, focus: true, flash: hit });
       inputs[id].push({ at: hit + 0.03, text: "", focus: false, flash: null });
       w.send = hit + 0.03;
@@ -594,8 +553,6 @@
       coin(hit + 0.1, Math.max(1, Math.round(Math.pow(1.27, j))), id, true);
       rush.clock.push({ at: hit, min });
     }
-    sfx(g0, "riser", {}, GUN * 0.9);
-    sfx(g1 - 0.02, "brake");
     // 急停：最后一个窗口落定，一口气松下来；还是那一下纸飞机、那一句「好的谢谢」
     const last = gunWins[gunWins.length - 1];
     t = g1 + 0.6;
@@ -603,14 +560,12 @@
     fire(last, 0.4, 0.18);
     t += 0.55;
     putIn(last.id, t, { text: L.thanks });
-    sfx(t, "msgIn");
     coin(t, 1, last.id);
     rush.clock.push({ at: t, min: 23 * 60 + 59 });
-    // issue #24：「好的谢谢」读完 0.45 秒，窗口开始滑走，0.15 秒后直接翻页进片尾（「第二天早上」那段砍掉）
+    // issue #24：「好的谢谢」读完 0.45 秒，窗口开始滑走，0.15 秒后直接进片尾（「第二天早上」那段砍掉）
     t += 0.45;
     last.leave = t;
     last.gone = t + 1.3;
-    sfx(t, "slide", { v: 0.6 }, 1.3);
     t += 0.15;
     m.rush[1] = t;
     msgs.sort((a, b) => a.at - b.at);
@@ -618,56 +573,10 @@
     // ⑧ 片尾：话术精灵 + 标语 + 作者账号（issue #16：「以上这些都是真实案例，真实经验。」那张字卡砍掉）
     scene("end");
     m.end = [t, t + END];
-    sfx(t, "swell", {}, 4.5);
-    sfx(t + 0.1, "chime", { n: 84 });
-    sfx(t + 0.5, "chime", { n: 88 });
-    sfx(t + 0.9, "chime", { n: 91 });
     t += END;
 
     const base = Math.ceil(t);
-    music(score, m, waits, base);
-    return { base, msgs, sessions, inputs, appKeys, cur, clicks, caps, heads, bulbs, scenes, waits, keys, steps, flies, shots, turns, m, rush, score: score.sort((a, b) => a.u - b.u) };
-  }
-
-  // 背景音乐：96 BPM，C–Am–F–G 循环；等待时音乐停下只剩钟摆，后半段加鼓，片尾一个长和弦
-  const NOTE = (n) => 440 * Math.pow(2, (n - 69) / 12);
-  const CHORDS = [
-    { bass: 36, pad: [60, 64, 67] },
-    { bass: 33, pad: [57, 60, 64] },
-    { bass: 29, pad: [57, 60, 65] },
-    { bass: 31, pad: [59, 62, 67] },
-  ];
-  function music(score, m, waits, base) {
-    const add = (u, type, arg = {}, dur = 0) => score.push({ u, type, arg, dur });
-    const start = 0.2;
-    const stop = m.gun[0]; // 机枪一响音乐就停，只剩枪声和往上爬的嗡鸣；急停以后一片安静，片尾一个长和弦
-    const quiet = (u) => waits.some((w) => u > w.from - 0.3 && u < w.to + 0.1);
-    // 一窗接一窗（issue #17）：拍子一路变快，到机枪前快到原来的两倍
-    const beatAt = (u) => (u < m.rush[0] ? 0.625 : 0.625 / (1 + sm(m.rush[0], stop, u, (k) => k * k)));
-    let u = start;
-    for (let b = 0; u < stop; b++) {
-      const beat = beatAt(u);
-      if (!quiet(u)) {
-        const c = CHORDS[Math.floor(b / 4) % 4];
-        const drive = u >= m.s2[0]; // 第二段（用上话术精灵）起鼓进来
-        const fast = u >= m.rush[0];
-        if (b % 4 === 0) add(u, "pad", { notes: c.pad, v: 0.55 }, beat * 4);
-        add(u, "bass", { n: c.bass + (b % 2 ? 12 : 0), v: 0.7 }, beat * 0.9);
-        if (drive) {
-          if (b % 2 === 0) add(u, "kick", { v: 0.6 });
-          add(u + beat / 2, "hat", { v: fast ? 0.5 : 0.3 });
-          if (b % 4 === 2) add(u, "snap", {});
-        } else if (b % 2 === 1) add(u + beat / 2, "hat", { v: 0.18 });
-        if (fast || (drive && b % 8 >= 4)) {
-          const seq = [0, 1, 2, 1];
-          add(u, "pluck", { n: c.pad[seq[b % 4]] + 12, v: 0.45 });
-          if (fast) add(u + beat / 2, "pluck", { n: c.pad[seq[(b + 2) % 4]] + 12, v: 0.35 });
-        }
-      }
-      // 进一窗接一窗之前照原来的拍点（start + b × 拍长）算，免得浮点累加让前面的音乐挪位
-      u = u < m.rush[0] ? start + (b + 1) * 0.625 : u + beat;
-    }
-    add(m.end[0], "pad", { notes: [48, 60, 64, 67, 72], v: 0.9, long: 1 }, base - m.end[0]);
+    return { base, msgs, sessions, inputs, appKeys, cur, clicks, caps, heads, bulbs, scenes, waits, keys, steps, flies, shots, turns, m, rush };
   }
 
   // ---------- 文字排版（中文逐字折行；💗 画成一颗心） ----------
@@ -833,16 +742,44 @@
     ctx.fillText(str, x, y, maxW);
     ctx.restore();
   }
-  function glow(ctx, x, y, r, color, alpha) {
+  function glow(ctx, x, y, r, rgb, alpha) {
     if (alpha <= 0 || r <= 0) return;
     const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-    g.addColorStop(0, color);
-    g.addColorStop(1, "rgba(0,0,0,0)");
-    ctx.save();
-    ctx.globalCompositeOperation = "lighter";
-    ctx.globalAlpha = alpha;
+    g.addColorStop(0, `rgba(${rgb},${alpha})`);
+    g.addColorStop(1, `rgba(${rgb},0)`);
     ctx.fillStyle = g;
     ctx.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+  // 离屏画布：一页画面一张，半透明的窗口再借一张
+  const sheets = {};
+  function sheet(name, w, h) {
+    const c = (sheets[name] ||= document.createElement("canvas"));
+    if (c.width !== w || c.height !== h) {
+      c.width = w;
+      c.height = h;
+    }
+    const g = c.getContext("2d");
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.clearRect(0, 0, w, h);
+    return g;
+  }
+  function ghost(ctx) {
+    const g = sheet("ghost", ctx.canvas.width, ctx.canvas.height);
+    g.setTransform(ctx.getTransform());
+    return g;
+  }
+  // 四边羽化：横竖各乘一道渐变，页面上看不到任何矩形边
+  function feather(ctx, edge) {
+    ctx.save();
+    ctx.globalCompositeOperation = "destination-in";
+    [[W, ctx.createLinearGradient(0, 0, W, 0)], [H, ctx.createLinearGradient(0, 0, 0, H)]].forEach(([len, grad]) => {
+      grad.addColorStop(0, "rgba(0,0,0,0)");
+      grad.addColorStop(edge / len, "#000");
+      grad.addColorStop(1 - edge / len, "#000");
+      grad.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, W, H);
+    });
     ctx.restore();
   }
   function scaleAt(ctx, x, y, s) {
@@ -868,7 +805,7 @@
   function keycap(ctx, x, y, label, press, alpha) {
     if (alpha <= 0) return;
     ctx.save();
-    ctx.globalAlpha = alpha;
+    ctx.globalAlpha *= alpha;
     setFont(ctx, 30, 700);
     const w = Math.max(84, ctx.measureText(label).width + 44);
     const h = 64;
@@ -1016,35 +953,47 @@
     ctx.restore();
   }
 
-  // ---------- 场景布局（issue #16）：照真电脑摆——商家工作台在左，话术精灵磁吸在它右边，两个窗口顶边对齐、一样高 ----------
-  // 全景（镜头 1 倍）里两个窗口按真实比例占满画布宽度，上下留白；工作台一直不动，话术精灵用到时从右边滑进来「啪」地吸上，
-  // 不用时（第一段、第四段开头）滑出画面——这时右边空着，镜头只盯聊天记录和输入框。尺寸与「为什么」短片第④段同一套。
-  const BENCH = { x: 24, y: 430, w: 620, h: 1060 }; // 工作台整块窗口（含导航栏、顶栏、底边吸附栏）
-  const DOCK = { x: BENCH.x + BENCH.w, y: BENCH.y, w: 412, h: BENCH.h }; // 磁吸在右边的话术精灵：和工作台一样高的窄长条
-  const BAR_H = 24 * PLAT_K; // 工作台底边贴着的话术精灵吸附栏
-  const DOCK_OUT = W - DOCK.x + 40; // 不用时话术精灵在画面右边外面
-  // 每种模式：工作台与话术精灵的透明度、缩放，话术精灵离磁吸位还差多少（dx），换过来用多少秒（cut：快切）
-  const MODES = {
-    solo: { chat: { a: 1, s: 1 }, app: { dx: DOCK_OUT, a: 0, s: 1 } },
-    duo: { chat: { a: 1, s: 1 }, app: { dx: 0, a: 1, s: 1 } },
-    end: { chat: { a: 0, s: 0.96 }, app: { dx: 0, a: 0, s: 0.96 }, cut: true },
-    // 翻页过来的新画面里话术精灵已经不在（翻页盖住了换场，不用再演一遍滑走）
-    cut: { chat: { a: 1, s: 1 }, app: { dx: DOCK_OUT, a: 0, s: 1 }, jump: true },
+  // ---------- 场景布局：照真电脑摆——商家工作台在左，话术精灵磁吸在它右边，两个窗口顶边对齐、一样高 ----------
+  // 工作台一直不动，话术精灵用到时从右边滑进来「啪」地吸上，不用时滑出画面。
+  // 两种版式的工作台一样高，所以时间线（传送带的间距）共用一份。bench 工作台整块窗口，shell 外壳画哪些栏，bubble 气泡最宽多少。
+  const LAYOUTS = {
+    portrait: { w: 1080, h: 1920, bench: { x: 24, y: 430, w: 620, h: 1060 }, shell: { list: false }, bubble: 370 },
+    wide: { w: 2352, h: 1323, bench: { x: 40, y: 24, w: 1840, h: 1060 }, shell: { side: "order", sideW: 200 }, bubble: 620 },
   };
+  const BENCH_H = LAYOUTS.wide.bench.h;
+  const BAR_H = 24 * PLAT_K; // 工作台底边贴着的话术精灵吸附栏
+  let KEY, W, H, BENCH, DOCK, DOCK_OUT, BENCH_OPTS, BUB_MAX, MODES;
+  function useLayout(key) {
+    if (KEY === key) return;
+    KEY = key;
+    ({ w: W, h: H, bench: BENCH, shell: BENCH_OPTS, bubble: BUB_MAX } = LAYOUTS[key]);
+    DOCK = { x: BENCH.x + BENCH.w, y: BENCH.y, w: 412, h: BENCH.h };
+    DOCK_OUT = W - DOCK.x + 40; // 不用时话术精灵在画面右边外面
+    // 每种模式：工作台与话术精灵的透明度、缩放，话术精灵离磁吸位还差多少（dx），换过来用多少秒（cut：快切）
+    MODES = {
+      solo: { chat: { a: 1, s: 1 }, app: { dx: DOCK_OUT, a: 0, s: 1 } },
+      duo: { chat: { a: 1, s: 1 }, app: { dx: 0, a: 1, s: 1 } },
+      end: { chat: { a: 0, s: 0.96 }, app: { dx: 0, a: 0, s: 0.96 }, cut: true },
+      // 换顾客换过来的新画面里话术精灵已经不在（换场盖住了，不用再演一遍滑走）
+      cut: { chat: { a: 1, s: 1 }, app: { dx: DOCK_OUT, a: 0, s: 1 }, jump: true },
+    };
+  }
   const MODE_DUR = 0.45; // 话术精灵滑进 / 滑出的时长
-  const HEART_FLY = 0.35; // 顾客道谢 → 一颗心飞到右上角好评数（到了数字才跳）
-  const CUT = 0.12; // 快切：换顾客、片尾进出原来的那一下；现在这一下被翻页盖住（issue #18），翻页的 from / to 按它算
+  const HEART_FLY = 0.35; // 顾客道谢 → 一颗心飞到好评数（到了数字才跳）
+  const CUT = 0.12; // 快切：换顾客、片尾进出；这一下被换场盖住（TURN），换场的 from / to 按它算
+  const TURN = 0.45; // 换场几秒：旧画面往左淡出，新画面从右边淡入
   const END = 4.5; // 片尾几秒：最后一行字出来以后留 1.6 秒看微信号
-  const HOOK_H = 250; // 开场钩子标题条的高度（画面像素，钉在顶上）
-  const TOPIC_H = 76; // 钩子收起以后一直挂在顶上的题目条（issue #16：任何时刻看一眼都知道讲的是补运费登记）
-  const CAP_BOTTOM = H - 130; // 字幕底边（再往下留给播放器的封面字条）
+  const HOOK_H = 230; // 竖屏：开场钩子占画面顶上多高
+  const CAP_BOTTOM = 1920 - 90; // 竖屏：字幕底边
+  const STRIP = 1100; // 宽屏：工作台下面那一条从哪儿开始（章节、字幕、步骤、钟与好评数都在这里）
   // 聊天栏（消息区 + 输入区）在工作台里的位置：各平台的顶栏、导航栏宽高不一样，按 PlatformChat.dims 量
   function chatRect(plat) {
     const d = globalThis.PlatformChat.dims(plat, BENCH_OPTS);
-    return { x: BENCH.x + d.left * PLAT_K, y: BENCH.y + d.top * PLAT_K, w: BENCH.w - d.left * PLAT_K, h: BENCH.h - d.top * PLAT_K - BAR_H };
+    return { x: BENCH.x + d.left * PLAT_K, y: BENCH.y + d.top * PLAT_K, w: BENCH.w - (d.left + d.sideW) * PLAT_K, h: BENCH.h - d.top * PLAT_K - BAR_H };
   }
 
-  function makeFilm() {
+  function makeFilm(key = "portrait") {
+    useLayout(key);
     const TL = build();
     const { m } = TL;
     const msgsBy = {};
@@ -1082,26 +1031,17 @@
     }
 
     // ---------- 话术精灵主界面里的位置 ----------
+    // 按 ClientPanel.PAINT 的尺寸量：话术行紧跟在二级分类下面，再是收起的两个分类，最后是「＋」（新增话术）
+    const CLOSED = ["退换货", "催退款"];
     function listLayout(r, st) {
-      let y = r.y + 236;
-      const heads = [];
-      const rows = [];
-      heads.push({ y, label: "退换货", open: false });
-      y += 52;
-      heads.push({ y, label: "补运费", open: true });
-      y += 52;
-      st.rows.forEach((row, i) => {
-        rows.push({ y, row, i });
-        y += 104;
-      });
-      heads.push({ y: y + 4, label: "催退款", open: false });
-      y += 60;
-      return { heads, rows, plus: { x: r.x + r.w / 2, y: y + 26 } };
+      const { rowY, rowH } = PANEL().PAINT;
+      const rows = st.rows.map((row, i) => ({ y: r.y + rowY + i * rowH, row, i }));
+      return { rows, plus: { x: r.x + r.w / 2, y: r.y + rowY + rows.length * rowH + 8 + CLOSED.length * 50 + 30 } };
     }
     // 话术行左边那只纸飞机（单击 = 粘贴 + 回车，直接发出）
     function planeAt(lay, u, i = 1) {
       const row = listLayout(lay.app, appAt(u)).rows[i];
-      return row ? { x: lay.app.x + 42, y: row.y + 32 } : { x: lay.app.x + 42, y: lay.app.y + 400 };
+      return { x: lay.app.x + 28, y: row ? row.y + 28 : lay.app.y + 400 };
     }
     // 窄长条里的对话框：和主界面一样宽（左右各留 16），正文框够高，最长的第 6 版话术也不用滚动
     const dialogRect = (r) => {
@@ -1112,6 +1052,8 @@
       d.cancel = { x: d.save.x - 20 - 130, y: d.save.y, w: 130, h: 58 };
       return d;
     };
+    // 右键菜单：三项和客户端一样，编辑在最下面
+    const MENU = { items: ["发送到输入框（双击）", "直接发送（粘贴+回车）", "编辑话术"], dx: 12, dy: 12, w: 244, h: 44 };
     const BODY_SIZE = 27;
     const BODY_LH = 40;
     function resolveRef(ctx, key, lay, u) {
@@ -1122,7 +1064,7 @@
       if (ref === "plane:1") return planeAt(lay, u);
       if (typeof ref === "string" && ref.startsWith("row:")) {
         const row = listLayout(r, appAt(u)).rows[Number(ref.slice(4))];
-        return row ? { x: r.x + 150, y: row.y + 34 } : { x: r.x + r.w / 2, y: r.y + 400 };
+        return row ? { x: r.x + 150, y: row.y + 28 } : { x: r.x + r.w / 2, y: r.y + 400 };
       }
       const d = dialogRect(r);
       if (ref === "dlg:title") return { x: d.title.x + d.title.w * 0.6, y: d.title.y + d.title.h / 2 };
@@ -1130,7 +1072,7 @@
       if (ref === "dlg:save") return { x: d.save.x + d.save.w / 2, y: d.save.y + d.save.h / 2 };
       if (ref === "menu:edit") {
         const p = resolveRef(ctx, { ref: `row:${appAt(u).menu?.row ?? 1}` }, lay, u);
-        return { x: p.x + 110, y: p.y + 38 };
+        return { x: p.x + 110, y: p.y + MENU.dy + 6 + MENU.h * 2.5 };
       }
       if (ref && typeof ref.dlgIdx === "number") {
         // 话术正文里第 n 个字的位置：按鼠标落点那一刻的正文量
@@ -1171,14 +1113,14 @@
     const Z_CHAT = W / (BENCH.w + 30); // 工作台推近到左右刚好放下：≈ 1.66 倍，气泡 28px ≈ 46px（画面宽 1080）
     const HEAD_FOR = 3.5; // 章节标题显示几秒
     const BAND_TOP = 220; // 画面上：章节标题 / 步骤条占的那一条（画布像素）
-    const HEAD_DROP = HOOK_H - 50; // 钩子标题条挂着时，章节标题往下让开这么多
+    const HEAD_DROP = HOOK_H - 20; // 竖屏：钩子挂着时，章节标题往下让开这么多
     const BAND_BOT = 400; // 字幕占的那一块（竖屏字幕会折成两三行）
     const hookOn = (a, b) => m.hook[0] < b && m.hook[1] > a;
-    // 画面顶上被占掉多高（画布像素）：钩子标题条，章节标题，或第三段的步骤条
+    // 画面顶上被占掉多高（画布像素）：钩子、章节标题，或第二段的步骤条
     const topBand = (a, b) => {
       const head = TL.heads.some((h) => h.at < b && h.at + HEAD_FOR > a) || (TL.steps.length > 0 && TL.steps[0].at - 0.4 < b && m.s2[1] + 0.4 > a);
       if (hookOn(a, b)) return head ? BAND_TOP + HEAD_DROP : HOOK_H + 20;
-      return head ? BAND_TOP : TOPIC_H + 20;
+      return head ? BAND_TOP : 40;
     };
     const capOn = (a, b) => TL.caps.some((c) => c.from < b && c.to > a);
     // 包住 T、至少推近到 z 倍的最小取景框（比例同画布），以 T 为中心，推到画布边上就贴边
@@ -1214,7 +1156,7 @@
           return { T: { x: r.x + 16, y: r.y + 176, w: r.w - 32, h: ll.plus.y + 30 - (r.y + 176) }, z: 2.2 };
         case "app:menu": {
           const row = ll.rows[1];
-          return { T: { x: r.x + 16, y: row.y, w: r.w - 32, h: 160 }, z: 2.3 };
+          return { T: { x: r.x + 16, y: row.y, w: r.w - 32, h: 210 }, z: 2.3 };
         }
         case "dlg:title":
           return { T: { x: d.x, y: d.y, w: d.w, h: 300 }, z: 2.2 };
@@ -1222,7 +1164,7 @@
           return { T: { x: d.x, y: d.body.y - 34, w: d.w, h: d.save.y + d.save.h + 16 - (d.body.y - 34) }, z: 2.2 };
         default: {
           const row = target.startsWith("row:") && ll.rows[Number(target.slice(4))];
-          if (row) return { T: { x: r.x + 16, y: row.y, w: r.w - 32, h: 104 }, z: 2.3 };
+          if (row) return { T: { x: r.x + 16, y: row.y, w: r.w - 32, h: 56 }, z: 2.3 };
           throw new Error(`未知镜头 ${target}`);
         }
       }
@@ -1337,26 +1279,20 @@
       track = out;
       return track;
     }
+    // 竖屏跟着镜头表走；宽屏不推近，只有左右：话术精灵不在时工作台摆在正中，它滑进来时一起让到左边
     function camera(u) {
+      if (key === "wide") {
+        const { app } = layoutAt(u);
+        const out = clamp((app.x - recoil(u) - DOCK.x) / DOCK_OUT, 0, 1);
+        return { ...WIDE, x: -out * (W / 2 - BENCH.x - BENCH.w / 2) };
+      }
       const list = cameraTrack();
       return beatAt(list[Math.max(0, lastAt(list, u))], u);
-    }
-
-    // ---------- 背景 ----------
-    function background(ctx, u) {
-      ctx.fillStyle = "#0b0a09";
-      ctx.fillRect(0, 0, W, H);
-      ctx.fillStyle = "rgba(255,255,255,0.045)";
-      const off = (u * 12) % 48;
-      for (let y = -48; y < H + 48; y += 48) for (let x = -48; x < W + 48; x += 48) ctx.fillRect(x + off, y + off * 0.5, 2, 2);
-      glow(ctx, 240, H - 80, 720, "rgba(255,107,44,0.32)", 0.5);
-      glow(ctx, W - 200, 120, 600, "rgba(255,154,92,0.18)", 0.5);
     }
 
     // ---------- 聊天窗 ----------
     const BUB = 28;
     const BUB_LH = 40;
-    const BUB_MAX = 370; // 聊天栏约 540 宽：头像 + 气泡最宽 370，对面还留一截空
     function msgHeight(ctx, x) {
       const noteH = x.note ? 34 : 0;
       if (x.side === "time") return 44;
@@ -1504,11 +1440,22 @@
       drawSession(ctx, r, s, u, r.a, r.s * hop, press);
     }
     // 一个聊天窗（工作台外壳 + 消息 + 输入框）：r 是聊天栏的位置，s 是哪位顾客（id / who / plat / at）
+    // 半透明的窗口先整个画在另一张画布上再贴过来：不然外壳、灯光、气泡一层层透出来
     function drawSession(ctx, r, s, u, alpha, scale, press) {
+      if (alpha <= 0.01) return;
+      if (alpha < 0.995) {
+        const g = ghost(ctx);
+        drawSession(g, r, s, u, 1, scale, press);
+        ctx.save();
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.globalAlpha *= alpha;
+        ctx.drawImage(g.canvas, 0, 0);
+        ctx.restore();
+        return;
+      }
       const nick = s.who.split(" · ")[1];
       const sk = skin(s.plat);
       ctx.save();
-      ctx.globalAlpha = alpha;
       scaleAt(ctx, r.x + r.w / 2, r.y + r.h / 2, scale);
       const swap = sm(s.at, s.at + 0.35, u);
       const inp = inputAt(s.id, u);
@@ -1518,9 +1465,9 @@
       ctx.save();
       ctx.translate(r.x, r.y);
       ctx.scale(PLAT_K, PLAT_K);
-      globalThis.PlatformChat.draw(ctx, s.plat, { x: 0, y: 0, w: r.w / PLAT_K, h: r.h / PLAT_K }, {
+      const shell = globalThis.PlatformChat.draw(ctx, s.plat, { x: 0, y: 0, w: r.w / PLAT_K, h: r.h / PLAT_K }, {
         ...BENCH_OPTS, customer: nick, headH: 41, inputH: ih / PLAT_K, typing: !!inp.text, press,
-        shops: PLAT_SHOPS, active: 0, bar: s.id !== "A", frame: "#3f3f3f",
+        shops: PLAT_SHOPS, active: 0, bar: s.id !== "A", frame: LINE,
       });
       ctx.restore();
       // 消息区
@@ -1563,6 +1510,15 @@
         ctx.fillStyle = "#1a1a1a";
         ctx.fillRect(r.x + 28 + c.x + 2, ty + (c.li - (tl.lines.length - show)) * 36 + 5, 2.5, 27);
       }
+      // 夜里：平台窗口整个被台灯照暖
+      if (THEME === "dark") {
+        const { x, y: wy, w, h } = shell.win;
+        ctx.translate(r.x, r.y);
+        ctx.scale(PLAT_K, PLAT_K);
+        rr(ctx, x, wy, w, h + (s.id !== "A" ? BAR_H / PLAT_K : 0), 4);
+        ctx.clip();
+        globalThis.PlatformChat.lamplight(ctx, { x, y: wy, w, h: h + BAR_H / PLAT_K });
+      }
       ctx.restore();
     }
     // 漫长的等待：消息区压暗，钟飞快地转，时间一路往上跳
@@ -1601,230 +1557,94 @@
       };
       hand(((mins / 60) % 12) * (Math.PI / 6), 44, 8);
       hand((mins % 60) * (Math.PI / 30), 66, 5);
-      text(ctx, w.label, cx, cy - 140, { size: 32, weight: 700, color: FG });
-      text(ctx, clockLabel(mins), cx, cy + 140, { size: 52, weight: 700, color: ACCENT_HOT, font: MONO });
+      text(ctx, w.label, cx, cy - 140, { size: 32, weight: 700, color: "#f5f5f5" });
+      text(ctx, clockLabel(mins), cx, cy + 140, { size: 52, weight: 700, color: "#ff9a5c", font: MONO });
       // 三个「……」轮流跳
       for (let i = 0; i < 3; i++) {
         const b = Math.max(0, Math.sin(u * 6 - i * 0.8));
         ctx.beginPath();
         ctx.arc(cx - 24 + i * 24, cy + 200 - b * 8, 6, 0, Math.PI * 2);
-        ctx.fillStyle = MUTED;
+        ctx.fillStyle = "#b8b8b8";
         ctx.fill();
       }
       ctx.restore();
     }
 
-    // ---------- 话术精灵主界面（客户端白色主题的复刻） ----------
+    // ---------- 话术精灵主界面：client-panel.js 的画布版，这里只加「＋」、右键菜单和编辑窗 ----------
     function drawApp(ctx, lay, u, cursor) {
       const r = lay.app;
-      if (r.a <= 0.01 || r.x > W || r.y > H) return;
+      if (r.a <= 0.01) return;
       const st = appAt(u);
-      ctx.save();
-      ctx.globalAlpha = r.a;
-      scaleAt(ctx, r.x + r.w / 2, r.y + r.h / 2, r.s);
-      rr(ctx, r.x, r.y, r.w, r.h, 10);
-      ctx.fillStyle = P.frame;
-      ctx.fill();
-      ctx.save();
-      rr(ctx, r.x, r.y, r.w, r.h, 10);
-      ctx.clip();
-      // 标题栏：小精灵 + 名字，右边磁吸 / 置顶 / 最小化
-      if (logo.complete && logo.naturalWidth) ctx.drawImage(logo, r.x + 18, r.y + 12, 30, 34);
-      text(ctx, "话术精灵", r.x + 58, r.y + 30, { size: 24, weight: 700, color: P.ink, align: "left" });
-      ctx.strokeStyle = P.base;
-      ctx.lineWidth = 2.2;
-      ctx.lineCap = "round";
-      const ix = r.x + r.w - 128;
-      ctx.beginPath();
-      ctx.arc(ix, r.y + 26, 9, Math.PI, 0);
-      ctx.moveTo(ix - 9, r.y + 26);
-      ctx.lineTo(ix - 9, r.y + 36);
-      ctx.moveTo(ix + 9, r.y + 26);
-      ctx.lineTo(ix + 9, r.y + 36);
-      ctx.moveTo(ix + 40, r.y + 18);
-      ctx.lineTo(ix + 40, r.y + 38);
-      ctx.moveTo(ix + 32, r.y + 26);
-      ctx.lineTo(ix + 48, r.y + 26);
-      ctx.moveTo(ix + 76, r.y + 30);
-      ctx.lineTo(ix + 94, r.y + 30);
-      ctx.stroke();
-      // 页签
-      const tabW = Math.min(150, (r.w - 40) / 3);
-      ["团队话术", "个人话术", "离线话术"].forEach((label, i) => {
-        const tx = r.x + 20 + i * tabW;
-        if (i === 0) {
-          ctx.beginPath();
-          ctx.moveTo(tx, r.y + 108);
-          ctx.lineTo(tx, r.y + 64);
-          ctx.lineTo(tx + tabW - 10, r.y + 64);
-          ctx.lineTo(tx + tabW - 10, r.y + 108);
-          ctx.fillStyle = P.paper;
-          ctx.fill();
-          ctx.lineWidth = 2;
-          ctx.strokeStyle = P.ink;
-          ctx.stroke();
-        }
-        text(ctx, label, tx + (tabW - 10) / 2, r.y + 88, { size: 22, weight: i === 0 ? 700 : 500, color: i === 0 ? P.ink : P.muted });
-      });
-      ctx.fillStyle = P.paper;
-      ctx.fillRect(r.x, r.y + 108, r.w, r.h - 108);
-      ctx.fillStyle = P.base;
-      ctx.fillRect(r.x, r.y + 107, 20, 1.5);
-      ctx.fillRect(r.x + 10 + tabW, r.y + 107, r.w - 10 - tabW, 1.5);
-      // 套名 + 0–9 套号（窄长条里套号挨紧一点）
-      text(ctx, "默认话术", r.x + 24, r.y + 141, { size: 21, color: P.muted, align: "left" });
-      const setStep = Math.min(44, (r.w - 130) / 10);
-      for (let i = 0; i < 10; i++) {
-        const dx = r.x + 122 + i * setStep;
-        if (i === 0) {
-          rr(ctx, dx - 4, r.y + 122, 36, 38, 6);
-          ctx.fillStyle = P.peach;
-          ctx.fill();
-          ctx.lineWidth = 2;
-          ctx.strokeStyle = P.ink;
-          ctx.stroke();
-        }
-        text(ctx, String(i), dx + 14, r.y + 142, { size: 21, weight: i === 0 ? 700 : 400, color: i === 0 ? P.ink : P.digit, font: MONO });
-      }
-      // 一级分类
-      ["售前", "售后", "物流"].forEach((label, i) => {
-        const cx = r.x + 24 + i * 100;
-        rr(ctx, cx, r.y + 176, 86, 40, 7);
-        ctx.fillStyle = i === 1 ? P.peach : P.chip;
-        ctx.fill();
-        ctx.lineWidth = i === 1 ? 2 : 1;
-        ctx.strokeStyle = i === 1 ? P.ink : P.chipLine;
-        ctx.stroke();
-        text(ctx, label, cx + 43, r.y + 197, { size: 21, weight: i === 1 ? 700 : 500, color: P.ink });
-      });
-      // 二级分类 + 话术行
+      const over = (x, y, w, h) => !!cursor && cursor.x > x && cursor.x < x + w && cursor.y > y && cursor.y < y + h;
       const ll = listLayout(r, st);
-      ll.heads.forEach((h) => {
-        if (h.open) {
-          ctx.fillStyle = P.peach;
-          ctx.fillRect(r.x + 16, h.y, r.w - 32, 42);
-        }
-        ctx.fillStyle = P.lv2Line;
-        ctx.fillRect(r.x + 16, h.y + 42, r.w - 32, 1);
-        text(ctx, h.open ? "▾" : "▸", r.x + 34, h.y + 22, { size: 20, color: P.lv2Line });
-        text(ctx, h.label, r.x + 56, h.y + 22, { size: 22, weight: 700, color: P.ink, align: "left" });
+      const docked = TL.scenes[Math.max(0, lastAt(TL.scenes, u))];
+      const busy = st.menu || st.dialog;
+      ctx.save();
+      ctx.globalAlpha *= r.a;
+      scaleAt(ctx, r.x + r.w / 2, r.y + r.h / 2, r.s);
+      PANEL().paint(ctx, THEME, r, {
+        set: 0,
+        chips: ["售前", "售后", "物流"],
+        chip: 1,
+        section: "补运费",
+        closed: CLOSED,
+        rows: ll.rows.map(({ y, row, i }) => ({
+          title: row.title,
+          text: row.text.replace(/\n/g, " "),
+          selected: st.sel === i,
+          hover: !busy && over(r.x, y, r.w, PANEL().PAINT.rowH),
+          flash: st.flash && st.flash.i === i ? 1 - clamp((u - st.flash.at) / 1.2, 0, 1) : 0,
+        })),
+        snap: docked.mode === "duo" ? 1 - clamp((u - docked.at - MODE_DUR) / 0.6, 0, 1) : 0,
       });
-      ll.rows.forEach(({ y, row, i }) => {
-        const x0 = r.x + 16;
-        const rw = r.w - 32;
-        if (st.sel === i) {
-          rr(ctx, x0, y + 2, rw, 98, 6);
-          ctx.fillStyle = P.hover;
-          ctx.fill();
-          ctx.lineWidth = 2;
-          ctx.strokeStyle = P.focus;
-          ctx.stroke();
-        }
-        if (st.flash && st.flash.i === i) {
-          const f = 1 - clamp((u - st.flash.at) / 1.2, 0, 1);
-          if (f > 0) {
-            rr(ctx, x0, y + 2, rw, 98, 6);
-            ctx.fillStyle = `rgba(255,107,44,${0.28 * f})`;
-            ctx.fill();
-          }
-        }
-        rr(ctx, x0 + 12, y + 18, 28, 28, 5);
-        ctx.fillStyle = P.badge;
-        ctx.fill();
-        ctx.lineWidth = 1.2;
-        ctx.strokeStyle = P.chipLine;
-        ctx.stroke();
-        plane(ctx, x0 + 26, y + 32, 18, P.hot);
-        text(ctx, `${i + 1}.`, x0 + 52, y + 33, { size: 22, color: P.digit, align: "left", font: MONO });
-        text(ctx, row.title, x0 + 84, y + 33, { size: 24, weight: 700, color: P.title, align: "left" });
-        const al = layout(ctx, row.text.replace(/\n/g, " "), rw - 70, 21);
-        drawLayout(ctx, al, x0 + 52, y + 50, 28, { size: 21, color: P.answer, maxLines: 2 });
-        ctx.fillStyle = "#e5eaf0";
-        ctx.fillRect(x0, y + 102, rw, 1);
-      });
-      // ⊕
+      // ＋：新增话术
       ctx.beginPath();
       ctx.arc(ll.plus.x, ll.plus.y, 17, 0, Math.PI * 2);
-      ctx.lineWidth = 2;
-      ctx.strokeStyle = P.box;
-      ctx.stroke();
-      ctx.fillStyle = P.box;
-      ctx.fillRect(ll.plus.x - 8, ll.plus.y - 1, 16, 2.5);
-      ctx.fillRect(ll.plus.x - 1, ll.plus.y - 8, 2.5, 16);
-      // 搜索行 + 底栏
-      const sy = r.y + r.h - 106;
-      rr(ctx, r.x + 16, sy, r.w - 32, 48, 8);
-      ctx.fillStyle = "#fff";
-      ctx.fill();
-      ctx.lineWidth = 1.2;
-      ctx.strokeStyle = P.chipLine;
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(r.x + 44, sy + 22, 9, 0, Math.PI * 2);
-      ctx.moveTo(r.x + 51, sy + 29);
-      ctx.lineTo(r.x + 58, sy + 36);
-      ctx.strokeStyle = P.muted;
-      ctx.lineWidth = 2.4;
-      ctx.stroke();
-      text(ctx, "Alt+Q 定位搜索栏", r.x + 72, sy + 25, { size: 20, color: P.muted, align: "left" });
-      rr(ctx, r.x + r.w - 104, sy + 8, 72, 32, 6);
-      ctx.fillStyle = P.chip;
-      ctx.fill();
-      text(ctx, "全部", r.x + r.w - 68, sy + 25, { size: 19, color: P.ink });
-      text(ctx, L.wechat, r.x + 20, r.y + r.h - 28, { size: 19, color: P.muted, align: "left" });
-      if (logo.complete && logo.naturalWidth) ctx.drawImage(logo, r.x + r.w - 46, r.y + r.h - 50, 26, 29);
-      // 右键菜单
-      if (st.menu) {
-        const p = resolveRef(ctx, { ref: `row:${st.menu.row}` }, lay, u);
-        const mx = p.x + 20;
-        const my = p.y + 10;
-        rr(ctx, mx, my, 190, 112, 8);
-        ctx.fillStyle = "#fff";
-        ctx.fill();
-        ctx.lineWidth = 1.5;
-        ctx.strokeStyle = P.box;
-        ctx.stroke();
-        ["编辑话术", "删除"].forEach((label, i) => {
-          const hot = cursor && cursor.x > mx && cursor.x < mx + 190 && cursor.y > my + 6 + i * 50 && cursor.y < my + 56 + i * 50;
-          if (hot) {
-            ctx.fillStyle = P.peach;
-            ctx.fillRect(mx + 4, my + 6 + i * 50, 182, 50);
-          }
-          text(ctx, label, mx + 24, my + 31 + i * 50, { size: 22, color: P.ink, align: "left" });
-        });
-      }
-      if (st.dialog) drawDialog(ctx, r, st.dialog, u, cursor);
-      ctx.restore();
-      ctx.lineWidth = 2;
-      ctx.strokeStyle = P.box;
-      rr(ctx, r.x, r.y, r.w, r.h, 10);
-      ctx.stroke();
-      ctx.restore();
-    }
-    // 新增 / 编辑话术的对话框：标题一行、内容多行、保存
-    function drawDialog(ctx, r, dg, u, cursor) {
-      const d = dialogRect(r);
-      ctx.fillStyle = "rgba(42,26,18,0.28)";
-      ctx.fillRect(r.x, r.y, r.w, r.h);
-      rr(ctx, d.x, d.y, d.w, d.h, 10);
       ctx.fillStyle = P.paper;
       ctx.fill();
       ctx.lineWidth = 2;
       ctx.strokeStyle = P.ink;
       ctx.stroke();
+      ctx.fillStyle = P.ink;
+      ctx.fillRect(ll.plus.x - 8, ll.plus.y - 1.2, 16, 2.4);
+      ctx.fillRect(ll.plus.x - 1.2, ll.plus.y - 8, 2.4, 16);
+      // 小精灵的家在右下角
+      if (logo.complete && logo.naturalWidth) ctx.drawImage(logo, r.x + r.w - 48, r.y + r.h - 56, 32, 36);
+      if (st.menu) {
+        const p = resolveRef(ctx, { ref: `row:${st.menu.row}` }, lay, u);
+        const x = p.x + MENU.dx;
+        const y = p.y + MENU.dy;
+        PANEL().inkBox(ctx, x, y, MENU.w, MENU.items.length * MENU.h + 12, { fill: P.paper, stroke: P.ink });
+        MENU.items.forEach((label, i) => {
+          const iy = y + 6 + i * MENU.h;
+          if (over(x, iy, MENU.w, MENU.h)) {
+            ctx.fillStyle = P.peach;
+            ctx.fillRect(x + 4, iy, MENU.w - 8, MENU.h);
+          }
+          text(ctx, label, x + 16, iy + MENU.h / 2 + 1, { size: 20, color: P.ink, align: "left" });
+        });
+      }
+      if (st.dialog) drawDialog(ctx, r, st.dialog, u, over);
+      ctx.restore();
+    }
+    // 新增 / 编辑话术的窗口：问句一行、答案多行、保存
+    function drawDialog(ctx, r, dg, u, over) {
+      const d = dialogRect(r);
+      const box = PANEL().inkBox;
+      ctx.save();
+      ctx.globalAlpha *= 0.72;
+      ctx.fillStyle = P.frame;
+      ctx.fillRect(r.x + 4, r.y + 4, r.w - 8, r.h - 8);
+      ctx.restore();
+      box(ctx, d.x, d.y, d.w, d.h, { fill: P.paper, stroke: P.ink, line: 2.6, r: 12 });
       text(ctx, dg.mode, d.x + 20, d.y + 44, { size: 28, weight: 800, color: P.ink, align: "left" });
       text(ctx, "×", d.x + d.w - 30, d.y + 42, { size: 34, color: P.muted });
-      text(ctx, "标题", d.x + 20, d.y + 94, { size: 21, color: P.muted, align: "left" });
-      text(ctx, "内容", d.x + 20, d.y + 204, { size: 21, color: P.muted, align: "left" });
+      text(ctx, "问句", d.x + 20, d.y + 94, { size: 21, color: P.muted, align: "left" });
+      text(ctx, "答案", d.x + 20, d.y + 204, { size: 21, color: P.muted, align: "left" });
       const blink = Math.floor(u * 2.4) % 2 === 0;
-      [["title", d.title], ["body", d.body]].forEach(([field, box]) => {
-        rr(ctx, box.x, box.y, box.w, box.h, 8);
-        ctx.fillStyle = "#fff";
-        ctx.fill();
+      [["title", d.title], ["body", d.body]].forEach(([field, b]) => {
         const on = dg.caret === field;
-        ctx.lineWidth = on ? 2.5 : 1.2;
-        ctx.strokeStyle = on ? P.focus : P.chipLine;
-        ctx.stroke();
+        box(ctx, b.x, b.y, b.w, b.h, { fill: P.frame, stroke: on ? P.cloud : P.sep, line: on ? 2.6 : 1.5 });
       });
       const tl = layout(ctx, dg.title, d.title.w - 36, 26, 700);
       drawLayout(ctx, tl, d.title.x + 18, d.title.y + 9, 40, { size: 26, weight: 700, color: P.title });
@@ -1834,31 +1654,16 @@
         ctx.fillRect(d.title.x + 18 + c.x + 1, d.title.y + 15, 2.5, 28);
       }
       const bl = layout(ctx, dg.body, d.body.w - 36, BODY_SIZE);
-      ctx.save();
-      ctx.beginPath();
-      ctx.rect(d.body.x, d.body.y + 2, d.body.w, d.body.h - 4);
-      ctx.clip();
-      drawLayout(ctx, bl, d.body.x + 18, d.body.y + 14, BODY_LH, { size: BODY_SIZE, color: P.answer });
+      drawLayout(ctx, bl, d.body.x + 18, d.body.y + 14, BODY_LH, { size: BODY_SIZE, color: P.ink });
       if (dg.caret === "body" && blink) {
         const c = caretAt(bl, dg.ci, BODY_LH);
         ctx.fillStyle = P.ink;
         ctx.fillRect(d.body.x + 18 + c.x + 1, d.body.y + 14 + c.y + 6, 2.5, 28);
       }
-      ctx.restore();
-      text(ctx, `${bl.n} 字`, d.body.x + d.body.w, d.body.y + d.body.h + 22, { size: 18, color: P.muted, align: "right", font: MONO });
-      rr(ctx, d.cancel.x, d.cancel.y, d.cancel.w, d.cancel.h, 8);
-      ctx.lineWidth = 1.5;
-      ctx.strokeStyle = P.chipLine;
-      ctx.stroke();
+      box(ctx, d.cancel.x, d.cancel.y, d.cancel.w, d.cancel.h, { fill: P.paper, stroke: P.sep });
       text(ctx, "取消", d.cancel.x + d.cancel.w / 2, d.cancel.y + 30, { size: 23, color: P.ink });
-      const hot = cursor && cursor.x > d.save.x && cursor.x < d.save.x + d.save.w && cursor.y > d.save.y && cursor.y < d.save.y + d.save.h;
-      rr(ctx, d.save.x, d.save.y, d.save.w, d.save.h, 8);
-      ctx.fillStyle = hot ? "#ffd2b3" : P.peach;
-      ctx.fill();
-      ctx.lineWidth = 2;
-      ctx.strokeStyle = P.ink;
-      ctx.stroke();
-      text(ctx, "保存", d.save.x + d.save.w / 2, d.save.y + 30, { size: 24, weight: 800, color: P.hot });
+      box(ctx, d.save.x, d.save.y, d.save.w, d.save.h, { fill: P.fill, stroke: P.ink, line: over(d.save.x, d.save.y, d.save.w, d.save.h) ? 3.4 : 2 });
+      text(ctx, "保存", d.save.x + d.save.w / 2, d.save.y + 30, { size: 24, weight: 800, color: P.onFill });
     }
 
     // 鼠标箭头 + 点击涟漪
@@ -1884,7 +1689,7 @@
       if (!cur || cur.a <= 0) return;
       const down = TL.clicks.some((c) => u >= c.at && u < c.at + 0.1) ? 0.9 : 1;
       ctx.save();
-      ctx.globalAlpha = cur.a;
+      ctx.globalAlpha *= cur.a;
       ctx.translate(cur.x, cur.y);
       ctx.scale(1.5 * down, 1.5 * down);
       ctx.beginPath();
@@ -1920,7 +1725,7 @@
         ctx.globalAlpha *= clamp(k * 6, 0, 1) * (1 - sm(0.8, 1, k));
         scaleAt(ctx, x, y, lerp(1, 0.75, e));
         rr(ctx, x - 150, y - 34, 300, 68, 10);
-        ctx.fillStyle = P.hover;
+        ctx.fillStyle = P.paper;
         ctx.fill();
         ctx.lineWidth = 3;
         ctx.strokeStyle = ACCENT;
@@ -1951,13 +1756,9 @@
       const z = W / cam.w;
       const x = clamp((lay.chat.x + lay.chat.w + 4 - cam.x) * z, 170, W - 170);
       const y = clamp((lay.chat.y + 46 - cam.y) * z, 170, H - 330);
-      if (k < 0.18) {
-        ctx.fillStyle = `rgba(255,236,200,${0.22 * (1 - k / 0.18)})`;
-        ctx.fillRect(0, 0, W, H);
-      }
-      glow(ctx, x, y, 260 * pop, "rgba(255,200,80,0.9)", 0.55 * a);
+      glow(ctx, x, y, 260 * pop, "255,200,80", 0.55 * a);
       ctx.save();
-      ctx.globalAlpha = a;
+      ctx.globalAlpha *= a;
       ctx.translate(x, y);
       ctx.scale(pop, pop);
       ctx.rotate(Math.sin(k * 14) * 0.08 * (1 - clamp(k, 0, 1)));
@@ -1998,7 +1799,7 @@
       ctx.restore();
       const label = b.n > 1 ? `${b.label} ×${b.n}` : b.label;
       ctx.save();
-      ctx.globalAlpha = a;
+      ctx.globalAlpha *= a;
       setFont(ctx, 44, 800);
       const tw = ctx.measureText(label).width + 48;
       const lx = clamp(x, tw / 2 + 24, W - tw / 2 - 24);
@@ -2010,126 +1811,126 @@
       ctx.restore();
     }
 
-    // 第三段的步骤条：新增话术 → 编辑话术 → 单击话术 → 发送话术（镜头外那一层，钉在画面顶上正中）
+    // ---------- 镜头外那一层的字：竖屏在画面上下两头（后面的画面先擦淡，见 bands），宽屏都在工作台下面那一条里 ----------
+    const WIDE_KEY = key === "wide";
+    const STRIP_MID = 1212; // 宽屏那一条的正中
+    const HEAD_W = 660; // 宽屏：左边留给章节标题这么宽，其余的摆在它右边
+    const stripX = (HEAD_W + W - 60) / 2;
+    const headSpan = (h, i) => {
+      const next = TL.heads[i + 1];
+      let until = Math.min(next ? next.at : m.rush[0], h.at + HEAD_FOR);
+      // 第二段的步骤条占同一条：它一出来章节标题就让开；宽屏的长字幕也一样
+      const others = [TL.steps[0].at - 0.4, ...(WIDE_KEY ? TL.caps.map((c) => c.from) : [])];
+      for (const at of others) if (h.at < at && until > at) until = at - 0.1;
+      return [h.at, until + 0.1];
+    };
+    const headA = (u) => TL.heads.reduce((a, h, i) => Math.max(a, win(u, ...headSpan(h, i), 0.35)), 0);
+    const stepsA = (u) => win(u, TL.steps[0].at - 0.4, m.s2[1] + 0.4, 0.3);
+    const hookA = (u) => 1 - sm(m.hook[1], m.hook[1] + 0.45, u);
+    const capA = (u) => TL.caps.reduce((a, c) => Math.max(a, win(u, c.from, c.to, 0.3)), 0);
+
+    // 擦掉字后面的画面：竖屏擦上下两头，宽屏把工作台下面那一条整个擦干净（窗口滑到那里就没了）
+    function bands(ctx, u) {
+      const wipe = (y0, y1, a) => {
+        if (a <= 0) return;
+        const g = ctx.createLinearGradient(0, y0, 0, y1); // y0 一头全擦，到 y1 一点不擦
+        g.addColorStop(0, `rgba(0,0,0,${a})`);
+        g.addColorStop(0.72, `rgba(0,0,0,${a * 0.94})`);
+        g.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = g;
+        ctx.fillRect(0, Math.min(y0, y1), W, Math.abs(y1 - y0));
+      };
+      ctx.save();
+      ctx.globalCompositeOperation = "destination-out";
+      if (WIDE_KEY) {
+        wipe(STRIP + 24, STRIP - 8, 1);
+        ctx.fillStyle = "#000";
+        ctx.fillRect(0, STRIP + 24, W, H);
+      } else {
+        wipe(0, HOOK_H + 290, hookA(u));
+        wipe(0, 250, Math.max(headA(u), stepsA(u)));
+        wipe(H, H - 420, capA(u));
+      }
+      ctx.restore();
+    }
+
+    // 第二段的步骤条：新增话术 → 编辑话术 → 单击话术 → 发送话术
     function drawSteps(ctx, lay, u) {
-      if (!TL.steps.length || u < TL.steps[0].at - 0.4 || u > m.s2[1] + 0.4) return;
-      const a = win(u, TL.steps[0].at - 0.4, m.s2[1] + 0.4, 0.3) * lay.app.a;
+      const a = stepsA(u) * lay.app.a;
+      if (a <= 0) return;
       const cur = TL.steps[Math.max(0, lastAt(TL.steps, u))].n;
       const labels = ["新增话术", "编辑话术", "单击话术", "发送话术"];
-      const x0 = (W - 3 * 206 - 190) / 2;
       ctx.save();
-      ctx.globalAlpha = a;
+      ctx.globalAlpha *= a;
+      ctx.translate(W / 2, WIDE_KEY ? STRIP_MID : 110);
+      if (WIDE_KEY) ctx.scale(1.35, 1.35);
       labels.forEach((label, i) => {
-        const x = x0 + i * 206;
+        const x = (i - 1.5) * 206;
         const on = i === cur;
         const done = i < cur;
-        rr(ctx, x, 96, 190, 52, 26);
-        ctx.fillStyle = on ? ACCENT : done ? "rgba(40,20,10,.85)" : "rgba(14,12,11,.85)";
+        rr(ctx, x - 95, -26, 190, 52, 26);
+        ctx.fillStyle = on ? ACCENT : SURFACE;
         ctx.fill();
         ctx.lineWidth = 1.5;
-        ctx.strokeStyle = on || done ? ACCENT : "#3f3f3f";
+        ctx.strokeStyle = on || done ? ACCENT : LINE;
         ctx.stroke();
-        text(ctx, `${done ? "✓" : i + 1} ${label}`, x + 95, 123, { size: 28, weight: 700, color: on ? "#fff" : done ? ACCENT_HOT : MUTED });
+        text(ctx, `${done ? "✓" : i + 1} ${label}`, x, 1, { size: 28, weight: 700, color: on ? "#fff" : done ? HOT : MUTED });
       });
       ctx.restore();
     }
 
-    // 章节标题（左上角，每章开头亮 HEAD_FOR 秒，不一直压在推近的画面上）与字幕（下方）
+    // 章节标题：每章开头亮 HEAD_FOR 秒
     function drawHead(ctx, u) {
       const i = lastAt(TL.heads, u);
       if (i < 0) return;
       const h = TL.heads[i];
-      const next = TL.heads[i + 1];
-      let until = Math.min(next ? next.at : m.rush[0], h.at + HEAD_FOR);
-      const steps0 = TL.steps.length ? TL.steps[0].at - 0.4 : Infinity; // 第二段的步骤条占同一条：它一出来章节标题就让开
-      if (h.at < steps0 && until > steps0) until = steps0 - 0.1;
-      const a = win(u, h.at, until + 0.1, 0.35);
+      const a = win(u, ...headSpan(h, i), 0.35);
       if (a <= 0) return;
       const slide = (1 - sm(h.at, h.at + 0.5, u, easeOut)) * -40;
       ctx.save();
-      ctx.globalAlpha = a;
-      ctx.translate(0, HEAD_DROP * (1 - sm(m.hook[1], m.hook[1] + 0.45, u))); // 钩子标题条挂着：章节标题挪到它下面，跟着它收起来
-      setFont(ctx, 46, 800);
-      rr(ctx, 60 + slide, 88, 98 + ctx.measureText(h.text).width + 28, 66, 12);
-      ctx.fillStyle = "rgba(10,9,8,.82)";
-      ctx.fill();
-      rr(ctx, 72 + slide, 98, 72, 46, 8);
+      ctx.globalAlpha *= a;
+      // 竖屏：钩子还挂着就排在它下面，跟着它收起来
+      ctx.translate(slide, WIDE_KEY ? STRIP_MID : 110 + HEAD_DROP * hookA(u));
+      rr(ctx, 60, -23, 72, 46, 8);
       ctx.fillStyle = ACCENT;
       ctx.fill();
-      text(ctx, h.n, 108 + slide, 122, { size: 30, weight: 800, color: "#000", font: MONO });
-      text(ctx, h.text, 158 + slide, 122, { size: 46, weight: 800, color: FG, align: "left" });
+      text(ctx, h.n, 96, 1, { size: 30, weight: 800, color: "#2a1a12", font: MONO });
+      text(ctx, h.text, 150, 1, { size: 44, weight: 800, align: "left" });
       ctx.restore();
     }
     function drawCaps(ctx, u) {
       for (const c of TL.caps) {
-        if (u < c.from || u > c.to) continue;
         const a = win(u, c.from, c.to, 0.3);
+        if (a <= 0) continue;
         const lift = (1 - sm(c.from, c.from + 0.35, u, easeOut)) * 16;
         const note = c.tone === "note";
+        const size = WIDE_KEY ? 54 : 48;
+        const lh = 66;
+        const lay = layout(ctx, c.text, WIDE_KEY ? W - 240 : 920, size, 700);
+        const top = (WIDE_KEY ? STRIP_MID - (lay.lines.length * lh) / 2 : CAP_BOTTOM - lay.lines.length * lh) + lift;
         ctx.save();
-        ctx.globalAlpha = a;
-        // 竖屏一行放不下：按 920 宽折行，每行居中，底边钉在 CAP_BOTTOM
-        const lay = layout(ctx, c.text, 920, 48, 700);
-        const tw = lay.w + 60;
-        const th = lay.lines.length * 66 + 22;
-        const y = CAP_BOTTOM - th + lift;
-        rr(ctx, W / 2 - tw / 2, y, tw, th, 12);
-        ctx.fillStyle = note ? "rgba(255,107,44,.94)" : "rgba(0,0,0,.8)";
-        ctx.fill();
-        if (!note) {
-          ctx.fillStyle = ACCENT;
-          ctx.fillRect(W / 2 - tw / 2, y, 6, th);
-        }
+        ctx.globalAlpha *= a;
         lay.lines.forEach((line, li) => {
-          const str = line.items.map((it) => it.c).join("");
-          text(ctx, str, W / 2, y + 11 + li * 66 + 34, { size: 48, weight: 700, color: note ? "#fff" : FG });
+          text(ctx, line.items.map((it) => it.c).join(""), W / 2, top + li * lh + lh / 2, { size, weight: 700, color: note ? HOT : FG });
         });
         ctx.restore();
       }
     }
 
-    // 钩子标题条（issue #16）：没有片头了，钩子问话从第 0 秒起就钉在画面顶上，和聊天窗同时在画面里；
-    // 期号、题目、简介与署名挤在它上下两行小字里（字一个不少）。第一次干等开始时（m.hook 结束）收成一条细的题目条，
-    // 只剩「知识分享 01 · 补运费登记案例」，从此一直挂到片尾——任何时刻看一眼都知道这条片子讲的是补运费登记，又不压聊天窗。
-    // 竖屏一行放下整句：「一句一句」橙色
-    function hookLine(ctx, y, size, alpha) {
+    // 开场的钩子问话（issue #16）：从第 0 秒起就和聊天窗同时在画面里，第一次干等开始时收起来
+    function drawHook(ctx, u) {
+      const a = hookA(u);
+      if (a <= 0) return;
+      const size = 64;
       setFont(ctx, size, 900);
       const ws = L.hook.map((part) => ctx.measureText(part).width);
-      let x = W / 2 - ws.reduce((p, q) => p + q, 0) / 2;
+      let x = (WIDE_KEY ? stripX : W / 2) - ws.reduce((p, q) => p + q, 0) / 2;
+      const y = WIDE_KEY ? STRIP_MID - 24 : 84;
       L.hook.forEach((part, i) => {
-        text(ctx, part, x, y, { size, weight: 900, color: i === 1 ? ACCENT : FG, align: "left", alpha });
+        text(ctx, part, x, y, { size, weight: 900, color: i === 1 ? HOT : FG, align: "left", alpha: a });
         x += ws[i];
       });
-    }
-    function drawHook(ctx, u) {
-      const k = sm(m.hook[1], m.hook[1] + 0.45, u); // 0：钩子大条；1：题目细条
-      const bandH = lerp(HOOK_H, TOPIC_H, k);
-      ctx.save();
-      const g = ctx.createLinearGradient(0, 0, 0, bandH);
-      g.addColorStop(0, "rgba(10,9,8,.96)");
-      g.addColorStop(0.8, "rgba(10,9,8,.9)");
-      g.addColorStop(1, "rgba(10,9,8,0)");
-      ctx.fillStyle = g;
-      ctx.fillRect(0, 0, W, bandH);
-      if (k < 1) {
-        text(ctx, `知识分享 01 · ${L.title}`, 48, 52, { size: 30, weight: 800, color: ACCENT_HOT, align: "left", alpha: 1 - k });
-        text(ctx, "话术精灵 · SoftTalk", W - 48, 52, { size: 26, weight: 600, color: DIM, align: "right", alpha: 1 - k });
-        hookLine(ctx, 128 - k * 60, 64, 1 - k);
-        text(ctx, L.intro, W / 2, 194 - k * 100, { size: 28, color: MUTED, alpha: 1 - k });
-      }
-      if (k > 0) {
-        ctx.globalAlpha = k;
-        const tag = "知识分享 01";
-        setFont(ctx, 24, 800);
-        const tw = ctx.measureText(tag).width + 28;
-        rr(ctx, 44, 18, tw, 40, 20);
-        ctx.fillStyle = ACCENT;
-        ctx.fill();
-        text(ctx, tag, 44 + tw / 2, 39, { size: 24, weight: 800, color: "#000" });
-        text(ctx, L.title, 44 + tw + 18, 38, { size: 40, weight: 800, color: FG, align: "left" });
-        text(ctx, "话术精灵", W - 44, 38, { size: 26, weight: 600, color: DIM, align: "right" });
-      }
-      ctx.restore();
+      text(ctx, L.intro, WIDE_KEY ? stripX : W / 2, y + 68, { size: 30, color: MUTED, alpha: a });
     }
 
     // ---------- 一窗接一窗与机枪（issue #17） ----------
@@ -2192,8 +1993,8 @@
       if (v > 1500) {
         const k = clamp((v - 1500) / 8000, 0, 1);
         ctx.save();
-        ctx.globalAlpha = 0.35 * k * lay.chat.a;
-        ctx.fillStyle = "#fff";
+        ctx.globalAlpha *= 0.35 * k * lay.chat.a;
+        ctx.fillStyle = FG;
         for (let i = 0; i < 22; i++) {
           const len = 80 + v * 0.03 * (0.5 + rnd(i + 900));
           const y = ((rnd(i + 700) * (H + len) + beltX(u) * (0.6 + rnd(i) * 0.5)) % (H + len)) - len;
@@ -2230,7 +2031,7 @@
             ctx.lineTo(b.x, b.y);
             ctx.stroke();
             ctx.restore();
-            glow(ctx, b.x, b.y, 60, "rgba(255,200,120,1)", 0.8);
+            glow(ctx, b.x, b.y, 60, "255,200,120", 0.8);
           } else {
             for (let i = 6; i >= 1; i--) {
               const q = pos(Math.max(0, k - i * 0.05));
@@ -2253,7 +2054,7 @@
           const kk = (u - f.hit) / (f.gun ? 0.25 : 0.4);
           if (kk < 1) {
             ctx.save();
-            ctx.globalAlpha = 1 - kk;
+            ctx.globalAlpha *= 1 - kk;
             ctx.beginPath();
             ctx.arc(to.x, to.y, 14 + kk * (f.gun ? 130 : 90), 0, Math.PI * 2);
             ctx.lineWidth = f.gun ? 8 : 5;
@@ -2278,7 +2079,7 @@
         // 枪口火光
         const fl = 1 - (u - f.at) / 0.08;
         if (fl > 0) {
-          glow(ctx, muzzle.x, muzzle.y, 220 * fl, "rgba(255,150,60,1)", 0.9);
+          glow(ctx, muzzle.x, muzzle.y, 220 * fl, "255,150,60", 0.9);
           ctx.save();
           ctx.translate(muzzle.x, muzzle.y);
           ctx.rotate(rnd(f.at * 31) * Math.PI);
@@ -2302,7 +2103,7 @@
           ctx.save();
           ctx.translate(x, y);
           ctx.rotate(tau * (10 + r1 * 10) * (r1 > 0.5 ? 1 : -1));
-          ctx.globalAlpha = 1 - sm(0.6, 0.9, tau);
+          ctx.globalAlpha *= 1 - sm(0.6, 0.9, tau);
           ctx.fillStyle = "#fffdf8";
           ctx.fillRect(-13, -8, 26, 16);
           ctx.fillStyle = ACCENT;
@@ -2318,7 +2119,7 @@
       const heat = u <= g1 ? sm(g0, g1, u, (k) => k * k) : 1 - sm(g1 + 0.2, g1 + 3.4, u);
       const p = planeAt(lay, u);
       if (heat > 0.01) {
-        glow(ctx, p.x, p.y, 40 + 110 * heat, "rgba(255,70,20,1)", 0.85 * heat);
+        glow(ctx, p.x, p.y, 40 + 110 * heat, "255,70,20", 0.85 * heat);
         plane(ctx, p.x, p.y, 18, `rgba(255,${Math.round(220 - 150 * heat)},${Math.round(120 - 100 * heat)},${heat})`);
       }
       for (let i = 0; i < 8; i++) {
@@ -2340,7 +2141,7 @@
       const fr = Math.floor(u * 60);
       return { x: (rnd(fr * 1.7) - 0.5) * 2 * amp, y: (rnd(fr * 2.3 + 5) - 0.5) * 2 * amp };
     }
-    // 左上角的钟：下午 → 半夜（停在 23:59）
+    // 钟（竖屏左上角，宽屏底下那一条的左边）：下午 → 半夜（停在 23:59）
     function clockAt(u) {
       const list = R.clock;
       const i = lastAt(list, u);
@@ -2350,15 +2151,7 @@
       if (!b) return a.min;
       return lerp(a.min, b.min, clamp((u - a.at) / (b.at - a.at), 0, 1));
     }
-    // 天色：越晚背景越暗、越偏蓝
-    function nightTint(ctx, u) {
-      if (!inRush(u)) return;
-      const a = 0.42 * clamp((clockAt(u) - 17 * 60) / (6 * 60), 0, 1);
-      if (a <= 0) return;
-      ctx.fillStyle = `rgba(6,10,32,${a})`;
-      ctx.fillRect(0, 0, W, H);
-    }
-    // 右上角的好评数：每一颗心飞到了才跳；数字一位一位滚（里程表那样）
+    // 好评数（竖屏右上角，宽屏底下那一条的右边）：每一颗心飞到了才跳；数字一位一位滚（里程表那样）
     const coinArrive = (c) => c.at + HEART_FLY;
     const coinValue = (u) => R.coins.reduce((v, c) => v + c.add * easeOut(clamp((u - coinArrive(c)) / 0.22, 0, 1)), R.base);
     function drawHud(ctx, u, cam) {
@@ -2367,9 +2160,11 @@
       const z = W / cam.w;
       const scr = (x, y) => ({ x: (x - cam.x) * z, y: (y - cam.y) * z });
       ctx.save();
-      ctx.globalAlpha = a;
+      ctx.globalAlpha *= a;
+      const by = WIDE_KEY ? STRIP_MID - 60 : 92;
+      const side = WIDE_KEY ? 200 : 44;
       // 飞向好评数的心
-      const goal = { x: W - 200, y: 152 };
+      const goal = { x: W - side - 156, y: by + 60 };
       for (const c of R.coins) {
         const k = (u - c.at) / HEART_FLY;
         if (k < 0 || k > 1) continue;
@@ -2391,17 +2186,16 @@
       ctx.font = `800 76px ${MONO}`;
       const dw = ctx.measureText("0").width;
       const boxW = 70 + 86 + nd * dw + 34;
-      const bx = W - 44 - boxW;
-      const by = 92;
+      const bx = W - side - boxW;
       const bh = 120;
       ctx.save();
       scaleAt(ctx, bx + boxW / 2, by + bh / 2, 1 + 0.1 * pk);
-      glow(ctx, bx + boxW - 80, by + bh / 2, 220, "rgba(255,59,92,1)", 0.45 * pk);
+      glow(ctx, bx + boxW - 80, by + bh / 2, 120, "255,59,92", 0.45 * pk);
       rr(ctx, bx, by, boxW, bh, 22);
-      ctx.fillStyle = "rgba(10,9,8,.86)";
+      ctx.fillStyle = SURFACE;
       ctx.fill();
       ctx.lineWidth = 2;
-      ctx.strokeStyle = "rgba(255,107,44,.6)";
+      ctx.strokeStyle = ACCENT;
       ctx.stroke();
       heart(ctx, bx + 46, by + bh / 2 + 4, 52, "#ff3b5c");
       text(ctx, "好评", bx + 84, by + bh / 2, { size: 34, weight: 800, color: MUTED, align: "left" });
@@ -2424,18 +2218,18 @@
       if (recent) {
         const k = (u - coinArrive(recent)) / 0.7;
         const pop = easeBack(clamp(k / 0.15, 0, 1));
-        text(ctx, `+${recent.add}`, W - 70, by + bh + 50 + k * 60, { size: (recent.add > 9 ? 60 : 46) * pop, weight: 900, color: ACCENT_HOT, align: "right", font: MONO, alpha: 1 - k * k });
+        text(ctx, `+${recent.add}`, ...(WIDE_KEY ? [bx - 24, by + bh / 2 - k * 40] : [W - 70, by + bh + 50 + k * 60]), { size: (recent.add > 9 ? 60 : 46) * pop, weight: 900, color: HOT, align: "right", font: MONO, alpha: 1 - k * k });
       }
       // 左上角的钟
       const min = clockAt(u);
-      const cx = 44;
+      const cx = side;
       ctx.font = `800 64px ${MONO}`;
       const cw = 120 + ctx.measureText("00:00").width + 24;
       rr(ctx, cx, by, cw, bh, 22);
-      ctx.fillStyle = "rgba(10,9,8,.86)";
+      ctx.fillStyle = SURFACE;
       ctx.fill();
       ctx.lineWidth = 2;
-      ctx.strokeStyle = "rgba(255,255,255,.18)";
+      ctx.strokeStyle = LINE;
       ctx.stroke();
       const ox = cx + 62;
       const oy = by + bh / 2;
@@ -2455,70 +2249,49 @@
       hand(((min / 60) % 12) * (Math.PI / 6), 18, 5);
       hand((min % 60) * (Math.PI / 30), 27, 3);
       text(ctx, clockLabel(min).padStart(5, "0"), cx + 112, oy + 3, { size: 64, weight: 800, color: FG, align: "left", font: MONO });
-      // 机枪每一发：整屏闪一下橙光
-      const last = gunFires[lastAt(gunFires, u)];
-      if (last) {
-        const fl = 1 - (u - last.at) / 0.06;
-        if (fl > 0) {
-          ctx.fillStyle = `rgba(255,140,60,${0.08 * fl})`;
-          ctx.fillRect(0, 0, W, H);
-        }
-      }
       ctx.restore();
     }
 
-    // 片尾（竖屏：一屏从上到下排开；底部正中留给播放器的「再看一遍」字条）：翻页进来就是小精灵，没有字卡
+    // 片尾：换场进来就是小精灵，没有字卡。y 是各行在画面里的高度
+    const E = WIDE_KEY ? { logo: 300, name: 600, value: 770, sub: 860, wechat: 985, free: 1110 } : { logo: 640, name: 930, value: 1085, sub: 1170, wechat: 1300, free: 1420 };
     function sceneEnd(ctx, u) {
       const [t0] = m.end;
       if (u < t0) return;
       const b = sm(t0, t0 + 0.6, u, easeBack);
-      const cy = 640;
-      glow(ctx, W / 2, cy, 420, "rgba(255,107,44,0.7)", 0.4 * clamp(b, 0, 1));
+      glow(ctx, W / 2, E.logo, 420, "255,107,44", 0.4 * clamp(b, 0, 1) * GLOW);
       if (logo.complete && logo.naturalWidth) {
         const bob = Math.sin(u * 2.4) * 8;
         ctx.save();
-        ctx.globalAlpha = clamp(b, 0, 1);
-        ctx.drawImage(logo, W / 2 - 120 * b, cy - 135 * b + bob, 240 * b, 270 * b);
+        ctx.globalAlpha *= clamp(b, 0, 1);
+        ctx.drawImage(logo, W / 2 - 120 * b, E.logo - 135 * b + bob, 240 * b, 270 * b);
         ctx.restore();
       }
-      const name = "话术精灵";
-      chars(name).forEach((c, i) => {
+      chars("话术精灵").forEach((c, i) => {
         const d = sm(t0 + 0.4 + i * 0.08, t0 + 0.8 + i * 0.08, u, easeBack);
-        text(ctx, c, W / 2 + (i - 1.5) * 170, 930 - (1 - d) * 60, { size: 160, weight: 900, color: FG, alpha: clamp(d, 0, 1) });
+        text(ctx, c, W / 2 + (i - 1.5) * 170, E.name - (1 - d) * 60, { size: 160, weight: 900, color: FG, alpha: clamp(d, 0, 1) });
       });
-      // issue #25：主标语 72px 十一个字约 792 宽，左右各留 140；maxW 兜底，换字体也不会顶到边
-      text(ctx, L.value, W / 2, 1085, { size: 72, weight: 800, color: ACCENT, alpha: sm(t0 + 1.2, t0 + 1.6, u), maxW: W - 160 });
-      text(ctx, L.valueSub, W / 2, 1170, { size: 42, weight: 500, color: FG, alpha: 0.85 * sm(t0 + 1.45, t0 + 1.85, u), maxW: W - 200 });
+      // issue #25：主标语 72px 十一个字约 792 宽；maxW 兜底，换字体也不会顶到边
+      text(ctx, L.value, W / 2, E.value, { size: 72, weight: 800, color: HOT, alpha: sm(t0 + 1.2, t0 + 1.6, u), maxW: W - 160 });
+      text(ctx, L.valueSub, W / 2, E.sub, { size: 42, weight: 500, color: FG, alpha: 0.85 * sm(t0 + 1.45, t0 + 1.85, u), maxW: W - 200 });
       const w = sm(t0 + 1.8, t0 + 2.3, u, easeBack);
       if (w > 0) {
         ctx.save();
-        ctx.globalAlpha = clamp(w, 0, 1);
-        scaleAt(ctx, W / 2, 1300, 0.9 + 0.1 * w);
-        rr(ctx, W / 2 - 360, 1254, 720, 92, 46);
+        ctx.globalAlpha *= clamp(w, 0, 1);
+        scaleAt(ctx, W / 2, E.wechat, 0.9 + 0.1 * w);
+        rr(ctx, W / 2 - 360, E.wechat - 46, 720, 92, 46);
         ctx.fillStyle = ACCENT;
         ctx.fill();
-        text(ctx, L.wechat, W / 2, 1301, { size: 48, weight: 800, color: "#000" });
+        text(ctx, L.wechat, W / 2, E.wechat + 1, { size: 48, weight: 800, color: "#2a1a12" });
         ctx.restore();
       }
-      text(ctx, "Windows 本地永久免费", W / 2, 300, { size: 36, color: MUTED, alpha: sm(t0 + 2.4, t0 + 2.9, u) });
-    }
-
-    function vignette(ctx) {
-      const d = Math.hypot(W, H);
-      const g = ctx.createRadialGradient(W / 2, H / 2, d * 0.29, W / 2, H / 2, d * 0.59);
-      g.addColorStop(0, "rgba(0,0,0,0)");
-      g.addColorStop(1, "rgba(0,0,0,0.5)");
-      ctx.fillStyle = g;
-      ctx.fillRect(0, 0, W, H);
+      text(ctx, "Windows 本地永久免费", W / 2, E.free, { size: 36, color: MUTED, alpha: sm(t0 + 2.4, t0 + 2.9, u) });
     }
 
     function render(ctx, u) {
       ctx.save();
-      background(ctx, u);
       const lay = layoutAt(u);
       const cur = cursorAt(ctx, lay, u);
       if (inRush(u)) {
-        nightTint(ctx, u);
         const sh = shake(u);
         if (sh) ctx.translate(sh.x, sh.y);
         drawRush(ctx, lay, u);
@@ -2530,417 +2303,113 @@
       }
       drawFlies(ctx, lay, u);
       drawKeys(ctx, lay, u);
-      drawCursor(ctx, lay, u, cur);
-      sceneEnd(ctx, u);
+      if (u < m.end[0] + CUT) drawCursor(ctx, lay, u, cur);
       ctx.restore();
     }
-    // 镜头外那一层：灯泡、步骤条、钩子标题条 / 题目条、章节标题、字幕、暗角——按画面坐标画，推近时不跟着变大、也不被推出画面
+    // 镜头外那一层：灯泡、步骤条、钩子、章节标题、字幕、片尾——按画面坐标画，推近时不跟着变大、也不被推出画面
     function overlay(ctx, u, cam) {
       const lay = layoutAt(u);
       ctx.save();
-      drawBulb(ctx, lay, u, cam || WIDE);
+      drawBulb(ctx, lay, u, cam);
       drawSteps(ctx, lay, u);
       drawHook(ctx, u);
       drawHead(ctx, u);
       drawCaps(ctx, u);
-      drawHud(ctx, u, cam || WIDE);
-      vignette(ctx);
+      drawHud(ctx, u, cam);
+      sceneEnd(ctx, u);
       ctx.restore();
     }
 
-    // 翻页（issue #18，assets/js/film-page-turn.js）：只在换到不相干的画面时翻——换了一位顾客（一家平台）的三处（build 里的 pageTurn）、
-    // 急停后换片尾。镜头在同一段操作里的推拉不翻。
-    function turns() {
-      return [...TL.turns.map((x) => ({ ...x, why: "customer" })), { from: m.end[0], to: m.end[0] + CUT, why: "end" }];
+    // 换场：换到不相干的画面——换了一位顾客（一家平台）的三处（build 里的 pageTurn）、急停后换片尾。镜头在同一段操作里的推拉不算。
+    const turns = () => [...TL.turns, { from: m.end[0], to: m.end[0] + CUT }];
+    // 这一秒画哪几页（先旧后新）：旧页定格在切之前的最后一帧，往左淡出；新页从右边淡入，时间从 to 起步、换完时追上真实时间
+    const TURNS = turns();
+    function pages(u) {
+      const t = TURNS.find((x) => u >= x.from && u < x.from + TURN);
+      if (!t) return [{ at: u, dx: 0, a: 1 }];
+      const k = (u - t.from) / TURN;
+      const p = easeOut(k);
+      return [
+        { at: t.from - 1e-3, dx: -0.05 * W * p, a: 1 - clamp(k * 1.35, 0, 1) },
+        { at: t.to + (u - t.from) * ((t.from + TURN - t.to) / TURN), dx: 0.05 * W * (1 - p), a: clamp(k * 1.35 - 0.1, 0, 1) },
+      ].filter((page) => page.a > 0);
     }
 
-    return { TL, render, overlay, camera, cameraTrack, turns, L };
+    // 一页：画面按镜头画、字后面擦淡、盖上镜头外那一层，最后四边羽化
+    const FEATHER = WIDE_KEY ? 30 : 44;
+    function drawPage(g, k, u) {
+      const cam = camera(u);
+      const z = (k * W) / cam.w;
+      g.setTransform(z, 0, 0, z, -cam.x * z, -cam.y * z);
+      render(g, u);
+      g.setTransform(k, 0, 0, k, 0, 0);
+      bands(g, u);
+      overlay(g, u, cam);
+      feather(g, FEATHER);
+    }
+    // ctx 已经按设计坐标缩放好（film-stage.js）
+    function draw(ctx, u) {
+      useLayout(key);
+      const k = ctx.getTransform().a;
+      const list = pages(u);
+      // 平时只有一页：直接画在舞台的画布上（film-stage.js 已经擦干净），换场才借离屏画布
+      if (list.length === 1 && list[0].a === 1 && !list[0].dx) {
+        drawPage(ctx, k, u);
+        return;
+      }
+      for (const page of list) {
+        const g = sheet("page", Math.round(W * k), Math.round(H * k));
+        drawPage(g, k, page.at);
+        ctx.save();
+        ctx.globalAlpha *= page.a;
+        ctx.drawImage(g.canvas, page.dx, 0, W, H);
+        ctx.restore();
+      }
+    }
+
+    // 页面上的章节按钮（src/site/pages/freight.mjs 的 CHAPTERS）各跳到哪儿：换场换完的那一刻
+    const chapters = [0, ...["B", "C", "D"].map((id) => TL.sessions.find((x) => x.id === id).at - CUT + TURN), m.rush[0]];
+    const cameraFor = (u) => (useLayout(key), camera(u));
+    const trackFor = () => (useLayout(key), cameraTrack());
+
+    return { TL, draw, pages, camera: cameraFor, cameraTrack: trackFor, turns, chapters, L };
   }
 
   // 小精灵图（标题栏与片尾）：加载好之前这两处先不画
   const logo = typeof Image === "function" ? new Image() : { complete: false };
 
-  // ---------- 声音：Web Audio 现合成 ----------
-  class Synth {
-    constructor() {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      this.ctx = new AC();
-      this.master = this.ctx.createGain();
-      this.master.gain.value = 0.85;
-      this.comp = this.ctx.createDynamicsCompressor();
-      this.comp.threshold.value = -16;
-      this.comp.ratio.value = 4;
-      this.master.connect(this.comp);
-      this.comp.connect(this.ctx.destination);
-      const len = this.ctx.sampleRate * 2;
-      this.noise = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
-      const d = this.noise.getChannelData(0);
-      let seed = 7;
-      for (let i = 0; i < len; i++) {
-        seed = (seed * 16807) % 2147483647;
-        d[i] = (seed / 2147483647) * 2 - 1;
-      }
-      this.verb = this.ctx.createGain();
-      this.verb.gain.value = 0.22;
-      const d1 = this.ctx.createDelay(1);
-      d1.delayTime.value = 0.21;
-      const fb = this.ctx.createGain();
-      fb.gain.value = 0.32;
-      const lp = this.ctx.createBiquadFilter();
-      lp.type = "lowpass";
-      lp.frequency.value = 2800;
-      this.verb.connect(d1);
-      d1.connect(lp);
-      lp.connect(fb);
-      fb.connect(d1);
-      lp.connect(this.master);
-    }
-    bus() {
-      const g = this.ctx.createGain();
-      g.connect(this.master);
-      const v = this.ctx.createGain();
-      v.connect(this.verb);
-      g.connect(v);
-      return g;
-    }
-    env(g, t, a, peak, d) {
-      g.gain.setValueAtTime(0.0001, t);
-      g.gain.exponentialRampToValueAtTime(peak, t + a);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + a + d);
-    }
-    osc(type, f, t, end, out) {
-      const o = this.ctx.createOscillator();
-      o.type = type;
-      o.frequency.setValueAtTime(f, t);
-      o.connect(out);
-      o.start(t);
-      o.stop(end);
-      return o;
-    }
-    noiseSrc(t, end, out) {
-      const s = this.ctx.createBufferSource();
-      s.buffer = this.noise;
-      s.loop = true;
-      s.connect(out);
-      s.start(t, Math.random() * 1.5);
-      s.stop(end);
-      return s;
-    }
-    filter(type, f, q, out) {
-      const b = this.ctx.createBiquadFilter();
-      b.type = type;
-      b.frequency.value = f;
-      b.Q.value = q;
-      b.connect(out);
-      return b;
-    }
-    gain(out) {
-      const g = this.ctx.createGain();
-      g.connect(out);
-      return g;
-    }
-    // t：开始时刻；k：时间缩放；skip：从中间开始时这个长音已经过去的秒数
-    play(e, t, k, out, skip = 0) {
-      const a = e.arg;
-      const v = a.v ?? 1;
-      switch (e.type) {
-        case "msgIn": {
-          const g = this.gain(out);
-          this.env(g, t, 0.004, 0.16, 0.16);
-          this.osc("sine", NOTE(88), t, t + 0.09, g);
-          this.osc("sine", NOTE(83), t + 0.08, t + 0.26, g);
-          break;
-        }
-        case "msgOut": {
-          const g = this.gain(out);
-          g.gain.setValueAtTime(0.0001, t);
-          g.gain.exponentialRampToValueAtTime(0.12, t + 0.05);
-          g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
-          const f = this.filter("bandpass", 900, 1.5, g);
-          f.frequency.exponentialRampToValueAtTime(4000, t + 0.2);
-          this.noiseSrc(t, t + 0.25, f);
-          const g2 = this.gain(out);
-          this.env(g2, t + 0.12, 0.004, 0.1, 0.14);
-          this.osc("triangle", NOTE(91), t + 0.12, t + 0.3, g2);
-          break;
-        }
-        case "key": {
-          const g = this.gain(out);
-          this.env(g, t, 0.001, 0.09 * v, 0.03);
-          this.noiseSrc(t, t + 0.05, this.filter("bandpass", 3200 + v * 1500, 2, g));
-          break;
-        }
-        case "click": {
-          const g = this.gain(out);
-          this.env(g, t, 0.001, 0.14, 0.025);
-          this.osc("square", 1800, t, t + 0.04, this.filter("highpass", 1200, 1, g));
-          break;
-        }
-        case "enter": {
-          const g = this.gain(out);
-          this.env(g, t, 0.002, 0.22, 0.08);
-          this.noiseSrc(t, t + 0.1, this.filter("lowpass", 1400, 1, g));
-          break;
-        }
-        case "paste": {
-          const g = this.gain(out);
-          this.env(g, t, 0.003, 0.14, 0.18);
-          const o = this.osc("sine", NOTE(72), t, t + 0.25, g);
-          o.frequency.exponentialRampToValueAtTime(NOTE(84), t + 0.12);
-          break;
-        }
-        case "ding": {
-          [0, 0.09, 0.18].forEach((d, i) => {
-            const g = this.gain(out);
-            this.env(g, t + d, 0.003, 0.16, 0.9);
-            const f = NOTE([84, 88, 91][i]);
-            this.osc("sine", f, t + d, t + d + 1.0, g);
-            this.osc("sine", f * 2.76, t + d, t + d + 0.4, this.filter("lowpass", 6000, 1, g));
-          });
-          break;
-        }
-        case "chime":
-        case "blip": {
-          const g = this.gain(out);
-          const len = e.type === "chime" ? 0.8 : 0.18;
-          this.env(g, t, 0.003, (e.type === "chime" ? 0.18 : 0.12) * v, len);
-          this.osc("sine", NOTE(a.n), t, t + len + 0.05, g);
-          if (e.type === "chime") this.osc("sine", NOTE(a.n) * 2, t, t + 0.3, g);
-          break;
-        }
-        case "save": {
-          [0, 0.1].forEach((d, i) => {
-            const g = this.gain(out);
-            this.env(g, t + d, 0.003, 0.14, 0.3);
-            this.osc("triangle", NOTE([79, 84][i]), t + d, t + d + 0.35, g);
-          });
-          break;
-        }
-        case "whoosh": {
-          const len = Math.max(0.1, (e.dur || 0.5) * k - skip);
-          const g = this.gain(out);
-          g.gain.setValueAtTime(0.0001, t);
-          g.gain.exponentialRampToValueAtTime(0.14, t + len * 0.6);
-          g.gain.exponentialRampToValueAtTime(0.0001, t + len);
-          const f = this.filter("bandpass", 500, 1.2, g);
-          f.frequency.exponentialRampToValueAtTime(3500, t + len);
-          this.noiseSrc(t, t + len + 0.05, f);
-          break;
-        }
-        case "tick":
-        case "tock": {
-          const g = this.gain(out);
-          this.env(g, t, 0.001, 0.2, 0.05);
-          this.osc("sine", e.type === "tick" ? 1500 : 1100, t, t + 0.08, g);
-          break;
-        }
-        case "yawn": {
-          // 等到了：一声慢悠悠往下滑的「终于……」
-          const g = this.gain(out);
-          g.gain.setValueAtTime(0.0001, t);
-          g.gain.exponentialRampToValueAtTime(0.1, t + 0.08);
-          g.gain.exponentialRampToValueAtTime(0.0001, t + 0.6);
-          const o = this.osc("triangle", NOTE(76), t, t + 0.65, this.filter("lowpass", 1800, 1, g));
-          o.frequency.exponentialRampToValueAtTime(NOTE(67), t + 0.55);
-          break;
-        }
-        case "kick": {
-          const g = this.gain(out);
-          this.env(g, t, 0.003, 0.6 * v, 0.3);
-          const o = this.osc("sine", 130, t, t + 0.4, g);
-          o.frequency.exponentialRampToValueAtTime(45, t + 0.12);
-          break;
-        }
-        case "hat": {
-          const g = this.gain(out);
-          this.env(g, t, 0.002, 0.08 * v, 0.05);
-          this.noiseSrc(t, t + 0.1, this.filter("highpass", 8000, 0.7, g));
-          break;
-        }
-        case "snap": {
-          const g = this.gain(out);
-          this.env(g, t, 0.002, 0.2, 0.08);
-          this.noiseSrc(t, t + 0.12, this.filter("bandpass", 2000, 2, g));
-          break;
-        }
-        case "bass": {
-          const len = (e.dur || 0.5) * k;
-          const g = this.gain(out);
-          this.env(g, t, 0.01, 0.16 * v, len);
-          this.osc("triangle", NOTE(a.n), t, t + len + 0.05, this.filter("lowpass", 600, 1, g));
-          break;
-        }
-        case "pluck": {
-          const g = this.gain(out);
-          this.env(g, t, 0.003, 0.07 * v, 0.2);
-          const f = this.filter("lowpass", 3000, 3, g);
-          f.frequency.exponentialRampToValueAtTime(700, t + 0.18);
-          this.osc("square", NOTE(a.n), t, t + 0.25, f);
-          break;
-        }
-        case "pad":
-        case "swell": {
-          const len = (e.dur || 2) * k - skip;
-          if (len <= 0.05) break;
-          const g = this.gain(out);
-          const peak = (e.type === "swell" ? 0.06 : 0.035) * v;
-          g.gain.setValueAtTime(0.0001, t);
-          g.gain.exponentialRampToValueAtTime(peak, t + Math.min(0.5, len / 3));
-          g.gain.setValueAtTime(peak, t + len * 0.7);
-          g.gain.exponentialRampToValueAtTime(0.0001, t + len);
-          const f = this.filter("lowpass", a.long || e.type === "swell" ? 2400 : 1200, 1, g);
-          (a.notes || [48, 55, 60, 64, 67]).forEach((n) => {
-            [-6, 6].forEach((det) => {
-              const o = this.osc("sawtooth", NOTE(n), t, t + len + 0.05, f);
-              o.detune.value = det;
-            });
-          });
-          break;
-        }
-        // ---- 一窗接一窗与机枪（issue #17） ----
-        case "zip": {
-          // 纸飞机划出去：一道往上走的风声
-          const len = Math.max(0.06, (e.dur || 0.3) * k);
-          const g = this.gain(out);
-          g.gain.setValueAtTime(0.0001, t);
-          g.gain.exponentialRampToValueAtTime(0.1, t + len * 0.4);
-          g.gain.exponentialRampToValueAtTime(0.0001, t + len + 0.05);
-          const f = this.filter("bandpass", 1200, 2, g);
-          f.frequency.exponentialRampToValueAtTime(6000, t + len);
-          this.noiseSrc(t, t + len + 0.08, f);
-          break;
-        }
-        case "drop": {
-          // 窗口落定：一声闷闷的「咚」
-          const g = this.gain(out);
-          this.env(g, t, 0.003, 0.32 * v, 0.16);
-          const o = this.osc("sine", 140, t, t + 0.22, g);
-          o.frequency.exponentialRampToValueAtTime(55, t + 0.15);
-          break;
-        }
-        case "slide": {
-          // 窗口往下滑走：往下沉的风声
-          const len = Math.max(0.1, (e.dur || 1) * k - skip);
-          const g = this.gain(out);
-          g.gain.setValueAtTime(0.0001, t);
-          g.gain.exponentialRampToValueAtTime(0.07 * v, t + Math.min(0.15, len / 3));
-          g.gain.exponentialRampToValueAtTime(0.0001, t + len);
-          const f = this.filter("lowpass", 1800, 1.5, g);
-          f.frequency.exponentialRampToValueAtTime(260, t + len);
-          this.noiseSrc(t, t + len + 0.05, f);
-          break;
-        }
-        case "coin": {
-          // 好评数跳一下：街机吃金币的两声
-          [0, 0.05].forEach((d, i) => {
-            const g = this.gain(out);
-            this.env(g, t + d, 0.002, 0.05 * v, 0.07);
-            this.osc("square", NOTE(a.n + (i ? 7 : 0)), t + d, t + d + 0.1, this.filter("lowpass", 5000, 1, g));
-          });
-          break;
-        }
-        case "gun": {
-          // 一发：一团噪声 + 一记低音 + 一下尖的击发声
-          const g = this.gain(out);
-          this.env(g, t, 0.001, 0.32 * v, 0.08);
-          this.noiseSrc(t, t + 0.12, this.filter("bandpass", 1400, 0.8, g));
-          const g2 = this.gain(out);
-          this.env(g2, t, 0.002, 0.55 * v, 0.12);
-          const o = this.osc("sine", 120, t, t + 0.16, g2);
-          o.frequency.exponentialRampToValueAtTime(42, t + 0.1);
-          const g3 = this.gain(out);
-          this.env(g3, t, 0.001, 0.06, 0.012);
-          this.osc("square", 2600, t, t + 0.02, g3);
-          break;
-        }
-        case "tink": {
-          // 纸壳落地：叮
-          const g = this.gain(out);
-          this.env(g, t, 0.001, 0.045, 0.12);
-          this.osc("sine", 4200 + (a.n % 5) * 180, t, t + 0.15, g);
-          this.osc("sine", 6300 + (a.n % 3) * 240, t, t + 0.08, g);
-          break;
-        }
-        case "riser": {
-          // 机枪越打越快：一股往上爬的嗡鸣
-          const len = (e.dur || 4) * k - skip;
-          if (len <= 0.05) break;
-          const g = this.gain(out);
-          g.gain.setValueAtTime(0.0001, t);
-          g.gain.exponentialRampToValueAtTime(0.07, t + len);
-          g.gain.linearRampToValueAtTime(0.0001, t + len + 0.06);
-          const f = this.filter("lowpass", 300, 4, g);
-          f.frequency.exponentialRampToValueAtTime(5000, t + len);
-          [-9, 9].forEach((det) => {
-            const o = this.osc("sawtooth", NOTE(36), t, t + len + 0.08, f);
-            o.detune.value = det;
-            o.frequency.exponentialRampToValueAtTime(NOTE(60), t + len);
-          });
-          break;
-        }
-        case "brake": {
-          // 急停：一记重的「哐」，往下沉
-          const g = this.gain(out);
-          this.env(g, t, 0.002, 0.7, 0.5);
-          const o = this.osc("sine", 95, t, t + 0.6, g);
-          o.frequency.exponentialRampToValueAtTime(32, t + 0.5);
-          const g2 = this.gain(out);
-          this.env(g2, t, 0.002, 0.3, 0.35);
-          this.noiseSrc(t, t + 0.4, this.filter("lowpass", 700, 1, g2));
-          break;
-        }
-        case "hiss": {
-          // 打热的纸飞机凉下来：一缕「嘶——」
-          const len = Math.max(0.1, (e.dur || 1.5) * k - skip);
-          const g = this.gain(out);
-          g.gain.setValueAtTime(0.0001, t);
-          g.gain.exponentialRampToValueAtTime(0.035, t + 0.1);
-          g.gain.exponentialRampToValueAtTime(0.0001, t + len);
-          this.noiseSrc(t, t + len + 0.05, this.filter("highpass", 3500, 0.7, g));
-          break;
-        }
-        default:
-          break;
-      }
-    }
-  }
-
+  // ---------- 挂载：无框舞台（assets/js/film-stage.js） ----------
   function mount(root) {
-    const film = makeFilm();
-    const base = film.TL.base;
-    const view = globalThis.FilmPageTurn.compose({ width: W, height: H, render: film.render, camera: film.camera, overlay: film.overlay, turns: film.turns() });
+    const films = { wide: makeFilm("wide"), portrait: makeFilm("portrait") };
+    const { TL, chapters } = films.wide;
+    const wide = matchMedia("(min-width: 768px)"); // 同 why-stage.css 的断点
     logo.src = root.dataset.logo || "assets/logo.png";
-    const { refresh, ...api } = window.mountFilm(root, {
-      classes: {
-        screen: "promo-screen",
-        canvas: "promo-canvas",
-        cover: "promo-cover",
-        coverIcon: "promo-cover-icon",
-        coverText: "promo-cover-text",
-        bar: "promo-bar",
-        track: "promo-track",
-        fill: "promo-fill",
-        time: "promo-time",
+    const film = window.mountFilm(root, {
+      base: TL.base,
+      stage: {
+        frame: () => {
+          const key = wide.matches ? "wide" : "portrait";
+          return { key, w: LAYOUTS[key].w, h: LAYOUTS[key].h };
+        },
+        draw: (ctx, u, key) => {
+          useTheme(document.documentElement.dataset.theme === "dark" ? "dark" : "light");
+          films[key].draw(ctx, u);
+        },
+        fade: { in: 0.45, out: 0.7 },
+        chapters,
+        still: TL.m.rush[0] - 1, // 系统要求减少动效时停在这一帧：一条话术发出去，六句话都亮着，顾客一次就满意
+        label: `循环动画《补运费登记案例》（无声）：开场一句「${L.hook.join("")}」；没有话术时客服问一句、顾客等很久才回一句；用话术精灵新增一条话术一次问齐，点一下、发送，顾客一次给齐；顾客一句句追问，客服每次灵机一动把答案补进同一条话术；从此双击一下话术就发出去，气泡里六句话对上六次追问一起亮起，顾客一次性回「好的谢谢」；然后一个聊天窗接一个聊天窗、平台换着来：点一下话术左边的纸飞机直接发出，顾客道谢，窗口滑走，下一个落下来，越来越快，好评数一路往上跳，钟从下午走到半夜；急停之后最后一位顾客回「好的谢谢」。片尾：话术精灵，${L.value}；${L.valueSub}`,
+        classes: { canvas: "why-stage-canvas", controls: "why-stage-controls", button: "why-stage-btn" },
       },
-      base,
-      duration: base,
-      width: W,
-      height: H,
-      still: 2.6, // 封面：钩子标题条 + 顾客第一句 + 客服正在手打的回复，都已在画面里
-      label: `推广视频《补运费登记案例》（${Math.floor(base / 60)} 分 ${base % 60} 秒，有声）：开场一句「${L.hook.join("")}」，题目「${L.title}」从头挂到尾；没有话术时客服问一句、顾客等很久才回一句；用话术精灵新增一条话术一次问齐，点一下、发送，顾客一次给齐；顾客一句句追问，客服每次灵机一动把答案补进同一条话术；从此双击一下话术就发出去，气泡里六句话对上六次追问一起亮起，顾客一次性回「好的谢谢」；然后一个聊天窗接一个聊天窗、平台换着来：点一下话术左边的纸飞机直接发出，顾客道谢，窗口滑走，下一个落下来，越来越快，最后话术精灵像机枪一样把话术一发发打进聊天框，右上角好评数一路往上跳，钟从下午走到半夜；急停之后最后一位顾客回「好的谢谢」。片尾：话术精灵，${L.value}；${L.valueSub}`,
-      cover: { text: "播放 · 补运费登记案例 · 有声", again: "再看一遍" },
-      render: view.render, // 镜头与镜头外那一层由翻页模块按页各自走（翻页时一帧里有两页）
-      score: film.TL.score,
-      createSynth: () => new Synth(),
-      fullscreen: true,
     });
-    logo.addEventListener("load", refresh);
-    root.freightFilm = { ...api, film };
+    logo.addEventListener("load", () => film.refresh());
+    root.freightFilm = film;
   }
 
-  // 测试钩子：Node 里没有 document，只把时间线与渲染交出去
+  // 测试钩子：Node 里没有 document，只把时间线、镜头和配色交出去
   if (typeof document === "undefined") {
     globalThis.__freightFilm = makeFilm;
+    globalThis.__freightPalettes = PALETTES;
     return;
   }
   document.querySelectorAll("[data-freight-film]").forEach(mount);

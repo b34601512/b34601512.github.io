@@ -5,12 +5,12 @@
 //   ② 普通话术软件只能人用；话术精灵能连本机 AI 助手（客户端设置里的「连接 AI」，AI 通过本机的 softtalk-cli 读写话术）：
 //      AI 能优化、新增、整理话术，还能从话术精灵里调话术来回答；删除和导入仍须人在客户端批准。人和 AI 共用一套话术。
 // 画面里只数「点了几下」（动画里真的点了 15 下、按了 1 下），不写没量过的秒数和倍数。
-// 播放走 assets/js/film-stage.js（clock: "stage"）：自动循环、跟网站主题换色、减少动效时停在讲完的那一帧。
+// 播放走 assets/js/film-stage.js：自动循环、跟网站主题换色、减少动效时停在讲完的那一帧。
 // 桌面是原生 16:9（1600×900），手机是 9:16（1080×1920）：同一批场景，位置和镜头由 useLayout() 按版式换。
 // 剧本仍按剧本秒 u 写（T / 镜头），PACE 把它换成舞台秒 s；画面都是 u 的函数，拖到哪一秒都能还原同一帧。
 // 画笔、镜头、节奏换算与 why-film.js 同一套（每部片子自带一份，互不牵连）。
 //
-// 挂载：<div class="why-stage" data-diff-film></div>，引 assets/css/why-stage.css 与 film-engine.js、film-stage.js、platform-chat.js、diff-film.js（都 defer）。
+// 挂载：<div class="why-stage" data-diff-film></div>，引 assets/css/why-stage.css 与 film-stage.js、platform-chat.js、diff-film.js（都 defer）。
 (() => {
   const SCRIPT = 34.2; // 剧本从第 0 秒放到这里
   const START = 0;
@@ -1478,7 +1478,6 @@
     const opts = { logo: new Image() };
     opts.logo.src = root.dataset.logo || "assets/logo.png";
     const film = window.mountFilm(root, {
-      clock: "stage",
       base: BASE,
       stage: {
         frame: stageFrame,

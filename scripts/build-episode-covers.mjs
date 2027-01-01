@@ -1,7 +1,7 @@
-// 「客服经验分享」列表页的静帧：每一期的片子在播放器封面上停的那一帧（剧本里的 still），原样存成 JPG。
+// 「客服经验分享」列表页的静帧：每一期的动画定格的那一帧（stage.still），白天、夜里各一张，透明底 WebP，直接长在页面背景上。
 // 画面就是片子自己的 render 画出来的，不另画插图；片子改了画面后重跑一次即可：
 //   CHROME=/path/to/chrome node scripts/build-episode-covers.mjs
-// 只用 Node 自带模块：起一个本地静态服务，用 Chrome 的远程调试协议打开每一期页面，读画布、缩成 360×640（竖屏，issue #9）写进 cover 路径。
+// 只用 Node 自带模块：起一个本地静态服务，用 Chrome 的远程调试协议打开每一期页面，读画布、缩成 1280×720 写进 cover 路径（让页面按「减少动效」打开，动画自己就停在定格那一帧）。
 import { spawn } from "node:child_process";
 import { readFile, writeFile } from "node:fs/promises";
 import { createServer } from "node:http";
@@ -51,23 +51,25 @@ try {
   const send = (method, params = {}) => new Promise((resolve) => { pending.set(++id, resolve); ws.send(JSON.stringify({ id, method, params })); });
   const evaluate = async (expression) => (await send("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true })).result.result.value;
 
-  for (const episode of episodes) {
+  for (const [episode, theme] of episodes.flatMap((e) => ["light", "dark"].map((t) => [e, t]))) {
+    await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }, { name: "prefers-color-scheme", value: theme }] });
     await send("Page.navigate", { url: `${origin}/${episode.href}` });
-    // 等字体与小精灵图加载完、播放器按 still 画好封面那一帧
+    await sleep(500);
+    // 等字体与小精灵图加载完、舞台画好定格那一帧
     const dataUrl = await evaluate(`(async () => {
       for (let i = 0; i < 100 && !document.querySelector("canvas"); i++) await new Promise((r) => setTimeout(r, 100));
       await document.fonts.ready;
       await new Promise((r) => setTimeout(r, 1500));
       const src = document.querySelector("canvas");
-      const out = Object.assign(document.createElement("canvas"), { width: 360, height: 640 });
+      const out = Object.assign(document.createElement("canvas"), { width: 1280, height: 720 });
       const ctx = out.getContext("2d");
       ctx.imageSmoothingQuality = "high";
       ctx.drawImage(src, 0, 0, out.width, out.height);
-      return out.toDataURL("image/jpeg", 0.86);
+      return out.toDataURL("image/webp", 0.86);
     })()`);
-    const jpg = Buffer.from(dataUrl.split(",")[1], "base64");
-    await writeFile(episode.cover, jpg);
-    console.log(`[covers] ${episode.cover}（${(jpg.length / 1024).toFixed(1)} KB）`);
+    const image = Buffer.from(dataUrl.split(",")[1], "base64");
+    await writeFile(episode.cover[theme], image);
+    console.log(`[covers] ${episode.cover[theme]}（${(image.length / 1024).toFixed(1)} KB）`);
   }
   ws.close();
 } finally {

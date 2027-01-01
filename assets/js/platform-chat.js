@@ -733,6 +733,7 @@
       box(ctx, x, y, w, h, 0, g);
       dot(ctx, x + 40, y + h / 2, h * 0.32, "#f6b13d");
       txt(ctx, "客服优秀商家&训练师评选结果公示", x + 66, y + h / 2, 12, "#3b2a1a", { weight: 800 });
+      if (w < 420) return; // 窄窗口放不下右边的按钮
       box(ctx, x + w - 150, y + h / 2 - 10, 92, 20, 10, "#ff7a2f");
       txt(ctx, "查看获奖名单", x + w - 104, y + h / 2, 9, "#fff", { align: "center", weight: 700 });
     }

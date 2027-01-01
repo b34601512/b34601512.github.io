@@ -3,9 +3,9 @@
 //   no        期号（数字，显示成「知识分享 01」）
 //   title     标题（与该期页面的 H1 一致）
 //   summary   列表页的一句话简介
-//   duration  片长（秒，按 Chrome 播放器上显示的总长写；tests/experience.test.mjs 对着片子的时间线核对，允许差 1 秒）
+//   duration  片长（秒，一圈多长；tests/experience.test.mjs 对着片子的时间线核对，允许差 1 秒）
 //   href      该期页面地址（= page.outputFile）
-//   cover     列表页的静帧：片子封面那一帧存成的图（scripts/build-episode-covers.mjs）
+//   cover     列表页的静帧，白天、夜里各一张：片子定格（still）那一帧存成的透明底图（scripts/build-episode-covers.mjs）
 //   page      该期的页面模块
 import { freightPage } from "./pages/freight.mjs";
 
@@ -20,7 +20,7 @@ export const episodes = [
     summary: "顾客要退运费，客服问一句、顾客等一阵才回；一条话术一次问齐，再把顾客的追问一条条补进话术。",
     duration: 126,
     href: freightPage.outputFile,
-    cover: "assets/img/experience-01.jpg",
+    cover: { light: "assets/img/experience-01.webp", dark: "assets/img/experience-01-dark.webp" },
     page: freightPage,
   },
 ];

@@ -4,10 +4,9 @@
 // 系统要求减少动效（prefers-reduced-motion）时不自动播：停在片子给的 still 那一帧（讲完的画面），播放键做成显眼的实心按钮，访客点了从头播（issue #33，取代 #29 的「照播」）。
 // 网站切白天 / 黑夜（<html data-theme>）时当场重画，片子自己按主题取色。
 //
-// 不改 film-engine.js：这里把 window.mountFilm 包一层，只接 clock: "stage"，
-// 其余原样交给引擎。舞台本身一个音频节点都不建。
+// 舞台本身一个音频节点都不建。
 //
-//   mountFilm(root, { clock: "stage", base, stage: {
+//   mountFilm(root, { base, stage: {
 //     frame(width) → { w, h, key }   // 容器所在那一栏宽 width（CSS px）时用哪种版式、设计尺寸多大
 //     draw(ctx, u, key)              // 按设计坐标画第 u 秒（0 ≤ u < base），底色透明
 //     still                          // 减少动效时停在第几秒
@@ -18,8 +17,6 @@
 //   } })
 //   → { play, pause, replay, seek(u), refresh, state() }
 (() => {
-  const engine = window.mountFilm;
-  if (!engine) return;
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
   const ICON = {
     play: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.2v9.6L12.6 8Z"/></svg>',
@@ -37,7 +34,7 @@
     return b;
   }
 
-  function mountStage(root, o) {
+  window.mountFilm = function mountFilm(root, o) {
     const s = o.stage;
     const c = s.classes;
     const BASE = o.base;
@@ -203,12 +200,5 @@
       refresh: () => running || draw(),
       state: () => ({ u, paused: userPaused, running, layout: layout && layout.key }),
     };
-  }
-
-  const mountFilm = function (root, o) {
-    return o.clock === "stage" ? mountStage(root, o) : engine(root, o);
   };
-  mountFilm.paint = engine.paint;
-  mountFilm.stage = mountStage;
-  window.mountFilm = mountFilm;
 })();

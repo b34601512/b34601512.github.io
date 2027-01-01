@@ -6,14 +6,14 @@ import { pageUrl, siteData } from "../site-data.mjs";
 const url = pageUrl(experienceListing.outputFile);
 const title = "客服经验分享_客服话术实战案例 - 话术精灵";
 const share =
-  "分享客服工作中遇到的真实问题，以及我是如何解决这些问题的：每一期一个案例、一段短片，讲清楚问题出在哪、话术怎么写、怎么用话术精灵把回复变快。";
+  "分享客服工作中遇到的真实问题，以及我是如何解决这些问题的：每一期一个案例、一段动画，讲清楚问题出在哪、话术怎么写、怎么用话术精灵把回复变快。";
 
 const newestFirst = [...episodes].sort((a, b) => b.no - a.no);
 
 function renderEpisode(episode) {
   return `<li>
         <a class="episode" href="${episode.href}">
-          <img class="episode-still" src="${episode.cover}" width="360" height="640" alt="${episode.title}短片封面" loading="lazy" />
+          <span>${["light", "dark"].map((theme) => `<img class="episode-still episode-still--${theme}" src="${episode.cover[theme]}" width="1280" height="720" alt="${episode.title}动画里的一帧：一条话术发出去，顾客回「好的谢谢」" loading="lazy" />`).join("")}</span>
           <span class="episode-text">
             <span class="episode-meta"><span class="eyebrow">${episodeNo(episode.no)}</span><span>${formatDuration(episode.duration)}</span></span>
             <span class="episode-title">${episode.title}</span>
@@ -51,17 +51,13 @@ export const experiencePage = {
       breadcrumb(experienceListing.name, url),
     ],
   }),
-  main: `<div class="wrap">
-  <section class="hero">
-    <p class="eyebrow">客服经验分享</p>
+  main: `<section class="episodes-page">
+  <header class="episodes-head">
     <h1>客服经验<span class="hl">分享</span></h1>
     <p class="lead">分享客服工作中遇到的问题，我是如何解决这些问题的。</p>
-  </section>
-
-  <section class="section">
-    <ol class="episodes">
-      ${newestFirst.map(renderEpisode).join("\n      ")}
-    </ol>
-  </section>
-</div>`,
+  </header>
+  <ol class="episodes">
+    ${newestFirst.map(renderEpisode).join("\n    ")}
+  </ol>
+</section>`,
 };

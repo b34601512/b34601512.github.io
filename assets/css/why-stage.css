@@ -111,6 +111,18 @@
   transform: translateX(50%);
 }
 
+/* freight.html 定格在顾客道谢那一刻：播放键放到空着的输入框里，不挡气泡 */
+.why-stage[data-freight-film][data-still="true"] .why-stage-controls {
+  top: 70%;
+  right: 52%;
+}
+
+.why-stage[data-freight-film][data-still="true"][data-layout="portrait"] .why-stage-controls {
+  top: 82%;
+  right: 50%;
+  transform: translate(50%, -50%);
+}
+
 .why-stage[data-still="true"] .why-stage-btn + .why-stage-btn {
   display: none;
 }
@@ -139,6 +151,14 @@
   min-width: min(100%, 640px);
   min-height: 52px;
   margin: 0 auto 8px;
+}
+
+/* 标题前面有返回链接时（freight.html）：和标题排一行，放不下就折下去 */
+.film-page-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 20px;
 }
 
 .film-page h1 {

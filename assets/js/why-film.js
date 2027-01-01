@@ -10,7 +10,7 @@
 // 每句字幕至少在屏幕上完整停 2.2 秒以上（按字数加长）。issue #33：问题只讲 15 秒以内——一句「各存各的」、改一家给人看清、
 // 其余 19 家一口气改完、打回原形，第 15 秒话术精灵已经在干活；慢的时间都留给解法。字幕的淡入淡出按舞台秒算，不跟着放慢的时间一起拖长。
 // 挂到页面：放一个容器 <div class="why-stage" data-why-film></div>，引 assets/css/why-stage.css 与
-// film-engine.js、film-stage.js、platform-chat.js、why-film.js（都 defer，按这个顺序）。
+// film-stage.js、platform-chat.js、why-film.js（都 defer，按这个顺序）。
 (() => {
   // 剧本从第 START 秒放起（issue #20：砍掉片头，第 0 帧就是店铺和平台自带的快捷短语），到 SCRIPT 秒收住。
   const SCRIPT = 40;
@@ -1784,7 +1784,6 @@
     opts.logo.src = root.dataset.logo || "assets/logo.png";
     const summary = `开了很多家店的客服，京东、天猫、拼多多、抖音每个平台都有好几家店，每家店都有平台自带的快捷短语；话术要经常优化，改一句就得每家店都重新编辑一遍，20 家店改 20 次，下次再优化又是 20 遍，工作量太大，而且完全没必要。所以我做了一个专门管理话术的软件——话术精灵：话术只改一次，所有店铺都能用，一屏一家店：话术精灵磁吸在聊天窗口右边，双击话术贴进输入框、回车发出，按 Alt+Tab 换到下一家店，同一句接着用。以前改 20 次，现在改 1 次。节约时间，快速高效率。作者账号 ${WECHAT}。`;
     const film = window.mountFilm(root, {
-      clock: "stage",
       base: BASE,
       stage: {
         frame: stageFrame,
