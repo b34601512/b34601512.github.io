@@ -187,25 +187,6 @@
   transform: rotate(4deg);
 }
 
-.who-friend {
-  position: relative;
-  display: grid;
-  place-items: center;
-}
-
-.who-sprite {
-  width: 66px;
-  height: 74px;
-}
-
-.who-wave {
-  position: absolute;
-  top: 6px;
-  right: 6px;
-  width: 24px;
-  height: 24px;
-}
-
 /* ---------- 动作：四句依次活起来，演一遍就停 ---------- */
 .who--play .who-flame {
   transform-origin: bottom;
@@ -287,12 +268,33 @@
   animation: who-pop 0.4s 3s cubic-bezier(0.34, 1.6, 0.64, 1) backwards;
 }
 
-.who--play .who-sprite {
-  animation: who-hop 0.55s 3.3s 2;
-}
+/* 两位同行：气泡冒出来，点点头，击两下掌；减少动效时这张始终不动 */
+@media (prefers-reduced-motion: no-preference) {
+  .who--play .who-chat {
+    transform-box: fill-box;
+    transform-origin: bottom;
+    animation: who-pop 0.4s 3.3s cubic-bezier(0.34, 1.6, 0.64, 1) backwards;
+  }
 
-.who--play .who-wave {
-  animation: who-flicker 0.28s 3.3s 6 alternate;
+  .who--play .who-peer {
+    transform-box: fill-box;
+    transform-origin: bottom;
+    animation: who-nod 0.5s 3.5s 2;
+  }
+
+  .who--play .who-peer--right {
+    --nod: -2deg;
+  }
+
+  .who--play .who-hand {
+    transform-origin: left bottom;
+    animation: who-clap 0.5s 3.5s 2;
+  }
+
+  .who--play .who-hand--right {
+    --swing: 14deg;
+    transform-origin: right bottom;
+  }
 }
 
 @keyframes who-pop {
@@ -335,9 +337,15 @@
   }
 }
 
-@keyframes who-hop {
-  40% {
-    transform: translateY(-13px) rotate(-4deg);
+@keyframes who-nod {
+  50% {
+    transform: rotate(var(--nod, 2deg));
+  }
+}
+
+@keyframes who-clap {
+  50% {
+    transform: rotate(var(--swing, -14deg));
   }
 }
 
@@ -365,16 +373,5 @@
   .who-art {
     width: 92px;
     height: 65px;
-  }
-
-  .who-sprite {
-    width: 50px;
-    height: 56px;
-  }
-
-  .who-wave {
-    top: 0;
-    right: 0;
-    width: 20px;
   }
 }

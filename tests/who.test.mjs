@@ -29,7 +29,7 @@ test("联系方式只有微信一行，邮箱连同结构化数据都撤了（is
 
 test("动作只在 .who--play 下面，减少动效时不自动播、给播放键", async () => {
   const css = await readFile("assets/css/who.css", "utf8");
-  for (const [, selector, body] of css.matchAll(/^([^\s@}][^{]*)\{([^}]*)\}/gm)) {
+  for (const [, selector, body] of css.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
     if (/animation:/.test(body)) assert.match(selector, /\.who--play/, selector);
   }
   assert.match(main, /if \(!matchMedia\("\(prefers-reduced-motion: reduce\)"\)\.matches\) play\(\)/);
@@ -52,4 +52,18 @@ test("本人照片：在仓库里、有替代文字和尺寸，不整页拉大",
   assert.deepEqual([...photo.subarray(0, 2)], [0xff, 0xd8], "是 JPEG");
   assert.ok(photo.length < 300_000, `${photo.length} 字节`);
   assert.match(main, /<img[^>]*width="\d+"[^>]*height="\d+"/);
+});
+
+test("四句话各配一张同款手绘小画，第四张不再用吉祥物图", async () => {
+  const rows = [...main.matchAll(/<div class="who-row">([\s\S]*?)<p>/g)].map((match) => match[1]);
+  assert.equal(rows.length, 4);
+  for (const row of rows) {
+    assert.match(row, /^<svg class="who-art" viewBox="0 0 120 84" aria-hidden="true">/);
+    assert.doesNotMatch(row, /<img/);
+  }
+  assert.equal(rows[3].match(/class="who-peer[ "]/g).length, 2);
+  const css = await readFile("assets/css/who.css", "utf8");
+  assert.doesNotMatch(css, /who-(sprite|friend|wave|hop)/);
+  const block = css.match(/@media \(prefers-reduced-motion: no-preference\) \{[\s\S]*?\n\}/)[0];
+  for (const name of ["who-chat", "who-peer", "who-hand"]) assert.ok(block.includes(`.who--play .${name} {`), name);
 });

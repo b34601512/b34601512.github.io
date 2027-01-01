@@ -33,9 +33,12 @@ const NOTES = art(
   `${[1, 2, 3, 4, 5, 6].map((n) => `<path class="who-paper who-slip who-slip--${n}" d="M43 17C54 16 68 17 78 17L77 66C66 67 54 66 44 66Z" />`).join("")}<g class="who-sheet"><path class="who-paper" d="M42 15C54 14 68 15 79 15L78 68C66 69 54 68 43 68Z" /><path d="M50 27H70M50 47H71M50 57H63" /><path class="who-mark" d="M50 37H71" /></g>`,
 );
 
-const FRIEND = `<span class="who-art who-friend" aria-hidden="true"><img class="who-sprite" src="assets/logo.png" alt="" data-sprite /><svg class="who-wave" viewBox="0 0 24 24"><path d="M4 9Q8 12 7 18M11 4Q17 9 15 17" /></svg></span>`;
+// 两个戴耳麦的客服同行，抬手击个掌，头顶一个聊天气泡
+const PEERS = art(
+  `<g class="who-peer"><path class="who-paper" d="M10 77C10 66 18 60 32 60 45 60 53 66 53 77" /><path class="who-paper" d="M33 29C42 29 47 35 46 43 46 52 41 57 33 57 24 57 19 51 19 43 19 35 24 29 33 29Z" /><path d="M17 41C16 31 23 25 33 25 43 25 49 31 48 41" /><path class="who-fill" d="M15 39Q19 37 20 40L20 48Q18 51 15 48Z" /><path class="who-fill" d="M50 39Q46 37 45 40L45 48Q47 51 50 48Z" /><path d="M17 50C18 55 22 56 26 54" /><path d="M28 40V42M38 40V42M28 47Q33 52 38 47" /></g><g class="who-peer who-peer--right"><path class="who-paper" d="M67 77C67 66 75 60 88 60 102 60 110 66 110 77" /><path class="who-paper" d="M87 29C96 29 101 35 101 43 101 51 96 57 87 57 79 57 74 52 74 43 73 35 78 29 87 29Z" /><path d="M72 41C71 31 78 25 87 25 97 25 104 31 103 41" /><path class="who-fill" d="M70 39Q74 37 75 40L75 48Q73 51 70 48Z" /><path class="who-fill" d="M105 39Q101 37 100 40L100 48Q102 51 105 48Z" /><path d="M103 50C102 55 98 56 94 54" /><path d="M81 41Q83 38 85 41M91 41Q93 38 95 41M82 47Q87 52 92 47" /></g><path class="who-paper who-hand" d="M45 69C51 67 54 62 54 55 54 51 59 51 59 55 60 65 55 73 48 76" /><path class="who-paper who-hand who-hand--right" d="M75 69C69 67 66 62 66 55 66 51 61 51 61 55 60 65 65 73 72 76" /><path d="M5 78C36 76 82 79 115 77" /><g class="who-chat"><path class="who-fill" d="M47 3C56 2 66 2 74 3 79 4 79 17 74 18L64 18 60 24 57 18 47 18C41 17 41 4 47 3Z" /><path d="M52 10V11M60 10V11M68 10V11" /></g>`,
+);
 
-const ARTS = [CAKE, COMPUTER, NOTES, FRIEND];
+const ARTS = [CAKE, COMPUTER, NOTES, PEERS];
 
 export const whoPage = {
   outputFile: "who.html",
