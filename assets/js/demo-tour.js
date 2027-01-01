@@ -32,19 +32,40 @@
     const home = stage.getBoundingClientRect();
     return { x: box.left - home.left + box.width * dx, y: box.top - home.top + box.height * dy };
   };
-  const place = (p) => `translate(${p.x}px, ${p.y}px)`;
+  const place = (p) => `translate3d(${p.x}px, ${p.y}px, 0)`;
+
+  // 画的鼠标同时只有一段动画：演完就把终点写进 style、撤掉动画，不留 fill 叠层；中途被撤掉就是访客接手了
+  let motion = null;
+  function still() {
+    motion?.cancel();
+    motion = null;
+  }
+  async function glide(from, to, options, id) {
+    still();
+    const mine = hand.animate([{ transform: from }, { transform: to }], { ...options, fill: "forwards" });
+    motion = mine;
+    try {
+      await mine.finished;
+    } catch (error) {
+      if (error.name !== "AbortError") throw error;
+    }
+    if (id !== run) throw new Error("handed over");
+    hand.style.transform = to;
+    still();
+  }
 
   async function moveTo(node, ms, id, dx = 0.5) {
     const to = spot(node, dx, 0.55);
-    hand.animate([{ transform: place(at) }, { transform: place(to) }], { duration: ms, easing: "cubic-bezier(0.4, 0, 0.2, 1)", fill: "forwards" });
+    await glide(place(at), place(to), { duration: ms, easing: "cubic-bezier(0.4, 0, 0.2, 1)" }, id);
     at = to;
-    await wait(ms, id);
   }
+  // 缩放写在 transform 里、排在位移后面：单独的 scale 属性会连位移一起缩，整只鼠标往左上角窜
   async function click(node, id, action = () => node.click()) {
-    hand.animate([{ scale: 1 }, { scale: 0.78 }, { scale: 1 }], { duration: 180 });
-    await wait(90, id);
+    const up = place(at);
+    const down = `${up} scale(0.9)`;
+    await glide(up, down, { duration: 90, easing: "ease-out" }, id);
     action();
-    await wait(90, id);
+    await glide(down, up, { duration: 90, easing: "ease-in" }, id);
   }
   // 按一个键：先把键帽亮出来，再真的按下去
   async function press(node, id, label, event) {
@@ -177,7 +198,7 @@
     playing = name;
     buttons.forEach((node) => node.setAttribute("aria-pressed", String(node.dataset.scene === name)));
     at = spot(rowOf(demo.item(0)), 0.3, 4);
-    hand.getAnimations().forEach((move) => move.cancel());
+    still();
     hand.style.transform = place(at);
     hand.removeAttribute("hidden");
     try {
@@ -194,6 +215,7 @@
 
   function finish() {
     playing = "";
+    still();
     demo.quiet(false);
     hand.setAttribute("hidden", "");
     key.hidden = true;
@@ -249,8 +271,8 @@
     (entries, observer) => {
       if (!entries.some((entry) => entry.isIntersecting)) return;
       observer.disconnect();
-      const first = run;
-      setTimeout(() => first === run && !document.hidden && perform("edit"), 700);
+      // 访客已经点过场景就不再自己演：手机上点按钮会把列表滚进视野，正好触发这里
+      setTimeout(() => run === 0 && !document.hidden && perform("edit"), 700);
     },
     { threshold: 0.4 },
   ).observe($("demo-list"));

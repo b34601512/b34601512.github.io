@@ -83,6 +83,17 @@ test("自动演示：访客一动手就停，减少动效时不演", () => {
   assert.match(js, /if \(reduced\.matches\) \{\s*settle\(\);\s*return;\s*\}\s*new IntersectionObserver/);
 });
 
+test("画的鼠标不抽动：按下时箭头尖不动，同时只有一段动画、演完就撤", () => {
+  const css = read("assets/css/home-stage.css").match(/\n\.stage-hand \{([^}]*)\}/)[1];
+  assert.match(css, /transform-origin: 0 0;/);
+  const js = read("assets/js/demo-tour.js");
+  // 单独的 scale 属性排在 transform 外面，会把位移一起缩掉
+  assert.doesNotMatch(js, /\{ scale:/);
+  assert.match(js, /\$\{up\} scale\(0\.9\)/);
+  assert.equal(js.match(/hand\.animate\(/g).length, 1);
+  assert.match(js, /await mine\.finished;[\s\S]*?if \(id !== run\) throw[\s\S]*?hand\.style\.transform = to;\s*still\(\);/);
+});
+
 test("四个场景按钮：名字、顺序和 demo-tour.js 里的演法一一对应，演的是真控件", () => {
   const scenes = [...main.matchAll(/<button class="scene" type="button" data-scene="(\w+)" aria-pressed="false"><svg[\s\S]*?<\/svg>([^<]+)<\/button>/g)];
   assert.deepEqual(scenes.map(([, key, name]) => [key, name]), [
@@ -97,6 +108,8 @@ test("四个场景按钮：名字、顺序和 demo-tour.js 里的演法一一对
   // 打开页面自己演的是第一个；点按钮演按钮上写的那个
   assert.match(js, /perform\("edit"\)/);
   assert.match(js, /perform\(node\.dataset\.scene\)/);
+  // 已经点过场景，就不能再被开场那一遍打断
+  assert.match(js, /run === 0 && !document\.hidden && perform\("edit"\)/);
   // 双击只是贴进输入框，直接发的是纸飞机
   assert.match(js, /双击话术，贴进输入框，还没发/);
 });

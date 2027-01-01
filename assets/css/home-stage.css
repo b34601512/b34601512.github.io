@@ -560,6 +560,9 @@
   stroke: #1c120b;
   stroke-width: 1.2;
   stroke-linejoin: round;
+  /* 箭头尖在左上角：按下去时尖不动 */
+  transform-origin: 0 0;
+  will-change: transform;
   pointer-events: none;
 }
 
