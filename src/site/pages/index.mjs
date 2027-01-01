@@ -44,8 +44,6 @@ function stage() {
       <div class="scenes" role="group" aria-label="点一下，看这一步怎么做">
         ${SCENES.map(({ key, name }) => `<button class="scene" type="button" data-scene="${key}" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.2v9.6L12.6 8Z" /></svg>${name}</button>`).join("\n        ")}
       </div>
-      <button class="stage-btn" id="demo-reset" type="button" hidden>重置</button>
-      <a class="stage-btn" href="${siteData.tutorialUrl}" target="_blank" rel="noopener">使用帮助文档</a>
     </div>
     <div class="stage-bar stage-bar--live">
       <div class="stage-tabs" id="demo-chat-tabs" role="tablist" aria-label="切换聊天窗口">
@@ -171,7 +169,6 @@ export const indexPage = {
   main: `<section class="home">
   <div class="home-top">
     <h1>话术改一次，<br />所有店铺都能用</h1>
-    <p class="note">适用 ${siteData.platform} · 本地永久免费</p>
   </div>
 
   ${stage()}

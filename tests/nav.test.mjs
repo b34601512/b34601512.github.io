@@ -123,7 +123,7 @@ test("对外说法与客户端一致：不写死 30 套上限、不写 10 段、
     const html = read(file);
     assert.doesNotMatch(html, /共 30 套|10 段文字|免注册|0\.5 ?秒|100 ?倍/, file);
   }
-  assert.match(read("index.html"), /本地永久免费/);
+  assert.match(read("pricing.html"), /本地永久免费/);
 });
 
 test("旧导航的脚本与样式已删除", () => {

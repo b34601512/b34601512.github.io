@@ -8,24 +8,12 @@
   padding: clamp(14px, 2.4vh, 24px) var(--pad) clamp(28px, 5vh, 48px);
 }
 
-.home-top {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 28px;
-}
-
 .home-top h1 {
   font-size: clamp(27px, 3.1vw, 42px);
 }
 
 .home-top h1 br {
   display: none;
-}
-
-.home-top .note {
-  margin: 0;
 }
 
 /* ---------- 工作台 ---------- */
@@ -318,28 +306,6 @@
 }
 
 .stage-key[hidden] {
-  display: none;
-}
-
-.stage-btn {
-  flex: none;
-  padding: 4px 4px;
-  border: 0;
-  background: none;
-  color: var(--fg-dim);
-  font: inherit;
-  font-size: 14px;
-  text-decoration: underline;
-  text-decoration-color: var(--line-strong);
-  text-underline-offset: 4px;
-  cursor: pointer;
-}
-
-.stage-btn:hover {
-  color: var(--accent);
-}
-
-.stage-btn[hidden] {
   display: none;
 }
 
@@ -856,10 +822,6 @@
     right: 12px;
     left: 12px;
     width: auto;
-  }
-
-  .stage-btn {
-    min-height: 40px;
   }
 
   .stage-desk {

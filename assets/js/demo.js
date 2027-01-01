@@ -68,7 +68,6 @@
     media: $("demo-input-media"),
     send: $("demo-send-btn"),
     chatTabs: $("demo-chat-tabs"),
-    reset: $("demo-reset"),
     dock: $("demo-dock"),
     app: $("demo-app"),
     tabs: $("demo-tabs"),
@@ -456,7 +455,6 @@
       setTimeout(() => {
         if (epoch !== state.epoch) return;
         step.forEach((block) => addMessage(platform, blockHtml(block), true));
-        el.reset.hidden = false;
         if (index === steps.length - 1) scheduleReply(platform);
       }, firstDelay + index * SEND_INTERVAL_MS),
     );
@@ -499,7 +497,6 @@
         pressSend();
       }
       addMessage(platform, blockHtml({ text }), true);
-      el.reset.hidden = false;
       scheduleReply(platform);
     }, SEND_DELAY_MS);
   };
@@ -643,7 +640,6 @@
     Object.assign(item, { title, text });
     renderTree();
     renderBar();
-    el.reset.hidden = false;
     const node = rowOf(item);
     if (!node) return;
     selectIn(el.tree, node);
@@ -915,6 +911,7 @@
     revealPanel();
   });
 
+  // 回到初始状态：打开页面时、每次开演场景前（demo-tour.js）
   const reset = () => {
     originals.forEach((original, item) => Object.assign(item, original));
     originals.clear();
@@ -930,9 +927,7 @@
     goTo({ scope: "team", set: 0, category: DEFAULT_CATEGORY });
     setPlatform("tm");
     say(INVITE);
-    el.reset.hidden = true;
   };
-  el.reset.addEventListener("click", reset);
 
   /* ---------- 启动 ---------- */
   if (FINGER) {

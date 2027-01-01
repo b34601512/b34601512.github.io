@@ -158,7 +158,6 @@ test("小精灵和气泡浮在工作台最上层，不在工具栏里，鼠标�
   const layer = Number(say.match(/z-index: (\d+);/)[1]);
   for (const selector of [".stage-more-card", ".menu,\n.editor"]) assert.ok(layer > Number(ruleOf(selector).match(/z-index: (\d+);/)[1]), selector);
   assert.doesNotMatch(main, /class="btn|下载 Windows 版/);
-  assert.match(main, /<p class="note">适用 Windows 10 \/ 11（64 位） · 本地永久免费<\/p>/);
   for (const selector of [".scene", ".scene svg", ".scene:hover", '.scene[aria-pressed="true"]']) assert.doesNotMatch(ruleOf(selector), /--accent|--fill/, selector);
 });
 
@@ -232,8 +231,16 @@ test("四个场景按钮：名字、顺序和 demo-tour.js 里的演法一一对
   assert.match(js, /双击话术，贴进输入框，还没发/);
 });
 
-test("「怎么用」并进首页：帮助文档就在工作台上，没有 JavaScript 也读得到四步", () => {
-  assert.match(main, /<a class="stage-btn" href="https:\/\/www\.kdocs\.cn\/l\/crEfTnE6toV0" target="_blank" rel="noopener">使用帮助文档<\/a>/);
+test("首页右上角是空的：没有系统说明、重置按钮、帮助文档链接（issue #44）", () => {
+  assert.match(main, /<div class="home-top">\s*<h1>[^\n]*<\/h1>\s*<\/div>/);
+  assert.doesNotMatch(main, /class="note"|适用 Windows|本地永久免费/);
+  assert.doesNotMatch(main, /demo-reset|重置/);
+  assert.doesNotMatch(main, /使用帮助文档|crEfTnE6toV0|stage-btn/);
+  assert.doesNotMatch(read("assets/js/demo.js"), /demo-reset|el\.reset\b/);
+  assert.doesNotMatch(stageCss, /\.stage-btn|\.home-top \.note/);
+});
+
+test("「怎么用」并进首页：没有 JavaScript 也读得到四步", () => {
   const plain = html.match(/<noscript>[\s\S]*?<\/noscript>/g).join("");
   for (const name of ["改一句同步", "双击与纸飞机", "搜索与数字发", "吸附搜索栏"]) assert.ok(plain.includes(name), name);
   assert.match(html, /"@type": "HowTo"/);
