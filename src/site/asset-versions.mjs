@@ -7,6 +7,7 @@ import { readFile } from "node:fs/promises";
 
 const VERSIONED_ASSETS = [
   "assets/css/site.css",
+  "assets/css/once.css",
   "assets/css/demo.css",
   "assets/css/guide.css",
   "assets/css/guide-film.css",
@@ -20,6 +21,7 @@ const VERSIONED_ASSETS = [
   "assets/js/freight-film.js",
   "assets/js/why-film.js",
   "assets/js/diff-film.js",
+  "assets/js/once.js",
   "assets/js/demo-data.js",
   "assets/js/demo.js",
   "assets/js/theme.js",

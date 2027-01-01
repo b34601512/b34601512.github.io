@@ -21,10 +21,34 @@ function noscriptOverview() {
     .join("\n");
 }
 
+// 招牌动画「改一次」：静态 HTML 就是一幅完整的画（同一句话，五个窗口都在用），动作由 once.js 接管。
+function onceStage() {
+  const shops = ["微信", "京东", "拼多多", "千牛", "抖音"]
+    .map(
+      (name) => `
+        <li class="once-shop ink"><b>${name}</b><p class="once-ask">多久发货？</p><p class="once-reply"><span class="once-hours">48</span> 小时内~</p></li>`,
+    )
+    .join("");
+  return `<div class="once" id="once">
+      <button class="once-note ink" id="once-note" type="button">
+        <span class="once-label">话术 · 发货时间</span>
+        <span class="once-line">付款后 <span class="once-slot"><span class="once-num" id="once-num">48</span><svg class="once-strike" id="once-strike" viewBox="0 0 40 40" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M2 23C10 19 17 24 24 20S34 20 38 17" /></svg></span> 小时内发货~</span>
+        <span class="once-tip">点一下，改这一句</span>
+      </button>
+      <span class="once-hand" id="once-hand" aria-hidden="true">
+        <img class="once-sprite" src="assets/logo.png" alt="" data-sprite />
+        <svg class="once-pen" viewBox="0 0 40 40"><path d="M1 39 5 27 29 3Q33 0 37 4T37 11L13 35Z" /><path d="M5 27 13 35M26 6 34 14" /></svg>
+      </span>
+      <ul class="once-shops">${shops}
+      </ul>
+      <div class="once-foot"><p id="once-caption" aria-live="polite">同一句话，5 个窗口都在用</p><button class="once-play ink" id="once-play" type="button" hidden>播放动画</button></div>
+    </div>`;
+}
+
 export const indexPage = {
   outputFile: "index.html",
   navLabel: "首页",
-  styles: ["assets/css/demo.css"],
+  styles: ["assets/css/once.css", "assets/css/demo.css"],
   head: seoHead({
     title,
     description: share,
@@ -62,22 +86,24 @@ export const indexPage = {
     ],
   }),
   main: `<div class="wrap">
-  <section class="hero">
-    <img class="hero-logo" src="assets/logo.png" alt="" data-sprite />
-    <p class="eyebrow">电商客服话术工具</p>
-    <h1>把客服话术<br />沉淀成<span class="hl">团队知识库</span></h1>
-    <p class="lead">话术精灵 SoftTalk 是一款 Windows 桌面工具：团队话术、个人话术、离线话术分开管理，双击把话术贴进聊天输入框，点左侧纸飞机直接发送。话术优先存在本机，需要多台电脑共享时再开云同步。</p>
-    <div class="actions">
-      ${primaryCta()}
-      <a class="btn btn--ghost" href="#demo">试用演示</a>
-      <a class="btn btn--ghost" href="guide.html">45 秒教程</a>
+  <section class="hero hero--once">
+    <div class="hero-say">
+      <p class="eyebrow">电商客服话术工具</p>
+      <h1>话术改一次，<br />所有店铺都能用</h1>
     </div>
-    <p class="note">适用 ${siteData.platform} · 本地永久免费</p>
+    ${onceStage()}
+    <div class="hero-go">
+      <div class="actions">
+        ${primaryCta()}
+        <a class="btn btn--ghost" href="#demo">试用演示</a>
+      </div>
+      <p class="note">适用 ${siteData.platform} · 本地永久免费</p>
+    </div>
   </section>
 
   <section class="section" id="demo">
-    <h2>可交互界面实操试用</h2>
-    <p class="section-sub">左边客服聊天窗口（微信、京东、拼多多、千牛、抖音都能贴），右边话术精灵主界面，直接上手点一点。不想自己点，先看 <a class="text-link" href="guide.html">45 秒动画教程</a>。</p>
+    <h2>直接上手试试</h2>
+    <p class="section-sub">点话术左边的纸飞机，就发到聊天窗口里。也可以先看 <a class="text-link" href="guide.html">45 秒动画教程</a>。</p>
 
     <div class="demo">
         <!-- 平台皮肤：只换聊天窗口的样子（头像、标题、配色），行为完全一样。
@@ -92,7 +118,7 @@ export const indexPage = {
       <div class="chat-wrap">
 
         <!-- 底部吸附搜索栏：贴在聊天窗口底边，结果向上展开、常用短语与最近搜索向下展开（对应客户端 attached_search_bar）。 -->
-        <div class="chat" id="demo-chat">
+        <div class="chat ink" id="demo-chat">
           <div class="chat-head">
             <span class="chat-avatar">晓</span>
             <span class="chat-who"><strong>客户 晓明</strong><em id="demo-chat-platform">微信 · 在线</em></span>
@@ -138,7 +164,7 @@ export const indexPage = {
         </div>
       </div>
 
-      <div class="app">
+      <div class="app ink">
         <div class="app-bar">
           <span class="app-tag">演示</span>
           <span class="app-wins">
@@ -180,8 +206,9 @@ ${noscriptOverview()}
     </div>
   </section>
 </div>`,
-  // 两个脚本用 defer：话术是构建时静态预渲染好的，首屏不依赖 JS，让浏览器先把内容画出来，
+  // 脚本都用 defer：话术是构建时静态预渲染好的，首屏不依赖 JS，让浏览器先把内容画出来，
   // 不必等 85KB 脚本解析执行完（defer 保持顺序，demo.js 仍在 demo-data.js 之后跑）。
-  bodyEnd: `<script src="assets/js/demo-data.js" defer></script>
+  bodyEnd: `<script src="assets/js/once.js" defer></script>
+<script src="assets/js/demo-data.js" defer></script>
 <script src="assets/js/demo.js" defer></script>`,
 };

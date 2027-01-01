@@ -27,7 +27,7 @@ node .\scripts\check-site.mjs
 
 - 文案与页面结构：`src/site/pages/*.mjs`
 - 公共信息（域名、链接、联系方式、备案）：`src/site/site-data.mjs`
-- 样式：`assets/css/site.css`；首页交互演示：`assets/css/demo.css`
+- 样式：`assets/css/site.css`；首页招牌动画：`assets/css/once.css`、`assets/js/once.js`；首页交互演示：`assets/css/demo.css`
 - 首页演示：`assets/js/demo.js`
 - 没有 `package.json`，不需要 `npm install`
 

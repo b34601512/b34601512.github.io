@@ -21,6 +21,9 @@
     "好评已给！感谢你们的耐心服务，下次还来～",
   ];
 
+  // 只能用手指点的设备：没有双击也没有键盘，点一下话术就贴进去，而且不弹出键盘挡住画面。
+  const FINGER = window.matchMedia("(hover: none) and (pointer: coarse)").matches;
+
   const OPENING_MESSAGE = "今天拍的，什么时候发货？";
 
   // 聊天窗平台标签：五家共用同一套中性皮肤，只换标题里的平台名，行为完全一样。
@@ -250,10 +253,11 @@
 
   // 提示语照客户端（#3661）：一次只教下一步。未聚焦教 Alt+Q，聚焦空框教输入，
   // 有结果教 Tab，按过 Tab 教数字与 Esc。文案与指南短片（guide-film.js 的 HINT）一字不差。
+  // 手机没有这些键，换成手指的说法。
   const HINT = {
-    idle: "Alt+Q 定位搜索栏",
+    idle: FINGER ? "搜索话术" : "Alt+Q 定位搜索栏",
     empty: "输入关键词搜索",
-    tab: `按 <span class="app-hint-cap">Tab</span> 固定结果 → 按数字发送`,
+    tab: FINGER ? "点纸飞机直接发送" : `按 <span class="app-hint-cap">Tab</span> 固定结果 → 按数字发送`,
     digits: "按数字直接发送 · Esc 退出",
   };
 
@@ -593,7 +597,7 @@
   const fillInput = (text) => {
     el.input.value = text;
     resizeInput();
-    el.input.focus({ preventScroll: true });
+    if (!FINGER) el.input.focus({ preventScroll: true });
     el.send.classList.add("chat-send--ready");
   };
 
@@ -711,26 +715,18 @@
       const node = event.target.closest(".app-row");
       if (!node) return;
       selectIn(container, node);
-      // 点左侧纸飞机＝直接发送（粘贴 + 回车），对应客户端话术行左侧箭头。
-      if (event.target.closest(".app-row-send")) {
-        sendItem(itemAt(node), node);
-        onUse(itemAt(node));
-      }
+      const item = itemAt(node);
+      // 点左侧纸飞机＝直接发送（粘贴 + 回车），对应客户端话术行左侧箭头；
+      // 手指点一行＝贴进输入框（用 click 不用 pointerdown，滑动列表时才不会误贴）。
+      if (event.target.closest(".app-row-send")) sendItem(item, node);
+      else if (FINGER) pasteIntoInput(item);
+      else return;
+      onUse(item);
     });
 
     container.addEventListener("dblclick", (event) => {
       const node = event.target.closest(".app-row");
-      if (!node || event.target.closest(".app-row-send")) return;
-      selectIn(container, node);
-      pasteIntoInput(itemAt(node));
-      onUse(itemAt(node));
-    });
-
-    // 手机/平板没有双击：手指点一下就贴进输入框，否则触屏用户根本用不了这个演示。
-    container.addEventListener("pointerdown", (event) => {
-      if (event.pointerType !== "touch") return;
-      const node = event.target.closest(".app-row");
-      if (!node || event.target.closest(".app-row-send")) return;
+      if (FINGER || !node || event.target.closest(".app-row-send")) return;
       selectIn(container, node);
       pasteIntoInput(itemAt(node));
       onUse(itemAt(node));
@@ -1062,6 +1058,10 @@
 
   /* ---------- 启动 ---------- */
   if (el.tree) {
+    if (FINGER) {
+      el.input.placeholder = "点一下话术就贴进来";
+      el.search.placeholder = HINT.idle;
+    }
     setChatPlatform(state.platform);
     renderQuick();
     updateCounter();

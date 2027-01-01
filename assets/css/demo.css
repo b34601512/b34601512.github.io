@@ -1,65 +1,48 @@
 /* ==========================================================================
-   首页交互演示：左侧微信风格客服窗口 + 右侧话术精灵主界面复刻
-   配色取自客户端 softtalk_shared/knowledge_main_visual_theme.py（白色主题），
-   类名与 assets/js/demo.js 一一对应：聊天窗口、页签、套号、一级分类、话术树、常用短语、搜索、底栏。
+   首页交互演示：左侧客服聊天窗口 + 右侧话术精灵主界面复刻
+      类名与 assets/js/demo.js 一一对应：聊天窗口、页签、套号、一级分类、话术树、常用短语、搜索、底栏。
    ========================================================================== */
 
+/* 两套配色照客户端 knowledge_main_visual_theme.py 的「白纸」「台灯夜读」，跟着网站主题走。
+   --w-* 聊天窗与吸附栏，--p-* 话术精灵主界面，--wx-* 聊天内容；挂在 .demo 上，吸附栏结果行（也是 .app-row）才拿得到。 */
 .demo {
-  /* 客户端白色主题 token */
-  --w-base: #fcfcfc;
+  --w-base: #f7f6f4;
   --w-content: #ffffff;
-  --w-text: #000000;
-  --w-muted: #7a8695;
-  --w-border: #cfcfcf;
-  --w-edge: #d0d0d0;
-  --w-panel-border: #d0d8e2;
-  --w-hover: #f2f4f7;
-  --w-selection-border: #8cb8d6;
+  --w-text: #2a1a12;
+  --w-muted: #68605a;
+  --w-border: #b0a79e;
+  --w-panel-border: #d8d3cd;
+  --w-hover: #f3f1ee;
+  --w-focus: #e0773f;
   --w-title-fg: #e53935;
-  --w-chip-bg: #e8eef5;
-  --w-chip-fg: #1f2a33;
-  --w-chip-action-bg: #ffefc2;
-  --w-chip-action-fg: #8e1b1b;
-  --w-accent-border: #d0a030;
-  /* 话术精灵主界面 token：取样自客户端实机截图（暖纸面 + 桃色选中 + 深墨描边）。
-     放在 .demo 上而不是 .app 上：吸附栏结果行也是 .app-row，要拿到同一套。 */
-  --p-frame: #fbf6ec;
-  --p-paper: #fffdf8;
-  --p-tab: #f4eadb;
+  --w-chip-bg: #ffffff;
+  --w-chip-fg: #3a2a1e;
+  --w-chip-hover: #fff1e5;
+  --w-placeholder: #6b635c;
+  --p-frame: #f7f6f4;
+  --p-paper: #ffffff;
+  --p-tab: #f0eeeb;
   --p-peach: #ffe4d1;
   --p-ink: #2a1a12;
-  --p-chip: #f4ebde;
-  --p-muted: #7f7b74;
-  --p-digit: #8c7b6b;
+  --p-chip: #f0eeeb;
+  --p-muted: #68605a;
+  --p-digit: #68605a;
   --p-answer: #4a3a2e;
-  --p-sep: #e5eaf0;
-  --p-box: #8d8279;
-  --p-base: #75685f;
-  --p-tab-line: #b3a79b;
-  --p-chip-line: #d6cabb;
-  --p-lv2-line: #645145;
-  --p-hover: #fdf3e7;
-  --p-badge: #fff3e7;
-  --p-sending: #fff5e6;
-  --p-rust: #a54626;
-  --p-hot: #c2410c;
-  --p-focus: #e07f4a;
-  /* 聊天窗口 token：五个平台标签卡共用这一套中性皮肤，切标签只换标题里的平台名。
-     自己发出的气泡与发送键用品牌橙（与「怎么用」短片同一套），这一套是中性配色。 */
-  --wx-bg: #ededed;
-  --wx-head: #f7f7f7;
-  --wx-head-fg: #1a1a1a;
-  --wx-sub: #8a8a8a;
-  --wx-line: #e3e3e3;
+  --p-sep: #dcd8d2;
+  --p-box: #b0a79e;
+  --p-base: #8a7f76;
+  --p-chip-line: #d3cec8;
+  --p-hover: #ece8e4;
+  --p-selected: #f9b78c;
+  --p-selected-top: #b8501f;
+  --p-selected-bottom: #e39a6c;
+  --p-rust: #9a3412;
+  --p-hot: #b43a0a;
+  --wx-bg: #f7f6f4;
+  --wx-head: #ffffff;
+  --wx-line: #dcd8d2;
   --wx-in: #ffffff;
-  --wx-out: var(--accent);
-  --wx-out-fg: #ffffff;
-  --wx-avatar-bg: #d7e2f2;
-  --wx-avatar-fg: #33506e;
-  --wx-focus: var(--accent);
-  --wx-focus-ring: var(--accent-soft);
-  --wx-send-bg: var(--accent);
-  --wx-send-fg: #ffffff;
+  --wx-avatar-bg: #ffe4d1;
 
   display: grid;
   grid-template-columns: minmax(0, 1fr) 300px;
@@ -69,8 +52,47 @@
   line-height: 1.5;
 }
 
+[data-theme="dark"] .demo {
+  --w-base: #241a13;
+  --w-content: #2c2018;
+  --w-text: #f1e3cb;
+  --w-muted: #d0bda1;
+  --w-border: #7d654d;
+  --w-panel-border: #4d3c2b;
+  --w-hover: #3f3022;
+  --w-focus: #e8935f;
+  --w-title-fg: #f58b7c;
+  --w-chip-bg: #372a1e;
+  --w-chip-fg: #e9dbc3;
+  --w-chip-hover: #4a3625;
+  --w-placeholder: #d0bda1;
+  --p-frame: #241a13;
+  --p-paper: #2c2018;
+  --p-tab: #30241a;
+  --p-peach: #583a19;
+  --p-ink: #f1e3cb;
+  --p-chip: #3a2b1e;
+  --p-muted: #d0bda1;
+  --p-digit: #d0bda1;
+  --p-answer: #e3d4ba;
+  --p-sep: #4d3c2b;
+  --p-box: #7d654d;
+  --p-base: #7d654d;
+  --p-chip-line: #5b4733;
+  --p-hover: #3f3022;
+  --p-selected: #583a19;
+  --p-selected-top: #ffd59a;
+  --p-selected-bottom: #583a19;
+  --p-rust: #f9c6a2;
+  --p-hot: #fad4b8;
+  --wx-bg: #2c2018;
+  --wx-head: #30241a;
+  --wx-line: #5b4733;
+  --wx-in: #3f3022;
+  --wx-avatar-bg: #553620;
+}
+
 /* ---------- 左：客服聊窗（五个平台标签共用一套中性皮肤） ---------- */
-/* 标签卡在网站背景上，跟着网站主题走；下面的聊天窗与主界面是客户端复刻，两种主题都保持原样。 */
 .chat-tabs {
   /* 跨整个演示区一行（不在聊天窗那一栏里），这样聊天窗与话术精灵主界面才能顶底平齐 */
   grid-column: 1 / -1;
@@ -78,29 +100,14 @@
   flex-wrap: wrap;
   gap: 6px;
   margin-bottom: -4px;
-  --tab-bg: #0d0d0d;
-  --tab-fg: #9a9a9a;
-  --tab-line: #2b2b2b;
-  --tab-hover-line: #3d3d3d;
-  --tab-hover-fg: #e6e6e6;
-  --tab-on-bg: #1a1a1a;
-}
-
-[data-theme="light"] .chat-tabs {
-  --tab-bg: #fff;
-  --tab-fg: #5f5953;
-  --tab-line: #e0dad2;
-  --tab-hover-line: #c4bcb2;
-  --tab-hover-fg: #1a1714;
-  --tab-on-bg: #fff;
 }
 
 .chat-tab {
   padding: 5px 13px;
-  border: 1px solid var(--tab-line);
+  border: 1px solid var(--line-strong);
   border-radius: 999px;
-  background: var(--tab-bg);
-  color: var(--tab-fg);
+  background: var(--paper);
+  color: var(--fg-muted);
   font: inherit;
   font-size: 12.5px;
   cursor: pointer;
@@ -108,25 +115,23 @@
 }
 
 .chat-tab:hover {
-  border-color: var(--tab-hover-line);
-  color: var(--tab-hover-fg);
+  border-color: var(--accent);
+  color: var(--accent);
 }
 
-/* 选中的标签卡：五家同一个样式，用网站强调色 */
+/* 选中的标签卡：五家同一个样式，品牌橙实心 */
 .chat-tab[aria-selected="true"] {
-  border-color: var(--accent);
-  background: var(--tab-on-bg);
-  color: var(--accent);
+  border-color: var(--fill);
+  background: var(--fill);
+  color: var(--on-fill);
 }
 
 .chat {
   display: flex;
   flex-direction: column;
-  height: 620px;
-  border: 1px solid var(--w-edge);
-  border-radius: 8px;
-  background: var(--wx-bg);
-  overflow: hidden;
+  height: 600px;
+  padding: 4px;
+  --ink-fill: var(--wx-bg);
 }
 
 .chat-head {
@@ -135,6 +140,7 @@
   gap: 10px;
   padding: 9px 12px;
   border-bottom: 1px solid var(--wx-line);
+  border-radius: 8px 8px 0 0;
   background: var(--wx-head);
 }
 
@@ -145,7 +151,7 @@
   height: 30px;
   border-radius: 4px;
   background: var(--wx-avatar-bg);
-  color: var(--wx-avatar-fg);
+  color: var(--p-rust);
   font-size: 13px;
   font-weight: 600;
 }
@@ -158,13 +164,13 @@
 }
 
 .chat-who strong {
-  color: var(--wx-head-fg);
+  color: var(--w-text);
   font-size: 13px;
   font-weight: 600;
 }
 
 .chat-who em {
-  color: var(--wx-sub);
+  color: var(--w-muted);
   font-size: 11.5px;
   font-style: normal;
 }
@@ -212,7 +218,7 @@
   margin: 0;
   padding: 8px 11px;
   border-radius: 4px;
-  color: #1a1a1a;
+  color: var(--w-text);
   font-size: 13.5px;
   line-height: 1.55;
   /* pre-wrap：Shift+Enter 打出的换行发出去以后还要是换行（否则会被 HTML 折成空格）。 */
@@ -228,7 +234,7 @@
 }
 
 .msg--in .bubble {
-  border: 1px solid #e2e2e2;
+  border: 1px solid var(--wx-line);
   background: var(--wx-in);
 }
 
@@ -238,13 +244,13 @@
 }
 
 .msg--out .bubble {
-  background: var(--wx-out);
-  color: var(--wx-out-fg);
+  background: var(--fill);
+  color: var(--on-fill);
 }
 
 .msg--out .bubble::before {
   right: -9px;
-  border-left-color: var(--wx-out);
+  border-left-color: var(--fill);
 }
 
 /* 发出去的图片与文件：各占一条消息，不带气泡尖角（聊天软件里图片、文件也是单独的卡片） */
@@ -257,22 +263,22 @@
   width: 132px;
   height: 96px;
   margin: 0;
-  border: 1px solid #d6dbe1;
+  border: 1px solid var(--wx-line);
   border-radius: 6px;
-  background: #e8ecf1;
+  background: var(--w-hover);
 }
 
 .msg-pic-art {
   width: 40px;
   height: 30px;
   fill: none;
-  stroke: #8a96a5;
+  stroke: var(--w-muted);
   stroke-width: 2;
   stroke-linejoin: round;
 }
 
 .msg-pic-name {
-  color: #5f6b7a;
+  color: var(--w-muted);
   font-size: 11.5px;
 }
 
@@ -282,9 +288,9 @@
   gap: 12px;
   width: min(220px, 78%);
   padding: 10px 12px;
-  border: 1px solid #e2e2e2;
+  border: 1px solid var(--wx-line);
   border-radius: 4px;
-  background: #ffffff;
+  background: var(--wx-in);
 }
 
 .msg-file-body {
@@ -296,7 +302,7 @@
 
 .msg-file-name {
   overflow: hidden;
-  color: #1a1a1a;
+  color: var(--w-text);
   font-size: 13px;
   font-weight: 500;
   text-overflow: ellipsis;
@@ -304,7 +310,7 @@
 }
 
 .msg-file-size {
-  color: #9a9a9a;
+  color: var(--w-muted);
   font-size: 11.5px;
 }
 
@@ -325,7 +331,7 @@
   display: inline-flex;
   gap: 4px;
   padding: 11px 12px;
-  border: 1px solid #e2e2e2;
+  border: 1px solid var(--wx-line);
   border-radius: 4px;
   background: var(--wx-in);
 }
@@ -334,7 +340,7 @@
   width: 5px;
   height: 5px;
   border-radius: 50%;
-  background: #9a9a9a;
+  background: var(--w-muted);
   animation: dot-blink 1s infinite ease-in-out;
 }
 
@@ -377,10 +383,10 @@
 
 .chat-media-item {
   padding: 2px 8px;
-  border: 1px solid #dcdcdc;
+  border: 1px solid var(--wx-line);
   border-radius: 4px;
   background: var(--wx-in);
-  color: #555555;
+  color: var(--w-muted);
   font-size: 12px;
 }
 
@@ -391,15 +397,15 @@
   border: none;
   border-radius: 50%;
   background: transparent;
-  color: #9a9a9a;
+  color: var(--w-muted);
   font-size: 16px;
   line-height: 1;
   cursor: pointer;
 }
 
 .chat-media-clear:hover {
-  background: #e6e6e6;
-  color: #333333;
+  background: var(--w-hover);
+  color: var(--w-text);
 }
 
 .chat-foot {
@@ -416,10 +422,10 @@
   min-height: 70px;
   max-height: 140px;
   padding: 7px 9px;
-  border: 1px solid #dcdcdc;
+  border: 1px solid var(--wx-line);
   border-radius: 4px;
   background: var(--wx-in);
-  color: #1a1a1a;
+  color: var(--w-text);
   font: inherit;
   font-size: 13px;
   line-height: 1.45;
@@ -429,31 +435,31 @@
 }
 
 .chat-input::placeholder {
-  color: #9a9a9a;
+  color: var(--w-muted);
 }
 
 .chat-input:focus {
-  border-color: var(--wx-focus);
-  box-shadow: 0 0 0 2px var(--wx-focus-ring);
+  border-color: var(--w-focus);
+  box-shadow: 0 0 0 2px var(--accent-soft);
   outline: none;
 }
 
 .chat-send {
   flex: 0 0 auto;
   padding: 7px 16px;
-  border: 1px solid #d0d0d0;
+  border: 1px solid var(--w-border);
   border-radius: 4px;
-  background: #f2f2f2;
-  color: #333333;
+  background: var(--w-hover);
+  color: var(--w-text);
   font-size: 13px;
   cursor: pointer;
   transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
 }
 
 .chat-send--ready {
-  border-color: var(--wx-send-bg);
-  background: var(--wx-send-bg);
-  color: var(--wx-send-fg);
+  border-color: var(--fill);
+  background: var(--fill);
+  color: var(--on-fill);
 }
 
 /* ---------- 右：话术精灵主界面 ---------- */
@@ -462,11 +468,9 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  height: 620px;
-  padding: 4px 8px 6px;
-  border: 1px solid var(--p-box);
-  border-radius: 8px;
-  background: var(--p-frame);
+  height: 600px;
+  padding: 6px 10px 8px;
+  --ink-fill: var(--p-frame);
   color: var(--p-ink);
 }
 
@@ -507,13 +511,13 @@
 
 /* 页签：选中的那张是外框同色的奶油底 + 深墨描边、没有底边，和下面的面板连成一片
    深墨描边统一 2px：Chrome 会把 1.5px 边框向下取整成 1px，截图里的描边明显比 1px 粗。
-   底线横穿整个面板：左右各伸出 .app 的 8px 内边距，页签本身的位置不变。 */
+   底线横穿整个面板：左右各伸出 .app 的内边距，页签本身的位置不变。 */
 .app-tabs {
   display: flex;
   align-items: flex-end;
   gap: 6px;
-  margin: 0 -8px;
-  padding: 0 10px;
+  margin: 0 -7px;
+  padding: 0 9px;
   border-bottom: 1px solid var(--p-base);
 }
 
@@ -521,7 +525,7 @@
   position: relative;
   margin-bottom: -1px;
   padding: 5px 10px;
-  border: 1px solid var(--p-tab-line);
+  border: 1px solid var(--p-box);
   border-bottom: none;
   border-radius: 7px 7px 0 0;
   background: var(--p-tab);
@@ -617,6 +621,7 @@
   border-radius: 6px;
   background: var(--w-chip-bg);
   color: var(--w-chip-fg);
+  box-shadow: inset 0 0 0 1px var(--w-border);
   font: inherit;
   font-size: 12px;
   cursor: pointer;
@@ -624,10 +629,11 @@
 }
 
 .app-chip:hover {
-  background: #dbe6f2;
+  background: var(--w-chip-hover);
 }
 
 .app-lv1 .app-chip {
+  box-shadow: none;
   padding: 2px 8px;
   border: 1px solid var(--p-chip-line);
   background: var(--p-chip);
@@ -657,8 +663,8 @@
   height: 22px;
   padding: 0;
   border-radius: 50%;
-  background: var(--w-chip-action-bg);
-  color: var(--w-chip-action-fg);
+  background: var(--p-peach);
+  color: var(--p-rust);
   font-size: 14px;
   line-height: 1;
   cursor: default;
@@ -709,7 +715,7 @@
 }
 
 .app-lv2-head[aria-expanded="true"] {
-  border-color: var(--p-lv2-line);
+  border-color: var(--p-base);
   background: var(--p-peach);
 }
 
@@ -755,7 +761,7 @@
   padding: 3px;
   border: 1px solid var(--p-ink);
   border-radius: 5px;
-  background: var(--p-badge);
+  background: var(--p-paper);
   color: var(--p-rust);
   cursor: pointer;
   transition: background-color 0.15s ease, color 0.15s ease;
@@ -800,7 +806,9 @@
 
 .app-row--selected,
 .app-row--selected:hover {
-  background: var(--p-peach);
+  border-bottom-color: var(--p-selected-bottom);
+  background: var(--p-selected);
+  box-shadow: inset 0 1px var(--p-selected-top);
 }
 
 .app-row--selected .app-row-title,
@@ -810,7 +818,7 @@
 }
 
 .app-row--sending {
-  background: var(--p-sending);
+  background: var(--p-peach);
 }
 
 .app-row-main {
@@ -943,13 +951,13 @@
   font-size: 11.5px;
 }
 
-/* 提示语里的 Tab 画成键帽（与 .gf-hint-cap 同值）；在客户端窗口里，颜色固定，不跟网站主题 */
+/* 提示语里的 Tab 画成键帽（与 .gf-hint-cap 同值）；品牌橙实心 */
 .app-hint-cap {
   display: inline-block;
   padding: 0 5px;
   border-radius: 4px;
-  background: #c2410c;
-  color: #ffffff;
+  background: var(--fill);
+  color: var(--on-fill);
   font-family: var(--mono);
   font-size: 11px;
   font-weight: 700;
@@ -986,7 +994,7 @@
 }
 
 .app-search:focus-within {
-  border-color: var(--p-focus);
+  border-color: var(--w-focus);
 }
 
 .app-search-glass {
@@ -994,7 +1002,7 @@
   width: 12px;
   height: 12px;
   margin-left: 8px;
-  color: #948b85;
+  color: var(--w-placeholder);
   fill: none;
   stroke: currentColor;
   stroke-width: 1.5;
@@ -1015,7 +1023,7 @@
 }
 
 .app-search-input::placeholder {
-  color: #948b85;
+  color: var(--w-placeholder);
 }
 
 .app-search-input:focus {
@@ -1172,17 +1180,17 @@
 }
 
 .attached-input::placeholder {
-  color: #9aa3ae;
+  color: var(--w-placeholder);
 }
 
 .attached-input:focus {
   outline: none;
 }
 
-/* 焦点可见性：输入框本身没有边框（borde 在 .attached-field 上），所以焦点指示给到外层。
-   客户端主搜索框的聚焦色就是 --w-selection-border（#8CB8D6），这里保持一致。 */
+/* 焦点可见性：输入框本身没有边框，所以焦点指示给到外层。
+   颜色是客户端主搜索框的聚焦色。 */
 .attached-row:focus-within {
-  box-shadow: inset 0 0 0 1px var(--w-selection-border);
+  box-shadow: inset 0 0 0 1px var(--w-focus);
   border-radius: 4px;
 }
 
@@ -1199,7 +1207,7 @@
   border: none;
   border-radius: 6px;
   background: none;
-  color: #d93025;
+  color: var(--p-hot);
   font-size: 14px;
   line-height: 1;
   cursor: pointer;
@@ -1252,7 +1260,7 @@
 }
 
 .attached-toggle:hover {
-  border-color: var(--w-selection-border);
+  border-color: var(--w-focus);
   background: var(--w-hover);
 }
 
@@ -1278,7 +1286,7 @@
 
 .attached-title {
   flex: 1;
-  color: #c0392b;
+  color: var(--p-hot);
   font-size: 14px;
   font-weight: 700;
 }
@@ -1292,7 +1300,7 @@
   border: none;
   border-radius: 6px;
   background: none;
-  color: #d93025;
+  color: var(--p-hot);
   font-size: 16px;
   line-height: 1;
   cursor: pointer;
@@ -1332,7 +1340,7 @@
 }
 
 .attached-label--strong {
-  color: #c0392b;
+  color: var(--p-hot);
   font-size: 13px;
   font-weight: 700;
 }
@@ -1347,7 +1355,7 @@
 .attached-history {
   margin: 4px;
   padding: 6px 10px 8px;
-  border: 1px solid var(--w-accent-border);
+  border: 1px solid var(--w-panel-border);
   border-radius: 10px;
   background: var(--w-content);
 }
@@ -1382,18 +1390,169 @@
 
   .chat,
   .app {
-    height: 540px;
+    height: 480px;
   }
 }
 
-@media (max-width: 520px) {
-  .chat,
+/* 手机：聊天窗压矮、吸附栏收掉，话术列表紧跟在输入框下面，一屏里就能「点话术 → 看它进聊天」。
+   套号和搜索挪到列表下面；能点的都有 40px 上下高；输入框 16px 字，iOS 点进去不会放大页面。 */
+@media (max-width: 767px) {
+  .demo {
+    gap: 10px;
+    margin-top: 18px;
+    font-size: 14px;
+  }
+
+  .chat-tab {
+    flex: 1 1 0;
+    min-height: 40px;
+    padding: 0;
+  }
+
+  .chat {
+    height: 290px;
+  }
+
+  .chat-head {
+    padding: 6px 10px;
+  }
+
+  .chat-input {
+    min-height: 44px;
+    max-height: 92px;
+    padding: 9px 10px;
+    font-size: 16px;
+  }
+
+  .chat-send {
+    min-height: 44px;
+  }
+
+  .attached,
+  .app-bar,
+  .app-common {
+    display: none;
+  }
+
   .app {
-    height: 480px;
+    height: auto;
+    padding-top: 8px;
+  }
+
+  .app-tab {
+    flex: 1;
+    min-height: 42px;
+    font-size: 14px;
+  }
+
+  .app-lv1 {
+    margin-top: 8px;
+    padding: 0;
+    border: none;
+    background: none;
+  }
+
+  .app-chips {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .app-lv1 .app-chip,
+  .app-lv1 .app-chip--active {
+    min-height: 40px;
+    padding: 0 13px;
+    font-size: 14px;
+  }
+
+  .app-lv1 .app-chip--add {
+    display: none;
+  }
+
+  .app-tree {
+    flex: none;
+    height: 290px;
+  }
+
+  .app-lv2-head {
+    min-height: 42px;
+  }
+
+  .app-lv2-title,
+  .app-row-title,
+  .app-row-num,
+  .app-row-text {
+    font-size: 14px;
+    line-height: 21px;
+  }
+
+  .app-row {
+    gap: 8px;
+    padding: 9px 8px;
+  }
+
+  /* 纸飞机看着还是小方章，手指能点的范围往外放大 */
+  .app-row-send {
+    position: relative;
+    flex-basis: 26px;
+    width: 26px;
+    height: 26px;
+    padding: 5px;
+  }
+
+  .app-row-send::after {
+    content: "";
+    position: absolute;
+    inset: -9px -8px;
+  }
+
+  .app-row-send svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  .app-set,
+  .app-digits {
+    order: 1;
+  }
+
+  .app-set {
+    padding-top: 10px;
+    font-size: 13px;
+  }
+
+  .app-digits {
+    grid-template-columns: repeat(10, minmax(0, 1fr));
+  }
+
+  .app-digit {
+    width: 100%;
+    max-width: 40px;
+    height: 40px;
+    font-size: 15px;
+  }
+
+  .app-search {
+    order: 2;
   }
 
   .app-search-input {
-    font-size: 12px;
+    height: 42px;
+    font-size: 16px;
+  }
+
+  .app-range {
+    align-self: stretch;
+    min-width: 62px;
+    font-size: 13px;
+  }
+
+  .app-foot {
+    order: 3;
+  }
+
+  .demo-reset {
+    min-height: 40px;
   }
 }
 

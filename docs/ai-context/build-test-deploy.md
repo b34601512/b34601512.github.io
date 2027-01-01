@@ -93,7 +93,7 @@ python scripts\build-og-image.py
 ```
 
 - **每张图按「显示尺寸 × 2」单独出图，不要一张大图给所有地方用**：手绘画师按「每个设计单位占几个物理像素」决定线条粗细和要不要画排线，大图让浏览器缩到 24px 会细成灰边。所以导航与演示区底栏用 `logo-small.png`，首屏用 `logo.png`。
-- `logo.png`：112×126（首屏 56px），待机姿态、透明底、不画地面阴影，8.5 KB；分享图也用它。
+- `logo.png`：112×126（首屏 54px），待机姿态、透明底、不画地面阴影，8.5 KB；分享图也用它。
 - `logo-small.png`：52×58（导航 24px、演示区底栏 26px），小尺寸只描一道加粗主线，2.6 KB。
 - `favicon.png`：64×64（标签页 32px），2.8 KB。
 - `type-text.png` / `type-image.png` / `type-pdf.png`：28×28 PNG（显示 14px 的 2 倍图），共约 4 KB，由 `type-icons` 子命令调用客户端 `hand_icons_pkg` 现画导出（需要本地 PySide6），只给演示区话术行做类型角标。客户端改了角标画法后重跑一次即可。
