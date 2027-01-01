@@ -14,7 +14,7 @@ export const siteData = {
   // PySide6（Qt 6）不支持 Windows 10 以前的系统，安装包只有 64 位。
   platform: "Windows 10 / 11（64 位）",
   tutorialUrl: "https://www.kdocs.cn/l/crEfTnE6toV0",
-  copyright: "© 2025–2026 黎路遥 · 话术精灵 SoftTalk",
+  copyright: "© 2025–2027 黎路遥 · 话术精灵 SoftTalk",
   // 工信部 ICP 备案：2026-10-18 撤下。站点托管在 GitHub Pages（境外），本域名与
   // 页脚原写的「-2」子号在工信部备案系统均查无记录（主体号只有 -1），
   // 挂着不存在的备案号属于虚假标注，风险高于不标，故整条撤掉。
