@@ -211,6 +211,41 @@ test("画的鼠标不抽动：按下时箭头尖不动，同时只有一段动�
   assert.match(js, /await mine\.finished;[\s\S]*?if \(id !== run\) throw[\s\S]*?hand\.style\.transform = to;\s*still\(\);/);
 });
 
+test("画的鼠标是手绘的橙色箭头，不像系统鼠标：白纸边、投影，箭头尖正好在 (0, 0)（issue #43）", () => {
+  const hand = ruleOf(".stage-hand");
+  assert.match(hand, /fill: var\(--fill\);/);
+  assert.match(hand, /filter: drop-shadow\(/);
+  assert.match(hand, /pointer-events: none;/);
+  assert.match(ruleOf(".stage-hand-edge"), /stroke: var\(--tap-paper\);/);
+  const svg = main.match(/<svg class="stage-hand"[^>]*viewBox="0 0 [\s\S]*?<\/svg>/)[0];
+  assert.match(svg, /<path class="stage-hand-edge" d="M0 0C[^"]*Z" \/><path d="M0 0C[^"]*Z" \/>/);
+});
+
+test("点一下一个圈，右键加「右键」，双击两个圈加「双击」；点得穿，到时拿走，接手就清（issue #43）", () => {
+  const js = read("assets/js/demo-tour.js");
+  assert.match(js, /left: \{ rings: 1 \}, right: \{ rings: 1, tag: "右键" \}, double: \{ rings: 2, tag: "双击" \}/);
+  assert.match(js, /kind = "left"\) \{/);
+  assert.match(js, /new MouseEvent\("contextmenu"[\s\S]*?\}, "right"\);/);
+  assert.match(js, /click\(rowOf\(first\), id, undefined, "double"\);\s*await click\([^\n]*"dblclick"[^\n]*, ""\);/);
+  assert.match(js, /setTimeout\(\(\) => tap\.remove\(\), TAP_MS\);/);
+  // handOver 和 settle 都走 finish
+  assert.match(js.match(/\n  function finish\(\) \{[\s\S]*?\n  \}/)[0], /taps\.replaceChildren\(\);/);
+  assert.match(js.match(/\n  function handOver\(event\) \{[\s\S]*?\n  \}/)[0], /finish\(\);/);
+
+  assert.match(main, /<div class="stage-taps" id="demo-taps" aria-hidden="true"><\/div>/);
+  const layer = ruleOf(".stage-taps");
+  assert.match(layer, /pointer-events: none;/);
+  assert.ok(Number(layer.match(/z-index: (\d+);/)[1]) > Number(ruleOf(".stage-say").match(/z-index: (\d+);/)[1]));
+  assert.match(ruleOf(".tap-ring"), /stroke: var\(--fill\);[\s\S]*animation: tap-burst/);
+  // 第二圈的延迟等于 click 一下一上的时间
+  assert.equal(js.match(/duration: 90,/g).length, 2);
+  assert.match(ruleOf(".tap-ring--second"), /animation-delay: 0\.18s;/);
+  const quiet = stageCss.slice(stageCss.lastIndexOf("@media (prefers-reduced-motion: reduce)"));
+  assert.match(quiet, /\.tap-ring,\s*\.tap-tag,[^{}]*\{\s*animation: none;/);
+  // 圈不会惊动小精灵重新找落点
+  assert.match(read("assets/js/demo-actor.js"), /record\.target !== taps/);
+});
+
 test("四个场景按钮：名字、顺序和 demo-tour.js 里的演法一一对应，演的是真控件", () => {
   const scenes = [...main.matchAll(/<button class="scene" type="button" data-scene="(\w+)" aria-pressed="false"><svg[\s\S]*?<\/svg>([^<]+)<\/button>/g)];
   assert.deepEqual(scenes.map(([, key, name]) => [key, name]), [

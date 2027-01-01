@@ -110,7 +110,8 @@ function stage() {
         <div class="editor-actions"><button class="editor-btn ink" id="demo-editor-cancel" type="button">取消</button><button class="editor-btn editor-btn--save ink" id="demo-editor-save" type="submit">保存</button></div>
       </form>
     </div>
-    <svg class="stage-hand" id="demo-hand" viewBox="0 0 14 21" aria-hidden="true" hidden><path d="M1 1v16.2l3.9-3.7 2.6 6.1 2.6-1.1-2.6-6H13Z" /></svg>
+    <div class="stage-taps" id="demo-taps" aria-hidden="true"></div>
+    <svg class="stage-hand" id="demo-hand" viewBox="0 0 18 22" aria-hidden="true" hidden><path class="stage-hand-edge" d="M0 0C.3 6.4.7 12.9 1.7 18.9 2.1 21 3.6 21.1 4.9 19.7L8.5 15.9 13.9 15.3C15.9 15 16.3 13.6 14.8 12.2 10.2 7.8 5.2 3.7 0 0Z" /><path d="M0 0C.3 6.4.7 12.9 1.7 18.9 2.1 21 3.6 21.1 4.9 19.7L8.5 15.9 13.9 15.3C15.9 15 16.3 13.6 14.8 12.2 10.2 7.8 5.2 3.7 0 0Z" /><path class="stage-hand-hatch" d="M3.6 16.6 7.4 12.2M6.4 15.2 9.4 11.8M9.6 14 11.4 12" /></svg>
     <div class="stage-say stage-say--idle" id="demo-say">
       <img class="stage-guide" src="assets/logo.png" width="112" height="126" alt="" data-sprite />
       <p class="stage-caption" id="demo-caption" aria-live="polite">换你试试：右键话术能改，点纸飞机就发</p>

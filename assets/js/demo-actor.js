@@ -132,8 +132,9 @@
     settle(moved);
   }
 
-  // 弹出菜单、编辑窗、搜索结果，或来了新消息
-  new MutationObserver(dodge).observe(stage, { subtree: true, childList: true, attributes: true, attributeFilter: ["hidden"] });
+  // 弹出菜单、编辑窗、搜索结果，或来了新消息；画的鼠标点出的圈不算，不为它重新找落点
+  const taps = $("demo-taps");
+  new MutationObserver((records) => records.some((record) => record.target !== taps) && dodge()).observe(stage, { subtree: true, childList: true, attributes: true, attributeFilter: ["hidden"] });
   new ResizeObserver(dodge).observe(stage);
   let rest = 0;
   addEventListener(

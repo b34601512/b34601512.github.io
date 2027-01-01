@@ -18,6 +18,9 @@
 
 /* ---------- 工作台 ---------- */
 .stage {
+  /* 画的鼠标和点击记号的纸边、墨线，两套主题一样 */
+  --tap-paper: #fffdf8;
+  --tap-ink: #2a1a12;
   position: relative;
   display: grid;
   grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr) 306px;
@@ -36,7 +39,7 @@
   min-height: 34px;
 }
 
-/* 场景按钮：手绘的小标签，点一下就在下面演一遍；正在演的那个描深加粗。不用橙色：工作台上只有小精灵的气泡是暖色 */
+/* 场景按钮：手绘的小标签，点一下就在下面演一遍；正在演的那个描深加粗。不用橙色：工作台上只有小精灵的气泡、画的鼠标和它点出的圈是暖色 */
 .scenes {
   display: flex;
   flex: 1;
@@ -673,18 +676,23 @@
 }
 
 /* ---------- 自动演示的那只鼠标 ---------- */
+/* 和小精灵、灯绳上的珠子同一种橙、同一支笔：墨线、排线、外面一圈白纸边。一眼看得出不是访客自己的鼠标。
+   纸边两套主题都是白的：夜里平台窗口仍是浅色、话术精灵是深色，白边橙身在两种底上都分得开 */
 .stage-hand {
   position: absolute;
   top: 0;
   left: 0;
   z-index: 46;
-  width: 20px;
-  height: 30px;
-  fill: #fff;
-  stroke: #1c120b;
-  stroke-width: 1.2;
+  width: 27px;
+  height: 33px;
+  overflow: visible;
+  fill: var(--fill);
+  stroke: var(--tap-ink);
+  stroke-width: 0.9;
+  stroke-linecap: round;
   stroke-linejoin: round;
-  /* 箭头尖在左上角：按下去时尖不动 */
+  filter: drop-shadow(1px 3px 2px rgba(60, 28, 8, 0.38));
+  /* 箭头尖就画在 (0, 0)：按下去时尖不动 */
   transform-origin: 0 0;
   will-change: transform;
   pointer-events: none;
@@ -692,6 +700,138 @@
 
 .stage-hand[hidden] {
   display: none;
+}
+
+.stage-hand-edge {
+  stroke: var(--tap-paper);
+  stroke-width: 3.6;
+}
+
+.stage-hand-hatch {
+  fill: none;
+  stroke-width: 0.7;
+  opacity: 0.55;
+}
+
+/* 点下去的记号：左键一个圈，右键一个圈加「右键」，双击一前一后两个圈加「双击」。
+   这一层点得穿；记号由 demo-tour.js 放进来，TAP_MS 之后拿走 */
+.stage-taps {
+  position: absolute;
+  inset: 0;
+  z-index: 46;
+  pointer-events: none;
+}
+
+.tap {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+
+.tap-ring {
+  position: absolute;
+  top: -29px;
+  left: -29px;
+  width: 58px;
+  height: 58px;
+  overflow: visible;
+  fill: none;
+  stroke: var(--fill);
+  stroke-width: 3.4;
+  stroke-linecap: round;
+  animation: tap-burst 0.6s cubic-bezier(0.2, 0.7, 0.3, 1) both;
+}
+
+.tap-ring-edge {
+  stroke: var(--tap-paper);
+  stroke-width: 6.4;
+}
+
+/* 双击的第二圈：跟着第二下（click 一下一上共 180 毫秒）出来，停在第一圈里面 */
+.tap-ring--second {
+  stroke-width: 5.6;
+  transform: scale(0.56) rotate(150deg);
+  animation-name: tap-burst-second;
+  animation-delay: 0.18s;
+}
+
+.tap-ring--second .tap-ring-edge {
+  stroke-width: 10.6;
+}
+
+/* 在箭头尖的右上方：鼠标和弹出来的菜单都在右下方，谁也不挡谁 */
+.tap-tag {
+  position: absolute;
+  bottom: 12px;
+  left: 14px;
+  padding: 1px 9px 2px;
+  border: 1.5px solid var(--tap-ink);
+  border-radius: 8px 10px 9px 3px;
+  background: var(--fill);
+  box-shadow: 0 0 0 2px var(--tap-paper), 0 4px 6px rgba(60, 28, 8, 0.35);
+  color: var(--tap-ink);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.4;
+  white-space: nowrap;
+  transform-origin: 0 100%;
+  animation: tap-tag 0.9s ease both;
+}
+
+@keyframes tap-burst {
+  from {
+    opacity: 1;
+    transform: scale(0.16);
+  }
+
+  55% {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+    transform: scale(1);
+  }
+}
+
+@keyframes tap-burst-second {
+  from {
+    opacity: 0;
+    transform: scale(0.1) rotate(150deg);
+  }
+
+  10%,
+  60% {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+    transform: scale(0.56) rotate(150deg);
+  }
+}
+
+@keyframes tap-tag {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+
+  16% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+
+  26%,
+  78% {
+    opacity: 1;
+    transform: none;
+  }
+
+  to {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
 }
 
 /* ---------- 窄屏 ---------- */
@@ -912,6 +1052,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .tap-ring,
+  .tap-tag,
   .msg--new,
   .typing-dot,
   .stage-say--idle .stage-guide,

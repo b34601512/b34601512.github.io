@@ -12,6 +12,7 @@
   const editorText = $("demo-editor-text");
   const input = $("demo-input");
   const key = $("demo-key");
+  const taps = $("demo-taps");
   const buttons = [...stage.querySelectorAll("[data-scene]")];
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 
@@ -19,6 +20,11 @@
   const NEW = "24";
   const SHOPS = ["tm", "jd", "pdd"];
   const EDITED = "改了 1 次，每个窗口发的都是新的";
+
+  // 点下去的记号：几个圈、写什么字。圈是手画的一笔，收笔压过起笔一点
+  const TAPS = { left: { rings: 1 }, right: { rings: 1, tag: "右键" }, double: { rings: 2, tag: "双击" } };
+  const TAP_MS = 900; // 同 home-stage.css 里最长的那段（tap-tag）
+  const RING = "M27 3.4C41.6 2.2 54.2 13.2 54.8 28.2 55.3 43 43.8 54.6 29.4 55 14.6 55.4 3.4 44 3.2 29.6 3 15.6 13 4.4 26.4 3.2 31.4 2.8 35.6 3.6 39.4 5.4";
 
   let run = 0; // 正在演第几遍；换了号，上一遍的后续动作就全部作废
   let playing = "";
@@ -59,11 +65,25 @@
     await glide(place(at), place(to), { duration: ms, easing: "cubic-bezier(0.4, 0, 0.2, 1)" }, id);
     at = to;
   }
+  // 在箭头尖上留个记号，到时自己拿走。不听 animationend：减少动效时没有动画，记号静静摆着，也得拿走
+  function mark(kind) {
+    const { rings, tag } = TAPS[kind];
+    const tap = document.createElement("div");
+    tap.className = "tap";
+    tap.dataset.tap = kind;
+    tap.style.transform = place(at);
+    const ring = (name) => `<svg class="${name}" viewBox="0 0 58 58"><path class="tap-ring-edge" d="${RING}" /><path d="${RING}" /></svg>`;
+    tap.innerHTML = ring("tap-ring") + (rings > 1 ? ring("tap-ring tap-ring--second") : "") + (tag ? `<span class="tap-tag">${tag}</span>` : "");
+    taps.append(tap);
+    setTimeout(() => tap.remove(), TAP_MS);
+  }
+
   // 缩放写在 transform 里、排在位移后面：单独的 scale 属性会连位移一起缩，整只鼠标往左上角窜
-  async function click(node, id, action = () => node.click()) {
+  async function click(node, id, action = () => node.click(), kind = "left") {
     const up = place(at);
     const down = `${up} scale(0.9)`;
     await glide(up, down, { duration: 90, easing: "ease-out" }, id);
+    if (kind) mark(kind);
     action();
     await glide(down, up, { duration: 90, easing: "ease-in" }, id);
   }
@@ -104,7 +124,7 @@
       await click(rowOf(item), id, () => {
         const home = stage.getBoundingClientRect();
         rowOf(item).dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: at.x + home.left, clientY: at.y + home.top }));
-      });
+      }, "right");
       const edit = menu.querySelector('[data-act="edit"]');
       await moveTo(edit, 320, id, 0.3);
       edit.classList.add("menu-item--hover");
@@ -140,8 +160,12 @@
       demo.say(demo.FINGER ? "点一下话术，贴进输入框，还没发" : "双击话术，贴进输入框，还没发", "seam");
       await moveTo(rowOf(first), 620, id, 0.45);
       rowOf(first).classList.add("app-row--hover");
-      if (!demo.FINGER) await click(rowOf(first), id);
-      await click(rowOf(first), id, () => (demo.FINGER ? rowOf(first).click() : rowOf(first).dispatchEvent(new MouseEvent("dblclick", { bubbles: true }))));
+      if (demo.FINGER) await click(rowOf(first), id);
+      else {
+        // 两下合成一个记号：第一下就出来，第二圈跟着第二下
+        await click(rowOf(first), id, undefined, "double");
+        await click(rowOf(first), id, () => rowOf(first).dispatchEvent(new MouseEvent("dblclick", { bubbles: true })), "");
+      }
       await wait(900, id);
       demo.say("想改就补两个字，再点发送", "seam");
       await moveTo(input, 520, id, 0.4);
@@ -199,6 +223,7 @@
     buttons.forEach((node) => node.setAttribute("aria-pressed", String(node.dataset.scene === name)));
     at = spot(rowOf(demo.item(0)), 0.3, 4);
     still();
+    taps.replaceChildren();
     hand.style.transform = place(at);
     hand.removeAttribute("hidden");
     try {
@@ -216,6 +241,7 @@
   function finish() {
     playing = "";
     still();
+    taps.replaceChildren();
     demo.quiet(false);
     hand.setAttribute("hidden", "");
     key.hidden = true;
