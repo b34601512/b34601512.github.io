@@ -889,6 +889,25 @@
     el.chatTabs.querySelector('[aria-selected="true"]').focus();
   });
 
+  /* ---------- 「… 等所有聊天窗口」：鼠标指着、键盘停着、点一下都能看；点别处或按 Esc 收起 ---------- */
+  const more = $("demo-more");
+  const moreBtn = $("demo-more-btn");
+  const moreCard = $("demo-more-card");
+  let morePinned = false; // 点开的：鼠标移走也不收
+  const showMore = (open, pinned = false) => {
+    morePinned = open && pinned;
+    moreCard.hidden = !open;
+    moreBtn.setAttribute("aria-expanded", String(open));
+  };
+  more.addEventListener("pointerenter", (event) => event.pointerType === "mouse" && moreCard.hidden && showMore(true));
+  more.addEventListener("pointerleave", (event) => event.pointerType === "mouse" && !morePinned && showMore(false));
+  moreBtn.addEventListener("focus", () => moreBtn.matches(":focus-visible") && showMore(true, true));
+  moreBtn.addEventListener("blur", () => showMore(false));
+  // 指着已经开了，第一下点是留住，再点才收
+  moreBtn.addEventListener("click", () => showMore(!morePinned, true));
+  document.addEventListener("pointerdown", (event) => !more.contains(event.target) && showMore(false));
+  document.addEventListener("keydown", (event) => event.key === "Escape" && showMore(false));
+
   /* ---------- 全局快捷键 ---------- */
   // 话术面板完全不在视野里才滚过去（窄屏上整个工作台比屏幕高，不能拿它判断）。
   const revealPanel = () => {

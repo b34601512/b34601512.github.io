@@ -51,6 +51,16 @@ test("五个平台：页签、开场消息、外壳配色一一对应", () => {
   assert.deepEqual(sends, { tm: "#3d7fff", wx: "#07c160", jd: "#e1251b", pdd: "#e02e24", dy: "#2f6df9" });
 });
 
+test("「… 等所有聊天窗口」在五个页签后面，是一句小字，不是第六个页签", () => {
+  const tablist = main.match(/<div class="stage-tabs"[\s\S]*?<\/div>/)[0];
+  assert.equal(tablist.match(/role="tab"/g).length, 5);
+  assert.doesNotMatch(tablist, /stage-more/);
+  const more = main.slice(main.indexOf(tablist) + tablist.length).match(/^\s*<div class="stage-more"[\s\S]*?<\/div>/)[0];
+  assert.match(more, /<button class="stage-more-btn"[^>]*aria-expanded="false" aria-controls="demo-more-card">… 等所有聊天窗口<\/button>/);
+  assert.match(more, /id="demo-more-card" hidden>只要电脑上能打字发送的聊天窗口都能用：企业微信、QQ、小红书、快手、钉钉、飞书、得物、各类网页客服后台等。</);
+  assert.doesNotMatch(more, /role="tab"|data-platform|\d/);
+});
+
 test("五个平台是五家不同的店：顾客、会话列表、足迹和订单、价格都不重样", () => {
   const keys = Object.keys(data.OPENINGS);
   assert.deepEqual(Object.keys(data.SHOPFRONTS).sort(), [...keys].sort());

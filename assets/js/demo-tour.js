@@ -225,8 +225,9 @@
   }
 
   // 点在工作台里、或按了键：停手。没保存的编辑窗收起来——除非他点的就是那扇窗。
+  // 点「… 等所有聊天窗口」只是看一眼说明，没碰工作台，接着演。
   function handOver(event) {
-    if (!playing || !event.isTrusted) return;
+    if (!playing || !event.isTrusted || $("demo-more").contains(event.target)) return;
     run += 1;
     finish();
     if (!editor.contains(event.target) && !menu.contains(event.target)) demo.closeLayers();

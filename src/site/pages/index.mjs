@@ -52,6 +52,10 @@ function stage() {
       <div class="stage-tabs" id="demo-chat-tabs" role="tablist" aria-label="切换聊天窗口">
         ${PLATFORMS.map(([key, name], index) => `<button class="stage-tab" type="button" role="tab" data-platform="${key}" aria-selected="${index === 0}"${index ? ' tabindex="-1"' : ""}>${name}</button>`).join("\n        ")}
       </div>
+      <div class="stage-more" id="demo-more">
+        <button class="stage-more-btn" id="demo-more-btn" type="button" aria-expanded="false" aria-controls="demo-more-card">… 等所有聊天窗口</button>
+        <p class="stage-more-card" id="demo-more-card" hidden>只要电脑上能打字发送的聊天窗口都能用：企业微信、QQ、小红书、快手、钉钉、飞书、得物、各类网页客服后台等。</p>
+      </div>
       <kbd class="stage-key" id="demo-key" hidden></kbd>
       <p class="stage-caption" id="demo-caption" aria-live="polite">点话术左边的纸飞机，就发到聊天窗口里</p>
     </div>

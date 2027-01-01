@@ -109,7 +109,7 @@ try { const t = localStorage.getItem("softtalk-theme") || (matchMedia("(prefers-
 <link rel="icon" href="assets/favicon.png" />
 <link rel="stylesheet" href="assets/css/site.css?v=34866e8a" />
 <link rel="stylesheet" href="assets/css/client-panel.css?v=aac7a429" />
-<link rel="stylesheet" href="assets/css/home-stage.css?v=361f0056" />
+<link rel="stylesheet" href="assets/css/home-stage.css?v=e8a21ba8" />
 <script src="assets/js/theme.js?v=64153ebc" defer></script>
 <script src="assets/js/copy.js?v=1f3b6fe8" defer></script>
 </head>
@@ -162,6 +162,10 @@ try { const t = localStorage.getItem("softtalk-theme") || (matchMedia("(prefers-
         <button class="stage-tab" type="button" role="tab" data-platform="jd" aria-selected="false" tabindex="-1">京东</button>
         <button class="stage-tab" type="button" role="tab" data-platform="pdd" aria-selected="false" tabindex="-1">拼多多</button>
         <button class="stage-tab" type="button" role="tab" data-platform="dy" aria-selected="false" tabindex="-1">抖音</button>
+      </div>
+      <div class="stage-more" id="demo-more">
+        <button class="stage-more-btn" id="demo-more-btn" type="button" aria-expanded="false" aria-controls="demo-more-card">… 等所有聊天窗口</button>
+        <p class="stage-more-card" id="demo-more-card" hidden>只要电脑上能打字发送的聊天窗口都能用：企业微信、QQ、小红书、快手、钉钉、飞书、得物、各类网页客服后台等。</p>
       </div>
       <kbd class="stage-key" id="demo-key" hidden></kbd>
       <p class="stage-caption" id="demo-caption" aria-live="polite">点话术左边的纸飞机，就发到聊天窗口里</p>
@@ -269,8 +273,8 @@ try { const t = localStorage.getItem("softtalk-theme") || (matchMedia("(prefers-
 <script src="assets/js/platform-chat.js?v=ea1da6b1" defer></script>
 <script src="assets/js/client-panel.js?v=fea0ff8a" defer></script>
 <script src="assets/js/demo-data.js?v=2ef3ddd7" defer></script>
-<script src="assets/js/demo.js?v=0949963b" defer></script>
-<script src="assets/js/demo-tour.js?v=811a5569" defer></script>
+<script src="assets/js/demo.js?v=f5127ba5" defer></script>
+<script src="assets/js/demo-tour.js?v=144fea82" defer></script>
 
 </body>
 </html>

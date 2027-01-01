@@ -135,6 +135,59 @@
   transform: rotate(-0.8deg);
 }
 
+/* 页签后面的一句小字：不止这五家。不是第六个页签，指着、点一下才出小纸片 */
+.stage-more {
+  position: relative;
+  flex: none;
+  margin-left: -10px;
+}
+
+.stage-more-btn {
+  padding: 5px 4px 6px;
+  border: 0;
+  background: none;
+  color: var(--fg-dim);
+  font: inherit;
+  font-size: 13px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.stage-more-btn:hover,
+.stage-more-btn[aria-expanded="true"] {
+  color: var(--fg);
+}
+
+.stage-more-card {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 41;
+  width: 300px;
+  padding: 10px 14px 12px;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 9px 12px 8px 13px;
+  background: var(--paper);
+  box-shadow: 0 6px 18px rgba(28, 18, 11, 0.16);
+  color: var(--fg);
+  font-size: 14px;
+  line-height: 1.65;
+}
+
+/* 鼠标从小字移到纸片上，中间那条缝不算离开 */
+.stage-more-card::before {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 100%;
+  left: 0;
+  height: 8px;
+}
+
+.stage-more-card[hidden] {
+  display: none;
+}
+
 .stage-caption {
   flex: 1;
   min-width: 0;
@@ -662,13 +715,40 @@
     padding: 4px 8px;
   }
 
+  /* 说明和「等所有聊天窗口」同一行，固定两行字高：说明换长换短，下面的聊天窗口都不跳 */
   .stage-caption {
-    flex: 1 1 60%;
+    flex: 1 1 0;
+    order: 0;
+    font-size: 15px;
+    line-height: 20px;
+  }
+
+  .stage-key:not([hidden]) ~ .stage-caption {
+    flex: 1 1 0;
   }
 
   .stage-key {
-    order: 3;
+    order: 1;
+    height: 34px;
+    margin: 3px 0;
+  }
+
+  .stage-more {
+    position: static;
+    order: 2;
     margin-left: 0;
+  }
+
+  .stage-more-btn {
+    min-height: 40px;
+    padding: 0;
+  }
+
+  .stage-more-card {
+    top: 100%;
+    right: 12px;
+    left: 12px;
+    width: auto;
   }
 
   .stage-btn {
@@ -752,6 +832,13 @@
 
   .stage-dock .app-search {
     height: 42px;
+  }
+}
+
+/* 最窄的手机：亮键帽的那一会儿，把位置让给说明 */
+@media (max-width: 374px) {
+  .stage-bar--live:has(.stage-key:not([hidden])) .stage-more {
+    display: none;
   }
 }
 
