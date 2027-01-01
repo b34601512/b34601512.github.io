@@ -1,9 +1,9 @@
 // why.html：用一段动画讲清「为什么需要话术管理软件」（GitHub issue #6：正文砍掉，换成动画）。
 // issue #28：不再是带黑框、封面、进度条和声音的竖屏播放器，而是无框、无声、自动循环的舞台，直接长在页面背景上，
 // 跟着网站白天 / 黑夜实时换色。画面 Canvas 现画（assets/js/why-film.js），舞台播放在 assets/js/film-stage.js，样式在 why-stage.css；
-// issue #29：桌面（视口 ≥ 768px）是原生 16:9 宽屏构图，手机是 9:16 竖版；舞台下面不放下载 / 演示 / 价格按钮（导航里已有），只留一条去 diff.html 的链接（它不占导航项）。
-// 不再受 32 秒配音短片的节奏限制：why-film.js 的 PACE 按幕放慢，每句字幕都停够读完（一圈约 65 秒）。
-// freight / diff 仍用 film-engine.js + promo-film.css 的竖屏播放器。
+// issue #29：桌面（视口 ≥ 768px）是原生 16:9 宽屏构图，手机是 9:16 竖版；舞台下面只有一颗「下一步」按钮（去首页演示，issue #33）和一条去 diff.html 的链接（它不占导航项）。
+// 不再受 32 秒配音短片的节奏限制：why-film.js 的 PACE 按幕放慢，每句字幕都停够读完；issue #33：第 15 秒以内讲到解法，一圈约 46 秒。
+// diff.html 用同一个舞台；freight 仍用 film-engine.js + promo-film.css 的竖屏播放器。
 // 爬虫不执行 JS，所以动画讲的事在 noscript 里留一段原文，搜索引擎照样有正文可索引。
 import { breadcrumb, ogImageUrl, seoHead } from "../seo.mjs";
 import { pageUrl, siteData } from "../site-data.mjs";
@@ -35,14 +35,17 @@ export const whyPage = {
     ],
   }),
   main: `<div class="wrap">
-  <section class="hero">
+  <section class="hero hero--slim">
     <p class="eyebrow">为什么</p>
     <h1>为什么客服团队需要一个<span class="hl">话术管理软件</span></h1>
   </section>
 
-  <section class="section">
+  <section class="section section--slim">
     <div class="why-stage" data-why-film></div>
     <noscript><p class="note">我们开了很多店：京东、天猫、拼多多、抖音，每个平台都有好几家店。平台自带快捷短语，可话术要经常优化——改一句，就得每家店都重新编辑一遍，工作量太大，而且完全没必要。所以我做了话术精灵，专门管理话术：话术只改一次，所有店铺都能用。节约时间，快速高效率。想用、想问，加我 ${siteData.authorWechat}。（动画是浏览器现场画出来的，需要执行 JavaScript。）</p></noscript>
+    <div class="actions">
+      <a class="btn btn--primary" href="index.html#demo">自己上手试一试</a>
+    </div>
     <p class="section-more"><a class="text-link" href="diff.html">和别的话术软件有什么不同 →</a></p>
   </section>
 </div>`,

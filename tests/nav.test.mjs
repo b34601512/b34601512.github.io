@@ -72,8 +72,10 @@ test("下载按钮旁边都配了手机用的「复制网址，到电脑打开�
     const html = read(file);
     const count = (pattern) => html.match(pattern)?.length ?? 0;
     assert.equal(count(/class="btn btn--primary cta-pc"/g), count(/class="btn btn--primary cta-phone"/g), file);
-    // 主按钮里的下载一律走 cta.mjs，不许再单独写一颗手机上也显示的下载按钮
-    assert.equal(count(/class="btn btn--primary"/g), 0, file);
+    // 主按钮里的下载一律走 cta.mjs，不许再单独写一颗手机上也显示的下载按钮；唯一的例外是 why.html 去首页演示的「下一步」
+    const bare = [...html.matchAll(/class="btn btn--primary" href="([^"]+)"/g)].map((m) => m[1]);
+    assert.equal(count(/class="btn btn--primary"/g), bare.length, file);
+    assert.deepEqual(bare, file === "why.html" ? ["index.html#demo"] : [], file);
     seen += count(/复制网址，到电脑打开/g);
   }
   assert.ok(seen >= 4);

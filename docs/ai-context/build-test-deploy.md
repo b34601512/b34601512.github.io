@@ -71,10 +71,11 @@ python -m http.server 8000
 ### 浏览器验收清单
 
 - 所有页面都能打开，导航是一条平的常驻导航（issue #33，取代 #26 的两级导航）：Logo（首页）· 为什么 · 怎么用 · 定价 · 我是谁 · 下载，**每一项都能点、不能收起、不靠 JS**，当前项 `aria-current="page"`；不占导航项的页面（`navUnder`：有什么不同 → 为什么，客服经验分享与各期 → 我是谁）把上级标 `true`，并且能从上级页面点过去、点回来。右端拉灯绳换白纸 / 台灯夜读，夜里暖光跟着小精灵走。手机（窄屏或只能触摸）主按钮是「复制网址，到电脑打开」，点了真的能复制。两套主题、1440 / 1000 / 768 / 390 宽都不横向溢出。
-- SEO：每页恰一个 H1；title/description 各页互不重复且含各自主关键词；`meta keywords`、canonical、og:image（指向 `assets/og.png`）齐备；JSON-LD 能被 `JSON.parse` 解析且没有 `aggregateRating`；`sitemap.xml` 含五个页面；内链：`why.html` 正文不放按钮（issue #29），首页 / 定价 / 下载靠导航；`pricing.html` → `why.html`。
+- SEO：每页恰一个 H1；title/description 各页互不重复且含各自主关键词；`meta keywords`、canonical、og:image（指向 `assets/og.png`）齐备；JSON-LD 能被 `JSON.parse` 解析且没有 `aggregateRating`；`sitemap.xml` 含五个页面；内链：`why.html` 正文只有一颗去首页演示的按钮（issue #33），定价 / 下载靠导航；`pricing.html` → `why.html`。
 - `pricing.html`：四张票的年限与价格正确、点任意一张或微信那一行都弹「已复制」；三张小画滚到时各演一遍，模拟 `prefers-reduced-motion: reduce` 时停在演完的画面、播放键还能点。手机上票两张一排。
-- `why.html`：一个 H1、没有正文小节；无框舞台（issue #28）：没有外框、封面、进度条、声音（不建 `AudioContext`），一打开就自动播（模拟 `prefers-reduced-motion: reduce` 时停在左右对比那一帧，点播放键才从头播）、约 65 秒一圈循环、每句字幕都停够读完（不一闪而过）；舞台下面没有 `.actions` 按钮；角上暂停 / 从头播放两颗按钮有 `aria-label`；画布四角透明；拉灯绳当场换色；1440 宽是原生 16:9 宽屏构图（`data-layout="wide"`）、500 宽是 9:16 竖版，都不横向溢出，桌面上舞台不超过一屏高。`tests/why-stage.test.mjs` 管静态部分。
-- 竖屏短片（`freight.html` / `diff.html`，`.promo--tall`）在页面里水平居中（issue #22）；标题与短片下面那行按钮仍靠左。大屏、窄屏、手机三种宽度都要量：短片左右留白相等、没有横向溢出。
+- `why.html`：一个 H1、没有正文小节；无框舞台（issue #28）：没有外框、封面、进度条、声音（不建 `AudioContext`），一打开就自动播（模拟 `prefers-reduced-motion: reduce` 时停在左右对比那一帧，点播放键才从头播）、约 46 秒一圈循环、15 秒以内讲到话术精灵、每句字幕都停够读完（不一闪而过）；舞台下面只有一颗「自己上手试一试」，点了到首页演示；角上暂停 / 从头播放两颗按钮有 `aria-label`；画布四角透明；拉灯绳当场换色；1440 宽是原生 16:9 宽屏构图（`data-layout="wide"`）、500 宽是 9:16 竖版，都不横向溢出，桌面上舞台不超过一屏高。`tests/why-stage.test.mjs` 管静态部分。
+- `diff.html`：同一个无框舞台，验收同 `why.html`（约 50 秒一圈；定格在口号和小结那一帧，播放键在字下面；右下角点击数从 1 数到 15，再变成「点 15 下 → 按 1 下」）。
+- 竖屏短片（`freight.html`，`.promo--tall`）在页面里水平居中（issue #22）；标题与短片下面那行按钮仍靠左。大屏、窄屏、手机三种宽度都要量：短片左右留白相等、没有横向溢出。
 - 聊天窗：真 `<textarea>`（回车发送、Shift+Enter 换行、多行气泡保留换行、输入法合成中的回车不发送、空输入与纯空格不发送、超长无空格文本换行不撑破窗口、消息变多时聊天窗高度不变只内部滚动并自动滚到底、连发多条每一条都有回复且不并发）
 - 首页演示：切团队/个人/离线话术（页签蓝线跟动）、点套号与一级分类切换、二级分类展开收起（一次只展开一个）、搜索（命中带来源、无结果时「没有匹配结果」、Esc 退出并把焦点交回列表）、**搜索框按 Tab 出序号后按数字直接发送、小键盘数字同样有效**、**Alt+Q 定位搜索框（和客户端快捷键一致：任何位置按都能跳到搜索框，演示区不在视野内先滚过去）**、单击选中（不贴话术）、双击把话术贴进聊天输入框（不直接发送、输入框获得焦点）、双击后手动改字再发送发的是改后的内容、输入框回车发送 / Shift+Enter 换行 / 多行自动长高、点话术行左侧纸飞机直接发送并出现绿色气泡与客户回复、常用短语直接发送、连发多条不会丢消息也不会重复回复、聊天窗口发送按钮能发出输入框里的内容、重置后回到初始状态且没有残留气泡。
 - 首页底部吸附栏：与聊天窗同宽同左边缘、顶边贴聊天窗底边、结果向上展开盖住聊天窗口下半截（带 `搜索结果 · N`、提示语与 1–9/0 临时序号）、回车发送当前选中（没选中就是第一条）、焦点在结果行上按数字直接发送第 N 条、双击只贴入、用过一条后结果自动收起并把关键词记进「最近搜索」（**焦点在吸附栏里且输入框为空**才显示，超过 12 字显示成省略号）、点历史词能重新搜、清空按钮清掉历史、`›` 收起后只剩右下角 36×36 小按钮（`‹` 展开，右边缘仍与聊天窗对齐）、范围按钮与主界面同步且收起展开后不丢。
@@ -90,7 +91,7 @@ python -m http.server 8000
 ```powershell
 python scripts\optimize-images.py brand D:\SoftTalk
 python scripts\optimize-images.py type-icons D:\SoftTalk
-python scripts\build-og-image.py
+$env:CHROME = "C:\Program Files\Google\Chrome\Application\chrome.exe"; node scripts\build-og-image.mjs
 ```
 
 - **每张图按「显示尺寸 × 2」单独出图，不要一张大图给所有地方用**：手绘画师按「每个设计单位占几个物理像素」决定线条粗细和要不要画排线，大图让浏览器缩到 24px 会细成灰边。所以导航与演示区底栏用 `logo-small.png`，首屏用 `logo.png`。
@@ -98,7 +99,7 @@ python scripts\build-og-image.py
 - `logo-small.png`：52×58（导航 24px、演示区底栏 26px），小尺寸只描一道加粗主线，2.6 KB。
 - `favicon.png`：64×64（标签页 32px），2.8 KB。
 - `type-text.png` / `type-image.png` / `type-pdf.png`：28×28 PNG（显示 14px 的 2 倍图），共约 4 KB，由 `type-icons` 子命令调用客户端 `hand_icons_pkg` 现画导出（需要本地 PySide6），只给演示区话术行做类型角标。客户端改了角标画法后重跑一次即可。
-- `og.png`：1200×630 分享缩略图（黑底 + 右上橙色光晕 + 品牌名 + 三行卖点），由 `python scripts\build-og-image.py` 生成，四张页面都通过 `og:image` 指向它；改文案后重跑一次即可。
+- `og.png`：1200×630 分享缩略图（白纸底、首页 H1、小精灵、一张改好的纸片连到三家店），由 `node scripts\build-og-image.mjs` 用本机 Chrome 画出（环境变量 `CHROME` 指到可执行文件），每页的 `og:image` 都指向它。首页 H1 改了要同步 `H1_LINES` 并重跑，`tests/og-image.test.mjs` 会拦。
 
 ## 缓存与产物指纹
 

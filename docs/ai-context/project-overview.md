@@ -9,7 +9,8 @@
 三张正式页面：
 
 - `index.html`：首页。一句标题 + 招牌动画「改一次」+ 可交互演示（紧跟首屏）；不写功能罗列、不放截图、不放常见问题。
-- `why.html`：问题与解法页（SEO 长尾主阵地）。issue #6 起正文砍掉、换成一段动画（`assets/js/why-film.js`，Canvas 现画）；issue #28 起页面上是无框、无声、自动循环、跟随白天 / 黑夜换色的舞台（`film-stage.js` + `why-stage.css`），桌面是原生 16:9、手机是 9:16，不再出 MP4、也没有声音；issue #29 起按网页静看定节奏（约 65 秒一圈，每句字幕停够读完）：多平台多店铺、改一句话术每家店都要改 → 话术精灵只改一次、所有店铺都能用 →「节约时间，快速高效率」→ 片尾作者微信。第 0 帧就是 20 家店和平台自带的快捷短语（issue #20）；远景/特写靠镜头关键帧切换，手机上字要读得清。爬虫看的是 `noscript` 里那段原文。不要再把三条问题、对比表这类正文加回来。
+- `why.html`：问题与解法页（SEO 长尾主阵地）。issue #6 起正文砍掉、换成一段动画（`assets/js/why-film.js`，Canvas 现画）；issue #28 起页面上是无框、无声、自动循环、跟随白天 / 黑夜换色的舞台（`film-stage.js` + `why-stage.css`），桌面是原生 16:9、手机是 9:16，不再出 MP4、也没有声音；issue #29 起按网页静看定节奏（约 46 秒一圈，15 秒以内讲到解法，每句字幕停够读完）：多平台多店铺、改一句话术每家店都要改 → 话术精灵只改一次、所有店铺都能用 →「节约时间，快速高效率」→ 片尾作者微信。第 0 帧就是 20 家店和平台自带的快捷短语（issue #20）；远景/特写靠镜头关键帧切换，手机上字要读得清。爬虫看的是 `noscript` 里那段原文。不要再把三条问题、对比表这类正文加回来。底部一颗按钮去首页演示。
+- `diff.html`：有什么不同。同一种无框舞台（`assets/js/diff-film.js`）：默认 30 套分开存、能和本机 AI 一起用；从为什么页点进来，不占导航。
 - `pricing.html`：定价页。四张手绘的票（1 / 2 / 3 / 100 年，点一下复制微信）、本页就能复制的微信、云端三件事各一张会动的小画；没有介绍长段，细节原话在小画的 `aria-label` 里。
 - `guide.html`：怎么用。45 秒操作演示短片，外加同样五步、每步一句短话（不写介绍长段）。
 - `who.html`：我是谁。作者本人写的四句话（原文，一个字不改、不加宣传语）+ 每句一张小墨线画 + 微信与邮箱（点击整行复制）；「客服经验分享」从这里进。
@@ -51,7 +52,8 @@ D:\SoftTalk官网
 │  ├─ cta.mjs                主按钮：电脑下载 / 手机「复制网址，到电脑打开」
 │  └─ pages\
 │     ├─ index.mjs           首页 head（SEO/JSON-LD）+ 主体 + 演示脚本引用
-│     ├─ why.mjs             为什么页（H1 + 无框动画舞台 + 去 diff.html 的链接；noscript 里留原文）
+│     ├─ why.mjs             为什么页（H1 + 无框动画舞台 + 去演示的按钮 + 去 diff.html 的链接；noscript 里留原文）
+│     ├─ diff.mjs            有什么不同（同一种无框舞台，挂在「为什么」下面）
 │     ├─ pricing.mjs         定价页 head + 四张票 + 云端三张小画
 │     ├─ blog.mjs            博客列表页 + 文章页模板（root: "/"，站内链接走根路径）
 │     ├─ who.mjs             我是谁（四句原文 + 小画 + 联系方式）
@@ -60,7 +62,7 @@ D:\SoftTalk官网
 │  ├─ build-site.mjs         生成根目录四张 HTML 与 sitemap.xml
 │  ├─ check-site.mjs         站点自检（见“自动检查”）
 │  ├─ optimize-images.py     用客户端手绘绘制代码导出 logo/favicon/类型角标（仅本地需要 PySide6）
-│  └─ build-og-image.py      生成分享缩略图 assets/og.png（1200×630）
+│  └─ build-og-image.mjs     用本机 Chrome 画分享缩略图 assets/og.png（1200×630）
 ├─ assets\
 │  ├─ css\site.css           全站唯一样式入口（变量/基础/导航/组件/区块/页脚/响应式）
 │  ├─ css\once.css           首页首屏排版与招牌动画「改一次」的静态画面
@@ -81,7 +83,7 @@ D:\SoftTalk官网
 │  ├─ type-text.png          28×28 话术类型角标（纯文本）
 │  ├─ type-image.png         28×28 话术类型角标（带图片）
 │  ├─ type-pdf.png           28×28 话术类型角标（带文件）
-│  ├─ og.png                 1200×630 微信/QQ 分享缩略图（96 KB）
+│  ├─ og.png                 1200×630 微信/QQ 分享缩略图（83 KB，白纸手绘）
 │  └─ beian.png              公安备案图标（16px 显示）
 ├─ content\blog\            博客原稿 .md + slugs.json（文件名→slug）+ README.md（给钟灵的说明）
 ├─ blog\                    构建产物：blog/index.html 与 blog/<slug>/index.html

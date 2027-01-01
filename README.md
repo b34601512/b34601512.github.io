@@ -33,4 +33,4 @@ node .\scripts\check-site.mjs
 
 ## 图片
 
-站点上的小精灵和话术类型角标用客户端的手绘代码导出。需要重新生成时使用 `scripts/optimize-images.py`（依赖本地 PySide6）与 `scripts/build-og-image.py`（依赖本地 Pillow）。站点运行不依赖 Python。
+站点上的小精灵和话术类型角标用客户端的手绘代码导出。需要重新生成时使用 `scripts/optimize-images.py`（依赖本地 PySide6）；分享图用 `scripts/build-og-image.mjs`（依赖本地 Chrome，用环境变量 `CHROME` 指定）。站点运行不依赖 Python。

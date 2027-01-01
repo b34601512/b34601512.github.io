@@ -7,22 +7,23 @@
 //
 // 两条时间：剧本秒 u（START–SCRIPT，T / EDITS / 镜头都按它写）和舞台秒 s（0–BASE，页面上真实走的时间）。
 // issue #29：原来按 32 秒配音短片的节奏剪，有的字幕一闪就过；现在舞台不再受 32 秒限制，由 PACE 把剧本秒按幕放慢——
-// 每句字幕至少在屏幕上完整停 2.2 秒以上（按字数加长），关键几幕慢慢来。字幕的淡入淡出按舞台秒算，不跟着放慢的时间一起拖长。
+// 每句字幕至少在屏幕上完整停 2.2 秒以上（按字数加长）。issue #33：问题只讲 15 秒以内——一句「各存各的」、改一家给人看清、
+// 其余 19 家一口气改完、打回原形，第 15 秒话术精灵已经在干活；慢的时间都留给解法。字幕的淡入淡出按舞台秒算，不跟着放慢的时间一起拖长。
 // 挂到页面：放一个容器 <div class="why-stage" data-why-film></div>，引 assets/css/why-stage.css 与
 // film-engine.js、film-stage.js、platform-chat.js、why-film.js（都 defer，按这个顺序）。
 (() => {
-  // 剧本从第 START 秒放起（issue #20：砍掉片头 0–8 秒，第 0 帧就是店铺和平台自带的快捷短语），到 SCRIPT 秒收住。
+  // 剧本从第 START 秒放起（issue #20：砍掉片头，第 0 帧就是店铺和平台自带的快捷短语），到 SCRIPT 秒收住。
   const SCRIPT = 40;
-  const START = 8;
+  const START = 9.6;
   const W = 1080;
   const H = 1920;
   const SANS = '"MiSans", "HarmonyOS Sans SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", system-ui, sans-serif';
   const MONO = 'ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace';
-  // 两套配色（issue #28）：黑夜主题用 dark；why.html 白天主题用 light——深墨字、象牙纸面、细墨线、
+  // 两套配色（issue #28 / #33）：夜里用 dark——台灯夜读的深暖棕和奶油字，没有纯黑；why.html 白天主题用 light——深墨字、象牙纸面、细墨线、
   // 品牌橙与压深的红，不洗白。hot 是橙色「字」的颜色（白天比 accent 压深一点，大字也要 ≥ 3:1）；accent 只管填色与描边。
   // 平台工作台、话术精灵主界面、键帽、Alt+Tab 面板是照真实界面画的，两套下都不变。
   const PALETTES = {
-    dark: { fg: "#f5f5f5", muted: "#b8b8b8", dim: "#8c8c8c", accent: "#ff6b2c", hot: "#ff6b2c", red: "#ff3b30", surface: "#141210", line: "#3f3f3f", plate: "rgba(0,0,0,0.78)", stamp: "rgba(0,0,0,0.72)", veil: "rgba(0,0,0,0.45)", frame: "#3f3f3f", onAccent: "#000", glow: 1 },
+    dark: { fg: "#f1e3cb", muted: "#d0bda1", dim: "#a8937a", accent: "#ff6b2c", hot: "#ff8a4e", red: "#ff6a5c", surface: "#30241a", line: "#7d654d", plate: "rgba(48,36,26,0.96)", stamp: "rgba(36,26,19,0.9)", veil: "rgba(36,26,19,0.5)", frame: "#7d654d", onAccent: "#241a13", glow: 0.8 },
     light: { fg: "#2a1a12", muted: "#5c483b", dim: "#7a685b", accent: "#ff6b2c", hot: "#e2511a", red: "#d93829", surface: "#fffdf8", line: "rgba(42,26,18,0.3)", plate: "rgba(255,253,248,0.96)", stamp: "rgba(255,253,248,0.94)", veil: "rgba(250,248,245,0.6)", frame: "rgba(42,26,18,0.55)", onAccent: "#2a1a12", glow: 0.55 },
   };
   let ACCENT, HOT, FG, MUTED, DIM, RED, SURFACE, LINE, PLATE, STAMP, VEIL, FRAME, ON_ACCENT, GLOW;
@@ -71,10 +72,10 @@
     morph: 2.7, // 片头的 20 个小方块变成 20 家店
     shops: 3.0, // 鼓点进来
     focus: 6.5, // 推近第一家店
-    grind: 10.2, // 一家一家改
+    grind: 11.7, // 一家一家改
     done: 15.4, // 20 家改完
-    reset: 16.3, // 下次再优化：全部打回原形
-    stamp: 17.4, // 「没必要」
+    reset: 16.0, // 下次再优化：全部打回原形
+    stamp: 17.0, // 「没必要」
     turn: 18.5, // 所以我做了一个软件
     brand: 20.0,
     solve: 21.5, // 话术精灵：一屏一家店，磁吸在它右边
@@ -85,15 +86,8 @@
     end: 35.2, // 片尾：作者账号
   };
   const CUT = 0.12; // 换到不相干的画面（店铺墙 → 所以我做了一个软件 → 一屏一家店 → 20 次 vs 1 次）用快切，不慢慢淡（issue #16）
-  // 每家店改那句话术的时刻：前四家镜头一家家跟着，后十六家越改越快（间隔按平方根收紧）
-  // 第三家（issue #20）改 0.9 秒、镜头停到保存之后，48→24 看得清；后面顺延，最后一家仍在 T.done 前保存（15.25 < 15.4）
-  const EDITS = Array.from({ length: SHOPS }, (_, i) => {
-    if (i === 0) return { s: 8.9, d: 1.0 };
-    if (i === 1) return { s: 10.85, d: 0.45 };
-    if (i === 2) return { s: 11.85, d: 0.9 };
-    if (i === 3) return { s: 13.1, d: 0.3 };
-    return { s: 13.5 + 1.5 * Math.sqrt((i - 3) / 16), d: 0.25 };
-  });
+  // 每家店改那句话术的时刻：第一家镜头推近、看得清 48 → 24；拉远以后其余 19 家一家接一家，越改越快，最后一家在 T.done 前保存
+  const EDITS = Array.from({ length: SHOPS }, (_, i) => (i === 0 ? { s: 10.5, d: 1.0 } : { s: 12.2 + 2.7 * Math.sqrt((i - 1) / 18), d: 0.25 }));
   const savedAt = (i) => EDITS[i].s + EDITS[i].d;
   // 话术精灵里同一句只改一次；之后一家店一家店双击发出
   const SOLVE_EDIT = { s: 22.55, d: 1.0 };
@@ -102,18 +96,14 @@
   // 每一段 [剧本秒到哪儿, 舞台上走几秒]。没有声音要对，所以不再挤进 32 秒：字多的地方、关键的几幕放慢，
   // 静着的画面（改完了、盖完章）几乎停住让人读字。段与段之间用单调三次插值接起来，速度不会突然一跳。
   const PACE = [
-    [8.15, 5.0], // 20 家店的全景：先看清开了多少店
-    [8.75, 1.6], // 推近第一家
-    [8.9, 1.3], // 停在平台自带的快捷短语上
-    [10.2, 3.6], // 48 → 24，慢慢改
-    [13.45, 3.6], // 镜头一家家跟
-    [15.4, 3.0], // 拉远：后面 16 家一家家改
-    [16.3, 3.4], // 20 家店，终于改完了
-    [17.4, 3.2], // 下次再优化：全部打回原形
-    [17.8, 0.5], // 盖章「没必要」
-    [18.5, 2.9], // 工作量太大，而且完全没必要
-    [20.0, 3.0], // 所以，我做了一个软件
-    [21.5, 3.0], // 话术精灵：专门管理话术的软件
+    [9.7, 1.9], // 20 家店的全景
+    [10.45, 1.7], // 推近第一家，停在平台自带的快捷短语上
+    [11.7, 2.3], // 48 → 24
+    [15.4, 2.8], // 拉远：其余 19 家一家家改
+    [17.0, 1.6], // 下次再优化：全部打回原形
+    [18.5, 1.5], // 盖章「没必要」
+    [20.0, 1.5], // 所以，我做了一个软件
+    [21.5, 1.6], // 话术精灵：专门管理话术的软件（到这里不超过 15 秒）
     [22.55, 1.3], // 话术精灵吸上来
     [23.75, 2.7], // 话术精灵里只改这一次
     [25.4, 4.2], // 双击贴进输入框 / 连线出发
@@ -131,7 +121,7 @@
     PACE_U.push(u);
     PACE_S.push(PACE_S[PACE_S.length - 1] + d);
   });
-  const BASE = PACE_S[PACE_S.length - 1]; // 舞台一圈多少秒（约 60 秒）
+  const BASE = PACE_S[PACE_S.length - 1]; // 舞台一圈多少秒（约 46 秒）
   // Fritsch–Carlson 单调三次：每个节点的斜率取两边斜率的调和平均，两边方向不同（或一边为 0）就取 0
   const PACE_M = PACE_U.map((_, i) => {
     const dl = i > 0 ? (PACE_U[i] - PACE_U[i - 1]) / (PACE_S[i] - PACE_S[i - 1]) : null;
@@ -219,7 +209,7 @@
     if (alpha <= 0 || r <= 0) return;
     const g = ctx.createRadialGradient(x, y, 0, x, y, r);
     g.addColorStop(0, color);
-    g.addColorStop(1, "rgba(0,0,0,0)");
+    g.addColorStop(1, color.replace(/[\d.]+\)$/, "0)")); // 同色淡到透明，白底上不发灰
     ctx.save();
     ctx.globalCompositeOperation = "lighter";
     ctx.globalAlpha *= alpha * GLOW;
@@ -307,13 +297,9 @@
   // ---------- 字幕：屏幕上方两行，大字（手机上也读得清），字幕后面的画面擦淡，不被镜头里的画面吃掉 ----------
   // from / to 是剧本秒；画的时候换成舞台秒（onStage），每句都要完整停够（tests/why-stage.test.mjs 量）
   const CAPTIONS = onStage([
-    { from: START - 1, to: 8.1, l1: "开了[好几个平台]", l2: "每个平台都开了好几家店" },
-    { from: 8.12, to: 8.88, l1: "每家店都有", l2: "[平台自带的快捷短语]" },
-    { from: 8.9, to: T.grind, l1: "可话术要[经常优化]", l2: "比如发货时间改了" },
-    { from: T.grind + 0.1, to: T.done - 0.05, l1: "改一句话术", l2: "[每家店]都得重新编辑一遍" },
-    { from: T.done, to: T.reset - 0.05, l1: "20 家店，终于改完了……", l2: "" },
-    { from: T.reset, to: T.stamp - 0.05, l1: "下次再优化？", l2: "[再来 20 遍]", hot: RED },
-    { from: T.stamp, to: T.turn - 0.05, l1: "工作量太大", l2: "而且[完全没必要]", hot: RED },
+    { from: START - 1, to: 10.45, l1: "开了[20 家店]", l2: "快捷短语各存各的" },
+    { from: 10.5, to: T.done - 0.05, l1: "改一句话术", l2: "[每家店]都得重新编辑一遍" },
+    { from: T.done, to: T.turn - 0.05, l1: "下次再优化？", l2: "[再来 20 遍]", red: true },
     { from: T.solve + 0.1, to: T.use - 0.05, l1: "用话术精灵", l2: "话术[只改一次]" },
     { from: T.use, to: 25.35, l1: "[双击]话术", l2: "贴进输入框，回车发出" },
     { from: 25.4, to: 27.8, l1: "[Alt+Tab] 换一家店", l2: "话术精灵跟着磁吸过去" },
@@ -326,8 +312,8 @@
     if (band > 0) {
       // 舞台上没有黑底：把字幕后面的画面擦淡（两种主题下都干净）
       const g = ctx.createLinearGradient(0, 0, 0, 640);
-      g.addColorStop(0, `rgba(0,0,0,${0.92 * band})`);
-      g.addColorStop(0.7, `rgba(0,0,0,${0.75 * band})`);
+      g.addColorStop(0, `rgba(0,0,0,${band})`);
+      g.addColorStop(0.72, `rgba(0,0,0,${0.97 * band})`);
       g.addColorStop(1, "rgba(0,0,0,0)");
       ctx.save();
       ctx.globalCompositeOperation = "destination-out";
@@ -344,8 +330,8 @@
       ctx.translate(W / 2, 330);
       ctx.scale(lerp(0.85, 1, pop), lerp(0.85, 1, pop));
       ctx.translate(-W / 2, -330);
-      segs(ctx, marked(c.l1, FG, c.hot), W / 2, c.l2 ? 290 : 330, { size: 84, weight: 800, align: "center" });
-      if (c.l2) segs(ctx, marked(c.l2, MUTED, c.hot), W / 2, 400, { size: 62, weight: 700, align: "center" });
+      segs(ctx, marked(c.l1, FG, c.red ? RED : HOT), W / 2, c.l2 ? 290 : 330, { size: 84, weight: 800, align: "center" });
+      if (c.l2) segs(ctx, marked(c.l2, MUTED, c.red ? RED : HOT), W / 2, 400, { size: 62, weight: 700, align: "center" });
       ctx.restore();
     });
   }
@@ -403,16 +389,10 @@
   const CAM_SHOPS = () =>
     (camShops ||= [
       WIDE(T.shops),
-      WIDE(T.focus, 1.06),
-      focus(0, 7.4),
+      WIDE(START + 0.1),
+      focus(0, 10.4),
       focus(0, T.grind),
-      { ...focus(1, 10.8), dip: 0.35 },
-      focus(1, 11.4),
-      { ...focus(2, 11.8), dip: 0.3 },
-      focus(2, 12.85),
-      { ...focus(3, 13.1), dip: 0.25 },
-      focus(3, 13.45),
-      WIDE(15.2, 1),
+      WIDE(12.5),
       WIDE(T.stamp, 1),
       WIDE(T.stamp + 0.12, 1.06),
       WIDE(T.turn, 1),
@@ -1465,23 +1445,17 @@
   const CAM_SHOPS_W = () =>
     (camShopsW ||= [
       WV(START),
-      WV(START + 0.15),
-      focusW(0, 8.75),
+      WV(START + 0.1),
+      focusW(0, 10.4),
       focusW(0, T.grind),
-      { ...focusW(1, 10.8), dip: 0.35 },
-      focusW(1, 11.4),
-      { ...focusW(2, 11.8), dip: 0.3 },
-      focusW(2, 12.85),
-      { ...focusW(3, 13.1), dip: 0.25 },
-      focusW(3, 13.45),
-      WV(14.2),
+      WV(12.5),
       WV(T.stamp),
       WV(T.stamp + 0.12, 1.04),
       WV(T.turn),
       WV(T.turn + 0.6, 0.85),
     ]);
 
-  // ① 20 家店铺满整幅：推近第一家改 48 → 24，镜头一家家跟，拉远后剩下的店一家家亮起来；改完又全部打回原形、盖章「没必要」
+  // ① 20 家店铺满整幅：推近第一家改 48 → 24，拉远后其余的店一家家亮起来；改完又全部打回原形、盖章「没必要」
   function wideShops(ctx, u) {
     if (u > T.turn + CUT) return;
     const out = 1 - sm(T.turn, T.turn + CUT, u);
@@ -1776,12 +1750,9 @@
 
   // 宽屏字幕：画面底部一条通栏，左边一道竖的品牌橙；右边留给计数
   const WIDE_CAPTIONS = onStage([
-    { from: START - 1, to: 8.85, l1: "开了[好几个平台]，每个平台好几家店", l2: "每家店都有[平台自带的快捷短语]" },
-    { from: 8.9, to: T.grind, l1: "可话术要[经常优化]", l2: "比如发货时间改了" },
-    { from: T.grind + 0.1, to: T.done - 0.05, l1: "改一句话术", l2: "[每家店]都得重新编辑一遍" },
-    { from: T.done, to: T.reset - 0.05, l1: "20 家店，终于改完了……", l2: "" },
-    { from: T.reset, to: T.stamp - 0.05, l1: "下次再优化？", l2: "[再来 20 遍]", red: true },
-    { from: T.stamp, to: T.turn - 0.05, l1: "工作量太大", l2: "而且[完全没必要]", red: true },
+    { from: START - 1, to: 10.45, l1: "开了[20 家店]，快捷短语各存各的", l2: "" },
+    { from: 10.5, to: T.done - 0.05, l1: "改一句话术", l2: "[每家店]都得重新编辑一遍" },
+    { from: T.done, to: T.turn - 0.05, l1: "下次再优化？", l2: "[再来 20 遍]", red: true },
     { from: T.solve + 0.1, to: SYNC.s - 0.1, l1: "用话术精灵", l2: "话术[只改一次]" },
     { from: SYNC.s, to: 27.4, l1: "改好的这一句，[每家店]都能用", l2: "双击贴进输入框，回车发出" },
     { from: 27.5, to: T.compare - 0.05, l1: "[20 家店]，用的是同一句", l2: "不用再一家家去改" },
@@ -1814,13 +1785,13 @@
   function eraseStrip(g, u) {
     const band = clamp(wideBand(u), 0, 1);
     if (band <= 0) return;
-    const grad = g.createLinearGradient(0, 720, 0, 790);
+    const grad = g.createLinearGradient(0, 690, 0, 750);
     grad.addColorStop(0, "rgba(0,0,0,0)");
-    grad.addColorStop(1, `rgba(0,0,0,${0.94 * band})`);
+    grad.addColorStop(1, `rgba(0,0,0,${0.98 * band})`);
     g.save();
     g.globalCompositeOperation = "destination-out";
     g.fillStyle = grad;
-    g.fillRect(0, 720, WD.w, WD.h - 720);
+    g.fillRect(0, 690, WD.w, WD.h - 690);
     g.restore();
   }
   // 右下角的计数：第一幕「已改 N / 20 家」，第三幕「已用上 N / 20 家」

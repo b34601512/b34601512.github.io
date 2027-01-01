@@ -13,7 +13,7 @@
     assets/favicon.png     64×64（浏览器标签 32px）
     assets/type-*.png      28×28（演示区话术行 14px）
 
-依赖：PySide6（仅本地生成图片时使用，站点运行不依赖 Python）。改完 logo 后记得重跑 build-og-image.py。
+依赖：PySide6（仅本地生成图片时使用，站点运行不依赖 Python）。改完 logo 后记得重跑 build-og-image.mjs。
 """
 
 from pathlib import Path
