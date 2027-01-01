@@ -56,12 +56,6 @@ try { const t = localStorage.getItem("softtalk-theme") || (matchMedia("(prefers-
         {
           "@type": "ListItem",
           "position": 2,
-          "name": "为什么",
-          "item": "https://luyao2089.cc/why.html"
-        },
-        {
-          "@type": "ListItem",
-          "position": 3,
           "name": "有什么不同",
           "item": "https://luyao2089.cc/diff.html"
         }
@@ -71,10 +65,10 @@ try { const t = localStorage.getItem("softtalk-theme") || (matchMedia("(prefers-
 }
 </script>
 <link rel="icon" href="assets/favicon.png" />
-<link rel="stylesheet" href="assets/css/site.css?v=dd33b367" />
-<link rel="stylesheet" href="assets/css/why-stage.css?v=b25cd0ed" />
+<link rel="stylesheet" href="assets/css/site.css?v=e6db5a86" />
+<link rel="stylesheet" href="assets/css/why-stage.css?v=3b1cd5dc" />
 <script src="assets/js/theme.js?v=64153ebc" defer></script>
-<script src="assets/js/copy.js?v=95a3feb6" defer></script>
+<script src="assets/js/copy.js?v=1f3b6fe8" defer></script>
 </head>
 <body>
 <header class="nav">
@@ -84,8 +78,9 @@ try { const t = localStorage.getItem("softtalk-theme") || (matchMedia("(prefers-
         <img class="brand-logo" src="assets/logo-small.png" alt="" data-sprite="home" />
         <span class="brand">话术精灵 SoftTalk</span>
       </a>
-      <a class="nav-link nav-link--current" href="why.html" aria-current="true">为什么</a>
-      <a class="nav-link" href="guide.html">怎么用</a>
+      <a class="nav-link" href="why.html">为什么</a>
+      <a class="nav-link nav-link--current" href="diff.html" aria-current="page">有什么不同</a>
+      <a class="nav-link" href="experience.html">经验分享</a>
       <a class="nav-link" href="pricing.html">定价</a>
       <a class="nav-link" href="who.html">我是谁</a>
       <a class="nav-link" href="https://www.kdocs.cn/l/cvnglmckRGBu" target="_blank" rel="noopener">下载</a>
@@ -97,24 +92,24 @@ try { const t = localStorage.getItem("softtalk-theme") || (matchMedia("(prefers-
 </header>
 
 <main class="main">
-<div class="wrap">
-  <section class="hero hero--slim">
-    <a class="crumb" href="why.html">← 为什么</a>
-    <p class="eyebrow">有什么不同</p>
+<section class="film-page">
+  <div class="film-page-head">
     <h1>同样是话术软件，<span class="hl">话术精灵</span>有什么不同</h1>
-  </section>
-
-  <section class="section section--slim">
-    <div class="why-stage" data-diff-film></div>
-    <noscript><p class="note">话术上千条，找一句翻半天？普通话术软件把所有话术挤在一套里，一级分类越堆越多，售前、售后、图片、文件全混着。话术精灵不一样：第一，团队话术、个人话术、离线话术默认各有 0–9 十套，默认 30 套，还能再加，分开存，售前一套、售后一套、图片一套、文件一套，每套只有自己的分类，按数字切套，一下就找到。第二，普通话术软件只能人用，话术精灵还能在设置里「连接 AI」，让本机 AI 助手（如 Claude Code、Codex）帮你优化、新增、整理话术，或从话术精灵里调话术来回答；删除和导入仍要你在客户端批准。人和 AI 共用一套话术。节约时间，快速高效率。想用、想问，加我 luyao2089。（动画是浏览器现场画出来的，需要执行 JavaScript。）</p></noscript>
-    <div class="actions">
-      <a class="btn btn--primary cta-pc" href="https://www.kdocs.cn/l/cvnglmckRGBu" target="_blank" rel="noopener">下载 Windows 版</a>
+    <ol class="chapters" aria-label="章节">
+      <li><button class="chapter" type="button" data-chapter="0" aria-current="true">找一句翻半天</button></li>
+      <li><button class="chapter" type="button" data-chapter="1" aria-current="false">按数字切套</button></li>
+      <li><button class="chapter" type="button" data-chapter="2" aria-current="false">和 AI 一起用</button></li>
+      <li><button class="chapter" type="button" data-chapter="3" aria-current="false">共用一套话术</button></li>
+    </ol>
+  </div>
+  <div class="why-stage" data-diff-film></div>
+  <noscript><p class="note">话术上千条，找一句翻半天？普通话术软件把所有话术挤在一套里，一级分类越堆越多，售前、售后、图片、文件全混着。话术精灵不一样：第一，团队话术、个人话术、离线话术默认各有 0–9 十套，默认 30 套，还能再加，分开存，售前一套、售后一套、图片一套、文件一套，每套只有自己的分类，按数字切套，一下就找到。第二，普通话术软件只能人用，话术精灵还能在设置里「连接 AI」，让本机 AI 助手（如 Claude Code、Codex）帮你优化、新增、整理话术，或从话术精灵里调话术来回答；删除和导入仍要你在客户端批准。人和 AI 共用一套话术。节约时间，快速高效率。想用、想问，加我 luyao2089。（动画是浏览器现场画出来的，需要执行 JavaScript。）</p></noscript>
+  <div class="actions">
+    <a class="btn btn--primary cta-pc" href="https://www.kdocs.cn/l/cvnglmckRGBu" target="_blank" rel="noopener">下载 Windows 版</a>
       <a class="btn btn--primary cta-phone" href="https://luyao2089.cc/" data-copy="https://luyao2089.cc/" data-copy-done="网址已复制，到电脑浏览器里粘贴打开" data-copy-fail="没复制上，网址是 luyao2089.cc">复制网址，到电脑打开</a>
-      <a class="btn btn--ghost" href="index.html#demo">先看演示</a>
-      <a class="btn btn--ghost" href="pricing.html">价格</a>
-    </div>
-  </section>
-</div>
+    <a class="btn btn--ghost" href="index.html#demo">自己上手试一试</a>
+  </div>
+</section>
 </main>
 
 <footer class="footer">
@@ -124,9 +119,10 @@ try { const t = localStorage.getItem("softtalk-theme") || (matchMedia("(prefers-
 </footer>
 
 <script src="assets/js/film-engine.js?v=f31815ad" defer></script>
-<script src="assets/js/film-stage.js?v=ddf9f1c1" defer></script>
+<script src="assets/js/film-stage.js?v=61d95165" defer></script>
 <script src="assets/js/platform-chat.js?v=dfbf4a40" defer></script>
-<script src="assets/js/diff-film.js?v=1545ada5" defer></script>
+<script src="assets/js/client-panel.js?v=2e55f301" defer></script>
+<script src="assets/js/diff-film.js?v=cadfb072" defer></script>
 
 </body>
 </html>

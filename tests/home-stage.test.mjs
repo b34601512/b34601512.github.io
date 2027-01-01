@@ -80,7 +80,32 @@ test("自动演示：访客一动手就停，减少动效时不演", () => {
   assert.match(js, /addEventListener\("click", handOver, true\)/);
   assert.match(js, /addEventListener\("keydown", handOver, true\)/);
   assert.match(js, /isTrusted/);
-  assert.match(js, /if \(reduced\.matches\) \{[^}]*settle\(\);[^}]*播放演示[^}]*return;/);
+  assert.match(js, /if \(reduced\.matches\) \{\s*settle\(\);\s*return;\s*\}\s*new IntersectionObserver/);
+});
+
+test("四个场景按钮：名字、顺序和 demo-tour.js 里的演法一一对应，演的是真控件", () => {
+  const scenes = [...main.matchAll(/<button class="scene" type="button" data-scene="(\w+)" aria-pressed="false"><svg[\s\S]*?<\/svg>([^<]+)<\/button>/g)];
+  assert.deepEqual(scenes.map(([, key, name]) => [key, name]), [
+    ["edit", "改一句同步"],
+    ["send", "双击与纸飞机"],
+    ["search", "搜索与数字发"],
+    ["bar", "吸附搜索栏"],
+  ]);
+  const js = read("assets/js/demo-tour.js");
+  const played = [...js.matchAll(/^    async (\w+)\(id\) \{/gm)].map((match) => match[1]);
+  assert.deepEqual(played, scenes.map(([, key]) => key));
+  // 打开页面自己演的是第一个；点按钮演按钮上写的那个
+  assert.match(js, /perform\("edit"\)/);
+  assert.match(js, /perform\(node\.dataset\.scene\)/);
+  // 双击只是贴进输入框，直接发的是纸飞机
+  assert.match(js, /双击话术，贴进输入框，还没发/);
+});
+
+test("「怎么用」并进首页：帮助文档就在工作台上，没有 JavaScript 也读得到四步", () => {
+  assert.match(main, /<a class="stage-btn" href="https:\/\/www\.kdocs\.cn\/l\/crEfTnE6toV0" target="_blank" rel="noopener">使用帮助文档<\/a>/);
+  const plain = html.match(/<noscript>[\s\S]*?<\/noscript>/g).join("");
+  for (const name of ["改一句同步", "双击与纸飞机", "搜索与数字发", "吸附搜索栏"]) assert.ok(plain.includes(name), name);
+  assert.match(html, /"@type": "HowTo"/);
 });
 
 test("旧的招牌动画和旧演示样式已删除", () => {

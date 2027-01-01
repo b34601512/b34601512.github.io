@@ -23,14 +23,15 @@
     dark: { fg: "#f1e3cb", muted: "#d0bda1", dim: "#a8937a", accent: "#ff6b2c", hot: "#ff8a4e", red: "#ff6a5c", surface: "#30241a", line: "#7d654d", plate: "rgba(48,36,26,0.96)", frame: "#7d654d", onAccent: "#241a13", glow: 0.8, card: "#3f3022", field: "#241a13" },
     light: { fg: "#2a1a12", muted: "#5c483b", dim: "#7a685b", accent: "#ff6b2c", hot: "#e2511a", red: "#d93829", surface: "#fffdf8", line: "rgba(42,26,18,0.3)", plate: "rgba(255,253,248,0.96)", frame: "rgba(42,26,18,0.55)", onAccent: "#2a1a12", glow: 0.55, card: "#f4ebde", field: "#ffffff" },
   };
-  let ACCENT, HOT, FG, MUTED, DIM, RED, SURFACE, LINE, PLATE, FRAME, ON_ACCENT, GLOW, CARD_BG, FIELD;
+  let THEME, ACCENT, HOT, FG, MUTED, DIM, RED, SURFACE, LINE, PLATE, FRAME, ON_ACCENT, GLOW, CARD_BG, FIELD;
   function use(theme) {
-    const p = PALETTES[theme] || PALETTES.dark;
+    THEME = theme === "light" ? "light" : "dark";
+    const p = PALETTES[THEME];
     ({ accent: ACCENT, hot: HOT, fg: FG, muted: MUTED, dim: DIM, red: RED, surface: SURFACE, line: LINE, plate: PLATE, frame: FRAME, onAccent: ON_ACCENT, glow: GLOW, card: CARD_BG, field: FIELD } = p);
   }
   use("dark");
-  // 话术精灵主界面：客户端白色主题（同 demo.css 的 --p-*，取样自客户端实机截图）
-  const P = { frame: "#fbf6ec", paper: "#fffdf8", tab: "#f4eadb", peach: "#ffe4d1", ink: "#2a1a12", chip: "#f4ebde", digit: "#8c7b6b", answer: "#4a3a2e", base: "#75685f", badge: "#fff3e7", title: "#e53935" };
+  // 话术精灵主界面：和首页同一份（client-panel.js 的画布版），白纸 / 台灯夜读跟着主题走
+  const PANEL = () => globalThis.ClientPanel;
 
   // ---------- 数学 ----------
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -62,8 +63,7 @@
   const HUNT = [3, 12, 27, 9, 40, 18, 33, 6, 45, 22, 15, 37, 29, 42, TARGET_CHIP];
   const FOUND_ROW = { title: "退货运费", text: "亲，质量问题退货，运费我们来承担哦～" };
 
-  // 话术精灵：三类话术 × 0–9 十套
-  const SCOPES = ["团队话术", "个人话术", "离线话术"];
+
   // 每套只有自己的几个一级分类（主界面里售前、售后两套用到）
   const SET_CHIPS = [
     ["欢迎", "价格", "尺码", "优惠"],
@@ -244,24 +244,6 @@
     ctx.lineJoin = "round";
     ctx.strokeStyle = "#fff";
     ctx.stroke();
-  }
-
-  // 客户端话术行行首的小方章：奶油底里一只纸飞机
-  function plane(ctx, x, y, s) {
-    rr(ctx, x, y, s, s, s * 0.18);
-    ctx.fillStyle = P.badge;
-    ctx.fill();
-    ctx.lineWidth = Math.max(1, s * 0.05);
-    ctx.strokeStyle = P.base;
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(x + s * 0.2, y + s * 0.52);
-    ctx.lineTo(x + s * 0.8, y + s * 0.24);
-    ctx.lineTo(x + s * 0.6, y + s * 0.8);
-    ctx.lineTo(x + s * 0.47, y + s * 0.58);
-    ctx.closePath();
-    ctx.fillStyle = "#c2410c";
-    ctx.fill();
   }
 
   // 镜头：keys = [{ u, x, y, z, dip }]，相邻两帧之间位置按 easeIO 走、缩放按对数插值；
@@ -805,11 +787,11 @@
     glow(ctx, EYE.x, TURN_FIT.y + 860 * TURN_FIT.k, 600 * TURN_FIT.k, "rgba(255,107,44,0.7)", 0.3 * a * (1 - sm(T.turn + 0.3, T.press, u)));
   }
 
-  // ---------- 话术精灵主界面：客户端白色主题的窄长条（同 why-film.js 的磁吸竖条：标题栏 → 三个话术域页签 → 0–9 套号 → 一级分类 → 二级分类 → 话术行 → 搜索行 → 底栏） ----------
+  // ---------- 一屏一家店：工作台在左、话术精灵磁吸在右 ----------
   // 一屏是「商家工作台在左（店铺页签、导航、聊天区，不画会话列表）+ 话术精灵磁吸在右」，按真实比例画（issue #16）
   const BK = 2; // 工作台按原生像素画，放大 2 倍
   const DOCK_W = 412;
-  const digitX = (d) => DOCK.x + 70 + d * 33;
+  const digitX = (d) => DOCK.x + PANEL().PAINT.digitX(d);
   const PCX = () => globalThis.PlatformChat;
   const BENCH_PLAT = "jd";
   const benchOpts = { list: false, notice: false, headH: 44, inputH: 120, tabW: 60, pddAlert: false };
@@ -821,7 +803,18 @@
     ctx.save();
     ctx.translate(BENCH.x, BENCH.y);
     ctx.scale(BK, BK);
-    PCX().draw(ctx, BENCH_PLAT, benchChat(), { ...benchOpts, shops: [{}, {}, {}, {}, {}], active: 0, customer: "", frame: FRAME });
+    const { msgs } = PCX().draw(ctx, BENCH_PLAT, benchChat(), { ...benchOpts, shops: [{}, {}, {}, {}, {}], active: 0, customer: "小陈", frame: FRAME });
+    const sk = PCX().SKINS[BENCH_PLAT];
+    PCX().face(ctx, msgs.x + 10, msgs.y + 14, 26, { shape: sk.avatar, bg: "#c9b8a8" });
+    ctx.font = `400 15px ${SANS}`;
+    rr(ctx, msgs.x + 44, msgs.y + 14, ctx.measureText(BUYER_Q).width + 22, 34, 6);
+    ctx.fillStyle = sk.in;
+    ctx.fill();
+    ctx.lineWidth = 0.8;
+    ctx.strokeStyle = "#e3e5e8";
+    ctx.stroke();
+    text(ctx, BUYER_Q, msgs.x + 55, msgs.y + 31.5, { size: 15, color: "#1f2329", align: "left" });
+    if (THEME === "dark") PCX().lamplight(ctx, { x: 0, y: 0, w: BENCH.w / BK, h: BENCH.h / BK });
     ctx.restore();
   }
   // 镜头靠左 / 靠右：画面左（右）边缘对齐画布左（右）边缘
@@ -842,156 +835,7 @@
     return lines;
   }
 
-  // 磁吸图标：一块 U 形磁铁（开着磁吸就是品牌橙）
-  function magnet(ctx, x, y, s, color) {
-    ctx.beginPath();
-    ctx.arc(x, y, s, Math.PI, 0, true);
-    ctx.lineWidth = s * 0.55;
-    ctx.strokeStyle = color;
-    ctx.lineCap = "butt";
-    ctx.stroke();
-    ctx.fillStyle = "#fff";
-    ctx.fillRect(x - s - s * 0.28, y - s * 0.05, s * 0.56, s * 0.35);
-    ctx.fillRect(x + s - s * 0.28, y - s * 0.05, s * 0.56, s * 0.35);
-  }
-
-  // s：{ set, setName, chips, chip, sec, rows: [{ title, text, tag, flash, enter, hot }], snap }
-  function stripPanel(ctx, x, s) {
-    const { y, w, h } = DOCK;
-    rr(ctx, x, y, w, h, 8);
-    ctx.fillStyle = P.frame;
-    ctx.fill();
-    ctx.lineWidth = 2;
-    ctx.strokeStyle = P.base;
-    ctx.stroke();
-    // 标题栏：磁吸开着
-    text(ctx, "话术精灵", x + 22, y + 34, { size: 26, weight: 800, color: P.ink, align: "left" });
-    const mx = x + w - 112;
-    if (s.snap > 0) glow(ctx, mx, y + 36, 70, "rgba(255,107,44,0.9)", s.snap * 0.7);
-    magnet(ctx, mx, y + 38, 11, ACCENT);
-    ctx.lineWidth = 2.5;
-    ctx.strokeStyle = P.digit;
-    ctx.beginPath();
-    ctx.moveTo(x + w - 74, y + 36);
-    ctx.lineTo(x + w - 56, y + 36);
-    ctx.moveTo(x + w - 36, y + 27);
-    ctx.lineTo(x + w - 18, y + 45);
-    ctx.moveTo(x + w - 18, y + 27);
-    ctx.lineTo(x + w - 36, y + 45);
-    ctx.stroke();
-    // 页签
-    const ty = y + 70;
-    ctx.fillStyle = P.base;
-    ctx.fillRect(x + 12, ty + 50, w - 24, 1.5);
-    SCOPES.forEach((t, k) => {
-      const tx = x + 14 + k * 128;
-      if (k === 0) {
-        ctx.fillStyle = P.paper;
-        ctx.fillRect(tx, ty, 122, 51);
-        ctx.lineWidth = 2;
-        ctx.strokeStyle = P.ink;
-        ctx.beginPath();
-        ctx.moveTo(tx, ty + 51);
-        ctx.lineTo(tx, ty);
-        ctx.lineTo(tx + 122, ty);
-        ctx.lineTo(tx + 122, ty + 51);
-        ctx.stroke();
-      }
-      text(ctx, t, tx + 61, ty + 27, { size: 24, weight: k === 0 ? 800 : 500, color: k === 0 ? P.ink : P.digit });
-    });
-    // 套名 + 套号 0–9
-    const dy = DOCK.y + 138; // 套号那一行
-    text(ctx, s.setName, x + 16, dy + 20, { size: 21, weight: 700, color: P.ink, align: "left" });
-    for (let d = 0; d < 10; d++) {
-      const dx = x + 70 + d * 33;
-      if (d === s.set) {
-        rr(ctx, dx, dy, 30, 40, 5);
-        ctx.fillStyle = P.peach;
-        ctx.fill();
-        ctx.lineWidth = 2;
-        ctx.strokeStyle = P.ink;
-        ctx.stroke();
-      }
-      text(ctx, String(d), dx + 15, dy + 21, { size: 22, weight: d === s.set ? 800 : 500, color: d === s.set ? P.ink : P.digit, font: MONO });
-    }
-    // 一级分类
-    const cy = y + 196;
-    let cx = x + 16;
-    s.chips.forEach((t, k) => {
-      const cw = t.length * 24 + 34;
-      rr(ctx, cx, cy, cw, 44, 7);
-      ctx.fillStyle = k === s.chip ? P.peach : P.chip;
-      ctx.fill();
-      if (k === s.chip) {
-        ctx.lineWidth = 2;
-        ctx.strokeStyle = P.ink;
-        ctx.stroke();
-      }
-      text(ctx, t, cx + cw / 2, cy + 23, { size: 24, weight: k === s.chip ? 800 : 500, color: P.ink });
-      cx += cw + 10;
-    });
-    // 二级分类（展开的是桃色条）
-    ctx.fillStyle = P.peach;
-    ctx.fillRect(x + 12, y + 254, w - 24, 42);
-    text(ctx, `▾ ${s.sec}`, x + 24, y + 276, { size: 24, weight: 700, color: P.ink, align: "left" });
-    // 话术行：标题一行，正文按宽折行
-    let ry = y + 306;
-    s.rows.forEach((row, i) => {
-      ctx.font = `500 20px ${SANS}`;
-      const lines = wrap(ctx, row.text, w - 36);
-      const rh = 46 + lines.length * 28 + 12;
-      const enter = row.enter ?? 1;
-      if (enter > 0) {
-        ctx.save();
-        ctx.globalAlpha *= enter;
-        ctx.translate((1 - enter) * 80, 0);
-        if (row.flash > 0 || row.hot) {
-          rr(ctx, x + 8, ry + 2, w - 16, rh - 6, 8);
-          ctx.fillStyle = `rgba(255,107,44,${0.1 + 0.3 * (row.flash || 0)})`;
-          ctx.fill();
-          if (row.hot) {
-            ctx.lineWidth = 2;
-            ctx.strokeStyle = ACCENT;
-            ctx.stroke();
-          }
-        }
-        plane(ctx, x + 18, ry + 10, 28);
-        segs(ctx, [{ t: `${i + 1}. `, color: P.digit }, { t: row.title, color: P.title }], x + 56, ry + 25, { size: 22, weight: 700 });
-        if (row.tag) {
-          ctx.font = `800 18px ${SANS}`;
-          const tw = ctx.measureText(row.tag).width + 20;
-          rr(ctx, x + w - 20 - tw, ry + 9, tw, 32, 16);
-          ctx.fillStyle = "#c2410c";
-          ctx.fill();
-          text(ctx, row.tag, x + w - 20 - tw / 2, ry + 26, { size: 18, weight: 800, color: "#fff" });
-        }
-        lines.forEach((l, k) => text(ctx, l, x + 20, ry + 60 + k * 28, { size: 20, weight: 500, color: P.answer, align: "left" }));
-        ctx.fillStyle = "rgba(117,104,95,0.25)";
-        ctx.fillRect(x + 14, ry + rh - 3, w - 28, 1);
-        ctx.restore();
-      }
-      ry += rh * enter;
-    });
-    if (ry + 60 < y + h - 160) {
-      ctx.beginPath();
-      ctx.arc(x + w / 2, ry + 36, 18, 0, Math.PI * 2);
-      ctx.lineWidth = 2;
-      ctx.strokeStyle = P.digit;
-      ctx.stroke();
-      text(ctx, "+", x + w / 2, ry + 36, { size: 28, weight: 500, color: P.digit });
-    }
-    // 搜索行 + 底栏
-    const sy = y + h - 150;
-    rr(ctx, x + 12, sy, w - 24, 56, 8);
-    ctx.fillStyle = P.paper;
-    ctx.fill();
-    ctx.lineWidth = 1.5;
-    ctx.strokeStyle = P.base;
-    ctx.stroke();
-    text(ctx, "Alt+Q 定位搜索栏", x + 30, sy + 29, { size: 21, color: "#9a8b7d", align: "left" });
-    text(ctx, "全部", x + w - 52, sy + 29, { size: 21, weight: 700, color: P.ink });
-    text(ctx, "luyao2089.cc", x + 20, y + h - 46, { size: 19, color: P.digit, align: "left", font: MONO });
-  }
+  const stripPanel = (ctx, x, s) => PANEL().paint(ctx, THEME, { x, y: DOCK.y, h: DOCK.h }, s);
 
   // ---------- ⑤ 11.4–15s：工作台在左、话术精灵磁吸在右；按 1，切到售后那一套 ----------
   // 先全景看清位置，再高速推到套号和键帽上，按下后拉到话术行
@@ -1000,8 +844,8 @@
     { u: T.press + 0.35, x: W / 2, y: H / 2, z: 1 },
     { u: T.key - 0.05, x: RIGHT(1.8), y: 910, z: 1.8 },
     { u: T.key + 1.0, x: RIGHT(1.8), y: 910, z: 1.8 },
-    { u: 13.5, x: RIGHT(1.3), y: 1150, z: 1.3 },
-    { u: T.turn2, x: RIGHT(1.3), y: 1150, z: 1.3 },
+    { u: 13.5, x: RIGHT(1.3), y: 1060, z: 1.3 },
+    { u: T.turn2, x: RIGHT(1.3), y: 1060, z: 1.3 },
   ];
 
   function scenePress(ctx, u) {
@@ -1010,8 +854,8 @@
     const cam = camAt(CAMS.press, u);
     const pressed = u >= T.key;
     const state = pressed
-      ? { set: 1, setName: "售后", chips: SET_CHIPS[1], chip: 2, sec: "退货运费", rows: AFTER_ROWS.slice(0, 3).map((r, i) => ({ ...r, hot: i === 0 && u >= T.key + 0.5, flash: i === 0 ? 1 - sm(T.key + 0.5, T.key + 1.3, u) : 0 })) }
-      : { set: 0, setName: "售前", chips: SET_CHIPS[0], chip: 0, sec: "欢迎语", rows: [{ title: "欢迎", text: "亲，在的，有什么可以帮您～" }, { title: "价格", text: "现在下单立减 20 元哦～" }, { title: "尺码", text: "身高体重发我，帮您推荐～" }] };
+      ? { set: 1, chips: SET_CHIPS[1], chip: 2, section: "退货运费", rows: AFTER_ROWS.slice(0, 3).map((r, i) => ({ ...r, selected: i === 0 && u >= T.key + 0.5, flash: i === 0 ? 1 - sm(T.key + 0.5, T.key + 1.3, u) : 0 })) }
+      : { set: 0, chips: SET_CHIPS[0], chip: 0, section: "欢迎语", rows: [{ title: "欢迎", text: "亲，在的，有什么可以帮您～" }, { title: "价格", text: "现在下单立减 20 元哦～" }, { title: "尺码", text: "身高体重发我，帮您推荐～" }] };
     ctx.save();
     ctx.globalAlpha = a;
     applyCam(ctx, cam);
@@ -1118,7 +962,7 @@
   const askTyped = typedAt(ASK, T.ai + 0.6);
   const Z_AI = 1.45;
   const ON_CARD = (u) => ({ u, x: LEFT(Z_AI), y: 1000, z: Z_AI });
-  const ON_DOCK = (u) => ({ u, x: RIGHT(Z_AI), y: 1180, z: Z_AI });
+  const ON_DOCK = (u) => ({ u, x: RIGHT(Z_AI), y: 1080, z: Z_AI });
   const AI_WIDE = (u, z = 1) => ({ u, x: W / 2, y: H / 2, z });
   const CAM_AI_P = [
     AI_WIDE(T.ai, 0.96),
@@ -1241,7 +1085,7 @@
       const at = add + i * 0.2;
       rows.push({ ...r, tag: "新增", enter: sm(at, at + 0.35, u, easeOut), flash: u >= at ? 1 - sm(at + 0.2, at + 1, u) : 0 });
     });
-    if (u >= T.answer + 0.9) rows[0].hot = true;
+    if (u >= T.answer + 0.9) rows[0].selected = true;
     return rows;
   }
 
@@ -1267,7 +1111,7 @@
     const dx = (1 - sm(T.ai + 0.1, dock, u, easeOut)) * 460;
     ctx.save();
     ctx.globalAlpha *= sm(T.ai + 0.1, T.ai + 0.25, u);
-    stripPanel(ctx, DOCK.x + dx, { set: 1, setName: "售后", chips: SET_CHIPS[1], chip: 0, sec: "退货", rows: aiRows(u), snap: u >= dock ? 1 - sm(0, 0.5, u - dock) : 0 });
+    stripPanel(ctx, DOCK.x + dx, { set: 1, chips: SET_CHIPS[1], chip: 0, section: "退货", rows: aiRows(u), snap: u >= dock ? 1 - sm(0, 0.5, u - dock) : 0 });
     ctx.restore();
     // 连接线：AI 助手 ⇄ 话术精灵，横着，有数据在上面跑
     const from = { x: CARD.x + CARD.w * CARD.k, y: DOCK.y + 430 };
@@ -1339,14 +1183,14 @@
     ctx.translate(hub.x, hub.y);
     ctx.scale(hp, hp);
     rr(ctx, -300, -130, 600, 260, 28);
-    ctx.fillStyle = P.frame;
+    ctx.fillStyle = PANEL().PAINT_COLORS[THEME].frame;
     ctx.fill();
     ctx.lineWidth = 4;
     ctx.strokeStyle = ACCENT;
     ctx.stroke();
     drawLogo(ctx, opts, -170, 0, 150);
-    text(ctx, "话术精灵", 50, -28, { size: 72, weight: 900, color: P.ink });
-    text(ctx, "同一套话术", 50, 54, { size: 44, weight: 700, color: "#c2410c" });
+    text(ctx, "话术精灵", 50, -28, { size: 72, weight: 900, color: PANEL().PAINT_COLORS[THEME].ink });
+    text(ctx, "同一套话术", 50, 54, { size: 44, weight: 700, color: HOT });
     ctx.restore();
     glow(ctx, hub.x, hub.y, 500, "rgba(255,107,44,0.7)", 0.25 * hp);
     text(ctx, "删除、导入，仍要你在客户端点头批准", hub.x, note, { size: 40, weight: 600, color: MUTED, alpha: sm(T.share + 0.8, T.share + 1.1, u) });
@@ -1454,7 +1298,7 @@
           { u: T.found - 0.1, x: WD.w / 2, y: 350, z: 1.08 },
           { u: T.found + 0.3, x: WD.w / 2, y: 400, z: 1.2 },
         ],
-        press: [WV(T.press, 0.96), WV(T.press + 0.35), W_DOCK(T.key - 0.05, 260, 2.1), W_DOCK(T.key + 1.0, 260, 2.1), W_DOCK(13.5, 480, 1.35)],
+        press: [WV(T.press, 0.96), WV(T.press + 0.35), W_DOCK(T.key - 0.05, 260, 2.1), W_DOCK(T.key + 1.0, 260, 2.1), W_DOCK(13.5, 440, 1.35)],
         ai: [
           WV(T.ai, 0.96),
           WV(T.ai + 0.4),
@@ -1462,8 +1306,8 @@
           W_CARD(T.tidy + 0.25),
           WV(T.tidy + 0.5),
           WV(T.tidy + 0.95),
-          W_DOCK(T.tidy + 1.25, 640, 1.65), // 两条新增滑进来
-          W_DOCK(T.tidy + 1.8, 640, 1.65),
+          W_DOCK(T.tidy + 1.25, 520, 1.65), // 两条新增滑进来
+          W_DOCK(T.tidy + 1.8, 520, 1.65),
           WV(T.tidy + 2.2),
           WV(T.answer - 0.1),
           W_CARD(T.answer + 0.2),
@@ -1626,6 +1470,9 @@
     counter(ctx, su);
   }
 
+  // 页面上四颗章节按钮（src/site/pages/diff.mjs 的 CHAPTERS）各跳到哪儿
+  const CHAPTERS = [0, T.turn, T.turn2, T.share].map((u) => (u ? stageAt(u + 0.1) : 0));
+
   // ---------- 挂载：diff.html 走无框舞台（assets/js/film-stage.js） ----------
   function mount(root) {
     const opts = { logo: new Image() };
@@ -1637,6 +1484,7 @@
         frame: stageFrame,
         draw: (ctx, s, key) => drawStage(ctx, s, key, opts),
         fade: { in: 0.45, out: 0.7 },
+        chapters: CHAPTERS,
         still: stageAt(T.end - 0.4), // 系统要求减少动效时停在这一帧：口号和两点不同的小结
         label: `循环动画「话术软件，有什么不同？」（无声）：话术上千条，找一句翻半天？普通话术软件把所有话术挤在一套里，找一句话术得一个个分类点过去，点了 ${HUNT.length} 下才找到。话术精灵不一样：第一，默认 30 套话术分开存，还能再加，按数字 1 直接切到售后那一套，分类少，一眼就找到。第二，普通话术软件只能人用，话术精灵还能和本机 AI 助手一起用：跟 AI 说一句，它就在话术精灵里优化、新增、整理话术；顾客问什么，AI 从话术精灵里调话术来答；删除和导入仍要你在客户端批准。人和 AI 共用一套话术。节约时间，快速高效率。作者微信 ${WECHAT}。`,
         classes: { canvas: "why-stage-canvas", controls: "why-stage-controls", button: "why-stage-btn" },
@@ -1649,7 +1497,7 @@
 
   // Node 测试（tests/diff-stage.test.mjs）不挂页面，只取节奏与字幕时刻来量
   if (typeof document === "undefined") {
-    globalThis.__diffFilm = { BASE, START, SCRIPT, T, clicks: HUNT.length, scriptAt, stageAt, CAP_FADE, captions: { portrait: CAPTIONS, wide: WIDE_CAPTIONS } };
+    globalThis.__diffFilm = { BASE, START, SCRIPT, T, clicks: HUNT.length, chapters: CHAPTERS, scriptAt, stageAt, CAP_FADE, captions: { portrait: CAPTIONS, wide: WIDE_CAPTIONS } };
     return;
   }
   document.querySelectorAll("[data-diff-film]").forEach(mount);

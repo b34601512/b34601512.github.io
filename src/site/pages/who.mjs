@@ -1,6 +1,5 @@
 // who.html「我是谁」：四句话是作者本人写的原文（issue #33），一个字都不改、不补、不加宣传语；联系方式也在这一页。
-// 每句旁边一张小墨线画，静态就是画完的样子；动作在 who.css 的 .who--play 下面，由页面里那几行脚本加上。
-import { experienceListing } from "../experience-series.mjs";
+// 右边是作者本人的照片，裱在一张手绘的纸框里。每句旁边一张小墨线画，静态就是画完的样子；动作在 who.css 的 .who--play 下面，由页面里那几行脚本加上。
 import { breadcrumb, seoHead } from "../seo.mjs";
 import { pageUrl, siteData } from "../site-data.mjs";
 
@@ -59,7 +58,7 @@ export const whoPage = {
         url,
         inLanguage: "zh-CN",
         isPartOf: { "@type": "WebSite", name: siteData.siteName, url: siteData.siteUrl },
-        mainEntity: { "@type": "Person", name: siteData.authorName, email: siteData.authorEmail },
+        mainEntity: { "@type": "Person", name: siteData.authorName, image: `${siteData.siteUrl}assets/img/who-founder.jpg`, email: siteData.authorEmail },
       },
       breadcrumb("我是谁", url),
     ],
@@ -67,12 +66,13 @@ export const whoPage = {
   main: `<div class="wrap">
   <section class="who" id="who">
     <h1>我是谁</h1>
+    <figure class="who-photo ink"><img src="assets/img/who-founder.jpg" width="840" height="720" alt="${siteData.authorName}坐在电脑桌旁" /></figure>
 ${LINES.map((line, i) => `    <div class="who-row">${ARTS[i]}<p>${line}</p></div>`).join("\n")}
     <div class="copy-rows ink">
       ${contactRow("微信", siteData.authorWechat)}
       ${contactRow("邮箱", siteData.authorEmail)}
     </div>
-    <p class="section-more"><a class="text-link" href="${experienceListing.outputFile}">${experienceListing.name} →</a><button class="who-play text-link" id="who-play" type="button">播放动画</button></p>
+    <p class="section-more"><button class="who-play text-link" id="who-play" type="button">播放动画</button></p>
   </section>
   <script>
 (() => {

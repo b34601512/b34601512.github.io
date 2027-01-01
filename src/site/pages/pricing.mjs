@@ -9,11 +9,15 @@ const share =
   "本地使用永久免费；云端按「工号」付费：1 年 48 元、2 年 78 元、3 年 98 元、100 年 168 元，含云同步、工号协作与云附件，注册团队账号赠送 1 个月会员。";
 
 const plans = [
-  { term: "1 年", years: 1, price: "48" },
-  { term: "2 年", years: 2, price: "78" },
-  { term: "3 年", years: 3, price: "98" },
-  { term: "100 年", years: 100, price: "168", pick: true },
+  { term: "1 年", card: " 1 年卡", years: 1, price: "48" },
+  { term: "2 年", card: " 2 年卡", years: 2, price: "78" },
+  { term: "3 年", card: " 3 年卡", years: 3, price: "98" },
+  { term: "100 年", card: "永久卡", years: 100, price: "168", pick: true },
 ];
+
+// 点哪张票就复制哪一句，到微信里粘贴就能发（作者定的原话，issue #33）。
+const phrase = (plan) => `你好，我想开通话术精灵${plan.card}（${plan.price}元/工号）`;
+const picked = plans.find((plan) => plan.pick);
 
 // 小字只放算得出来的事实：折合每月多少钱，由价格和年限现算，改价时不会对不上。
 function monthlyNote(plan) {
@@ -21,16 +25,16 @@ function monthlyNote(plan) {
   return `折合每月约 ${text} 元${plan.years >= 100 ? "<br />一次开通不再续费" : ""}`;
 }
 
-// 一张手绘的票：两侧有缺口、中间一道撕线，底下压着另一张的边。整张都能点，点了就复制微信。
+// 一张手绘的票：两侧有缺口、中间一道撕线，底下压着另一张的边。整张都能点，点了就复制那一句开通的话。
 const TICKET =
   "M14 5C70 3 160 7 226 4Q235 5 235 14C237 80 233 140 235 205C223 206 223 226 235 227C236 245 234 265 235 285Q235 295 226 295C160 297 80 293 14 296Q5 295 5 286C3 265 6 245 5 227C17 226 17 206 5 205C6 140 3 80 5 14Q5 5 14 5Z";
 const ticket = (plan) => `<li>
-        <button class="ticket${plan.pick ? " ticket--pick" : ""}" type="button" data-copy="${siteData.authorWechat}" data-copy-done="已复制微信 ${siteData.authorWechat}，加我开通 ${plan.term}">
+        <button class="ticket${plan.pick ? " ticket--pick" : ""}" type="button" data-copy="${phrase(plan)}" data-copy-done="已复制，到微信里粘贴发给我">
           <svg class="ticket-art" viewBox="0 0 240 300" aria-hidden="true"><path class="ticket-under" d="${TICKET}" transform="translate(4 5)" /><path class="ticket-paper" d="${TICKET}" /><path class="ticket-tear" d="M24 216C80 214 160 218 217 216" /></svg>
           <span class="ticket-term">${plan.term}</span>${plan.pick ? '\n          <span class="ticket-flag">推荐</span>' : ""}
           <span class="ticket-price"><b>${plan.price}</b> 元 / 工号</span>
           <span class="ticket-note">${monthlyNote(plan)}</span>
-          <span class="ticket-stub">复制微信开通</span>
+          <span class="ticket-stub"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 5.3C8 5 11 5.1 13.4 5.2L13.3 13.5C10.7 13.7 8 13.6 5.4 13.5Z" /><path d="M10.6 5V2.5C8 2.3 5.2 2.4 2.6 2.5L2.7 10.7H5.3" /></svg>点一下，复制话术</span>
         </button>
       </li>`;
 
@@ -103,12 +107,28 @@ export const pricingPage = {
     <ul class="tickets">
       ${plans.map(ticket).join("\n      ")}
     </ul>
-    <div class="copy-rows ink">
-      <button class="copy-row" type="button" data-copy="${siteData.authorWechat}">
-        <span class="copy-label">加微信开通</span>
-        <span class="copy-value">${siteData.authorWechat}</span>
-        <span class="copy-hint">点击复制</span>
-      </button>
+    <div class="paste" id="paste">
+      <div>
+        <p class="paste-state" id="paste-state" aria-live="polite">点一张票，就复制这句话：</p>
+        <p class="paste-phrase" id="paste-phrase">${phrase(picked)}</p>
+        <div class="copy-rows ink">
+          <button class="copy-row" type="button" data-copy="${siteData.authorWechat}">
+            <span class="copy-label">加微信开通</span>
+            <span class="copy-value">${siteData.authorWechat}</span>
+            <span class="copy-hint">点击复制</span>
+          </button>
+        </div>
+      </div>
+      <div class="wechat" aria-hidden="true">
+        <div class="wechat-head">${siteData.authorWechat}</div>
+        <div class="wechat-log"></div>
+        <div class="wechat-box">
+          <div class="wechat-tools"><svg viewBox="0 0 84 16"><circle cx="8" cy="8" r="5.5" /><path d="M5.5 9.5C7 11.2 9 11.2 10.5 9.5M29 4H34L35.5 5.5H41V12.5H29ZM55 3 63 12M63 3 55 12M72 4H82V10.5H77L74.5 13V10.5H72Z" /></svg></div>
+          <p class="wechat-text"><span id="paste-text">${phrase(picked)}</span><i class="wechat-caret"></i></p>
+          <kbd class="wechat-key">Ctrl + V</kbd>
+          <span class="wechat-send">发送</span>
+        </div>
+      </div>
     </div>
     <p class="note">注册团队账号赠送 1 个月会员，之后可用礼品卡充值。</p>
   </section>

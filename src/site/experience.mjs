@@ -25,6 +25,5 @@ export const episodes = [
   },
 ];
 
-// 每一期都是公开页面（进 sitemap、被索引），但不各自占一个导航项：期数会一直加，导航放不下（740px 宽时多一项就挤成竖排）。
-// 「客服经验分享」归在「我是谁」下面，打开列表或某一期时导航里「我是谁」显示为当前项（navUnder，见 layout.mjs）。
+// 每一期都是公开页面（进 sitemap、被索引），但不各自占一个导航项：期数会一直加。打开某一期时导航里「经验分享」显示为当前项（navUnder，见 layout.mjs）。
 export const episodePages = episodes.map((episode) => ({ ...episode.page, navUnder: experienceListing.outputFile }));

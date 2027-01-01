@@ -34,10 +34,13 @@
 
 /* ---------- 工作台 ---------- */
 .stage {
+  position: relative;
   display: grid;
-  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) 306px;
-  gap: 10px 6px;
-  height: clamp(560px, calc(100vh - var(--nav-h) - 110px), 764px);
+  grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr) 306px;
+  gap: 8px 6px;
+  height: clamp(600px, calc(100vh - var(--nav-h) - 110px), 808px);
+  /* 旧的「怎么用」跳到 #demo：停在导航下面 */
+  scroll-margin-top: calc(var(--nav-h) + 10px);
   margin-top: 14px;
 }
 
@@ -47,6 +50,50 @@
   align-items: center;
   gap: 6px 18px;
   min-height: 34px;
+}
+
+/* 场景按钮：手绘的小标签，点一下就在下面演一遍；正在演的那个涂上颜色 */
+.scenes {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.scene {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 3px 14px 3px 10px;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 9px 12px 8px 13px;
+  background: var(--paper);
+  color: var(--fg);
+  font: inherit;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.scene svg {
+  width: 13px;
+  height: 13px;
+  fill: var(--accent);
+}
+
+.scene:hover {
+  border-color: var(--accent);
+}
+
+.scene[aria-pressed="true"] {
+  border-color: var(--fg);
+  background: var(--fill);
+  color: var(--on-fill);
+  font-weight: 600;
+}
+
+.scene[aria-pressed="true"] svg {
+  fill: currentColor;
 }
 
 .stage-tabs {
@@ -95,6 +142,26 @@
   font-size: 16px;
   font-weight: 600;
   text-align: right;
+}
+
+/* 演示里正在按的键 */
+.stage-key {
+  flex: none;
+  margin-left: auto;
+  padding: 2px 12px 3px;
+  border: 1.5px solid var(--fg);
+  border-bottom-width: 4px;
+  border-radius: 7px;
+  background: var(--paper);
+  font: 700 15px/1.5 var(--mono);
+}
+
+.stage-key[hidden] {
+  display: none;
+}
+
+.stage-key:not([hidden]) + .stage-caption {
+  flex: none;
 }
 
 .stage-btn {
@@ -483,7 +550,7 @@
 
 /* ---------- 自动演示的那只鼠标 ---------- */
 .stage-hand {
-  position: fixed;
+  position: absolute;
   top: 0;
   left: 0;
   z-index: 40;
@@ -513,7 +580,7 @@
   }
 
   .stage {
-    grid-template: auto auto auto / minmax(0, 1fr);
+    grid-template: auto auto auto auto / minmax(0, 1fr);
     height: auto;
   }
 
@@ -558,6 +625,18 @@
     width: 100%;
   }
 
+  /* 工作台比一屏高：平台页签和说明贴在导航下面，往下滑也看得见 */
+  .stage-bar--live {
+    position: sticky;
+    top: var(--nav-h);
+    z-index: 6;
+    align-self: start;
+    gap: 2px 12px;
+    margin: 0 -12px;
+    padding: 0 12px 6px;
+    background: var(--bg);
+  }
+
   .stage-tabs {
     width: 100%;
   }
@@ -568,8 +647,25 @@
     padding: 4px 0 6px;
   }
 
+  .scenes {
+    display: grid;
+    flex: 1 0 100%;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .scene {
+    justify-content: center;
+    min-height: 42px;
+    padding: 4px 8px;
+  }
+
   .stage-caption {
     flex: 1 1 60%;
+  }
+
+  .stage-key {
+    order: 3;
+    margin-left: 0;
   }
 
   .stage-btn {
@@ -580,7 +676,12 @@
     height: 300px;
   }
 
-  .stage-desk .attached,
+  .stage--bar .stage-desk {
+    height: 350px;
+  }
+
+  .stage:not(.stage--bar) .attached,
+  .stage--bar .attached-phrases,
   .stage-dock .app-bar,
   .stage-dock .app-common {
     display: none;
@@ -598,7 +699,7 @@
   }
 
   .stage-dock {
-    height: 480px;
+    height: 440px;
   }
 
   .stage-dock .app {

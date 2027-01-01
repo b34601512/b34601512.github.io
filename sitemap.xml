@@ -19,7 +19,7 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://luyao2089.cc/guide.html</loc>
+    <loc>https://luyao2089.cc/experience.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
@@ -37,15 +37,9 @@
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://luyao2089.cc/experience.html</loc>
-    <lastmod>2027-01-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.4</priority>
-  </url>
-  <url>
     <loc>https://luyao2089.cc/freight.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.3</priority>
+    <priority>0.4</priority>
   </url>
 </urlset>

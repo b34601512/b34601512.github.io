@@ -4,6 +4,62 @@
   padding: clamp(28px, 5vh, 52px) 0 clamp(32px, 5vh, 52px);
 }
 
+/* 宽屏：左边四句话，右边照片 */
+.who {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 372px;
+  column-gap: 44px;
+}
+
+.who > * {
+  grid-column: 1 / -1;
+}
+
+.who > .who-row {
+  grid-column: 1;
+}
+
+/* 照片：一张裁得不太齐的相纸，顶上一条胶带贴在本子上 */
+.who-photo {
+  --ink-fill: var(--paper);
+  position: relative;
+  grid-row: 2 / span 4;
+  grid-column: 2;
+  align-self: center;
+  margin: 0;
+  padding: 12px 12px 30px;
+  transform: rotate(1.4deg);
+}
+
+.who > .who-photo {
+  grid-column: 2;
+}
+
+.who-photo::after {
+  content: "";
+  position: absolute;
+  top: -13px;
+  left: 50%;
+  width: 104px;
+  height: 27px;
+  border-radius: 2px 4px 3px 5px;
+  background: var(--fill);
+  opacity: 0.55;
+  transform: translateX(-50%) rotate(-3deg);
+}
+
+.who-photo img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 3px 5px 4px 6px;
+}
+
+/* 台灯下看照片：整张压暗一点 */
+[data-theme="dark"] .who-photo img {
+  filter: brightness(0.86);
+}
+
 .who h1 {
   margin-bottom: 14px;
   font-size: clamp(30px, 4.2vw, 44px);
@@ -282,6 +338,20 @@
 @keyframes who-hop {
   40% {
     transform: translateY(-13px) rotate(-4deg);
+  }
+}
+
+@media (max-width: 900px) {
+  .who {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .who > .who-photo {
+    grid-row: auto;
+    grid-column: 1;
+    justify-self: center;
+    width: min(100%, 360px);
+    margin: 14px 0 18px;
   }
 }
 

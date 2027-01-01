@@ -942,13 +942,13 @@
   // 自动演示要用的几个把手；其余都是直接点页面上的真按钮。
   window.softtalkDemo = {
     INVITE,
+    FINGER,
     say,
     reset,
     setPlatform,
     saveEdit,
-    firstItem: () => rows[0],
+    item: (index) => rows[index],
     rowOf,
-    select: (node) => selectIn(el.tree, node),
     // 不演动作，直接把一句话放进某个平台的聊天记录
     post: (key, text) => addMessage(key, blockHtml({ text }), true, true),
     quiet: (on) => (state.quiet = on),

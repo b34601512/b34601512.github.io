@@ -149,7 +149,7 @@ a {
 }
 
 /* ---------- 导航 ---------- */
-/* 一条平的导航（issue #33）：Logo · 为什么 · 怎么用 · 定价 · 我是谁 · 下载，右端垂着灯绳。
+/* 一条平的导航（issue #33）：Logo · 为什么 · 有什么不同 · 经验分享 · 定价 · 我是谁 · 下载，右端垂着灯绳。
    每一项都是链接；常驻吸顶、不能收起、不靠 JS。特别窄的屏放不下时这一行自己横向滑动。 */
 .nav {
   position: sticky;
@@ -173,12 +173,6 @@ a {
   align-items: stretch;
   gap: 8px;
   min-width: 0;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.nav-row::-webkit-scrollbar {
-  display: none;
 }
 
 .nav-home {
@@ -407,8 +401,7 @@ a {
   }
 }
 
-/* 播放器上的圆形图标按钮：宣传片控制条与「怎么用」短片的声音/特效开关共用这一套。
-   图标 15px 实心，`ctl-btn__wave` 那几笔是 1.5px 描边；开关的「开」＝橙描边橙图标，主按钮（播放）是 `--solid` 橙底。 */
+/* 圆形图标按钮：定价页小画的播放键 */
 .ctl-btn {
   flex: none;
   display: grid;
@@ -430,17 +423,6 @@ a {
   color: var(--accent);
 }
 
-.ctl-btn--solid {
-  border-color: var(--fill);
-  background: var(--fill);
-  color: var(--on-fill);
-}
-
-.ctl-btn--solid:hover {
-  background: var(--fill-hover);
-  color: var(--on-fill);
-}
-
 .ctl-btn[hidden] {
   display: none;
 }
@@ -449,14 +431,6 @@ a {
   width: 15px;
   height: 15px;
   fill: currentColor;
-}
-
-.ctl-btn .ctl-btn__wave {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.5;
-  stroke-linecap: round;
-  stroke-linejoin: round;
 }
 
 @media (max-width: 520px) {
@@ -758,25 +732,37 @@ a {
 /* ---------- 响应式 ---------- */
 @media (max-width: 767px) {
   :root {
-    --nav-h: 54px;
+    --nav-h: 78px;
   }
 
   .brand {
     display: none;
   }
 
+  /* 手机上六项排两行，不用横着滑就全看得见 */
   .nav-row {
+    display: grid;
+    grid-template: 1fr 1fr / auto repeat(3, auto);
     gap: 0;
+    justify-content: space-between;
+    padding: 5px 0 7px;
+  }
+
+  .nav-home {
+    grid-row: 1 / 3;
+    margin-right: 4px;
   }
 
   .nav-link {
-    padding: 0 9px;
+    justify-content: center;
+    padding: 0 4px;
+    font-size: 14px;
   }
 
   .nav-link--current::after {
-    right: 6px;
-    bottom: 13px;
-    left: 6px;
+    right: 2px;
+    bottom: 6px;
+    left: 2px;
   }
 
   .cord {

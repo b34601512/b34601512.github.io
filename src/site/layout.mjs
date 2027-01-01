@@ -41,11 +41,11 @@ function renderPageStyles(page) {
   return (page.styles ?? []).map((href) => `\n<link rel="stylesheet" href="${href}" />`).join("");
 }
 
-// 一条平的导航（issue #33，替换 #26 的两级导航）：Logo（首页）· 为什么 · 怎么用 · 定价 · 我是谁 · 下载。
+// 一条平的导航（issue #33，替换 #26 的两级导航）：Logo（首页）· 为什么 · 有什么不同 · 经验分享 · 定价 · 我是谁 · 下载。
 // 全部是静态 HTML + CSS：常驻、不能收起、不靠 JS，每一项都能点。
 // 带 navLabel 的页面按 sitePages 的顺序进导航；navUnder 的页面不单独占一项，打开时它的上级显示为当前项。
 function renderNav(page, sitePages) {
-  // 下级页面可以隔一层（某一期 → 客服经验分享 → 上级），一直找到占着导航项的那一页。
+  // 下级页面可以隔一层，一直找到占着导航项的那一页。
   let owner = page;
   while (owner.navUnder) owner = sitePages.find((item) => item.outputFile === owner.navUnder);
 

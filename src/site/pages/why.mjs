@@ -1,9 +1,9 @@
 // why.html：用一段动画讲清「为什么需要话术管理软件」（GitHub issue #6：正文砍掉，换成动画）。
 // issue #28：不再是带黑框、封面、进度条和声音的竖屏播放器，而是无框、无声、自动循环的舞台，直接长在页面背景上，
 // 跟着网站白天 / 黑夜实时换色。画面 Canvas 现画（assets/js/why-film.js），舞台播放在 assets/js/film-stage.js，样式在 why-stage.css；
-// issue #29：桌面（视口 ≥ 768px）是原生 16:9 宽屏构图，手机是 9:16 竖版；舞台下面只有一颗「下一步」按钮（去首页演示，issue #33）和一条去 diff.html 的链接（它不占导航项）。
+// issue #29：桌面（视口 ≥ 768px）是原生 16:9 宽屏构图，手机是 9:16 竖版；舞台下面只有一颗「下一步」按钮（去首页演示，issue #33）和一条去 diff.html 的链接。
 // 不再受 32 秒配音短片的节奏限制：why-film.js 的 PACE 按幕放慢，每句字幕都停够读完；issue #33：第 15 秒以内讲到解法，一圈约 46 秒。
-// diff.html 用同一个舞台；freight 仍用 film-engine.js + promo-film.css 的竖屏播放器。
+// diff.html、freight.html 用同一个舞台。
 // 爬虫不执行 JS，所以动画讲的事在 noscript 里留一段原文，搜索引擎照样有正文可索引。
 import { breadcrumb, ogImageUrl, seoHead } from "../seo.mjs";
 import { pageUrl, siteData } from "../site-data.mjs";
@@ -52,5 +52,6 @@ export const whyPage = {
   bodyEnd: `<script src="assets/js/film-engine.js" defer></script>
 <script src="assets/js/film-stage.js" defer></script>
 <script src="assets/js/platform-chat.js" defer></script>
+<script src="assets/js/client-panel.js" defer></script>
 <script src="assets/js/why-film.js" defer></script>`,
 };

@@ -38,3 +38,12 @@ test("contact.html 跳到 who.html，不进 sitemap", async () => {
   assert.doesNotMatch(sitemap, /contact\.html/);
   assert.match(sitemap, /who\.html/);
 });
+
+test("本人照片：在仓库里、有替代文字和尺寸，不整页拉大", async () => {
+  const [, src, alt] = main.match(/<img[^>]*src="(assets\/img\/who-founder\.jpg)[^"]*"[^>]*alt="([^"]+)"/);
+  assert.match(alt, /黎路遥/);
+  const photo = await readFile(src);
+  assert.deepEqual([...photo.subarray(0, 2)], [0xff, 0xd8], "是 JPEG");
+  assert.ok(photo.length < 300_000, `${photo.length} 字节`);
+  assert.match(main, /<img[^>]*width="\d+"[^>]*height="\d+"/);
+});

@@ -25,10 +25,29 @@ test("四张票：年限、价格、折合每月都对得上，只推荐 100 年
   assert.match(html, /"lowPrice": "48",\s*"highPrice": "168",\s*"offerCount": "4"/);
 });
 
-test("每张票和下面那一行都能点一下复制微信", () => {
-  assert.equal(main.match(/<button class="ticket[^>]*data-copy="luyao2089"/g).length, 4);
-  assert.match(main, /<button class="copy-row" type="button" data-copy="luyao2089">/);
+test("点一张票复制一句写好年限和价格的话，微信号只在票下面出现一行", () => {
+  const phrases = [...main.matchAll(/<button class="ticket[^>]*data-copy="([^"]+)"/g)].map((match) => match[1]);
+  assert.deepEqual(phrases, [
+    "你好，我想开通话术精灵 1 年卡（48元/工号）",
+    "你好，我想开通话术精灵 2 年卡（78元/工号）",
+    "你好，我想开通话术精灵 3 年卡（98元/工号）",
+    "你好，我想开通话术精灵永久卡（168元/工号）",
+  ]);
+  assert.equal(main.match(/data-copy="luyao2089"/g).length, 1);
+  assert.match(main, /<button class="copy-row" type="button" data-copy="luyao2089">\s*<span class="copy-label">加微信开通</);
+  assert.ok(main.indexOf('data-copy="luyao2089"') > main.lastIndexOf('<button class="ticket'));
+  assert.doesNotMatch(main, /复制微信开通/);
   assert.match(html, /assets\/js\/copy\.js/);
+});
+
+test("票下面写着那句话，也先摆好贴进微信的样子；点了票再换成那一张的", () => {
+  const picked = "你好，我想开通话术精灵永久卡（168元/工号）";
+  assert.ok(main.includes(`id="paste-phrase">${picked}<`));
+  assert.ok(main.includes(`id="paste-text">${picked}<`));
+  assert.match(main, /id="paste-state" aria-live="polite"/);
+  // 减少动效时先换字、后返回，不加动画类
+  assert.ok(js.indexOf('getElementById("paste-text").textContent = text') < js.indexOf("if (!ok || reduced) return;"));
+  assert.ok(js.indexOf("if (!ok || reduced) return;") < js.indexOf('paste.classList.add("paste--play")'));
 });
 
 test("云端三件事是三张小画，没有介绍长段，原话留给读屏", () => {
@@ -42,10 +61,10 @@ test("云端三件事是三张小画，没有介绍长段，原话留给读屏",
   assert.doesNotMatch(main, /class="lead"/);
 });
 
-test("动作只在 .act--play 下面，减少动效时不自动演、播放键还在", () => {
+test("动作只在 .act--play 和 .paste--play 下面，减少动效时不自动演、播放键还在", () => {
   const rules = css.replace(/\/\*[\s\S]*?\*\//g, "");
   for (const [, selector, body] of rules.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
-    if (/animation(-delay)?:/.test(body)) assert.match(selector, /\.act--play/, selector);
+    if (/animation(-delay)?:/.test(body)) assert.match(selector, /\.(?:act|paste)--play/, selector);
   }
   const quiet = js.indexOf('if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;');
   assert.ok(quiet > js.indexOf("again.hidden = false"), "播放键要先露出来");

@@ -1,5 +1,5 @@
 /* ==========================================================================
-   why.html 与 diff.html 的无框舞台（issue #28 / #33；桌面是原生 16:9 宽屏）：why-film.js / diff-film.js 在透明画布上现画，经 film-stage.js 自动循环播放。
+   why.html、diff.html、freight.html 的无框舞台（issue #28 / #33；桌面是原生 16:9 宽屏）：各自的片子在透明画布上现画，经 film-stage.js 自动循环播放。
    没有外框、黑底、封面、进度条与声音；画面四边已在画布里羽化，直接长在页面背景上。
    画面配色由片子按 <html data-theme> 现取；这里只管尺寸和角上的两颗小按钮（跟网站变量走）。
    ========================================================================== */
@@ -121,4 +121,92 @@
   background: var(--fill);
   color: var(--on-fill);
   opacity: 1;
+}
+
+/* ---------- 整页的动画页（src/site/film-page.mjs）：舞台占满导航以下的整屏 ---------- */
+.film-page {
+  --stage-w: min(100%, calc((100svh - var(--nav-h) - 92px) * 16 / 9));
+  padding: 12px var(--pad) 48px;
+}
+
+.film-page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 28px;
+  width: var(--stage-w);
+  min-width: min(100%, 640px);
+  min-height: 52px;
+  margin: 0 auto 8px;
+}
+
+.film-page h1 {
+  font-size: clamp(20px, 2vw, 27px);
+}
+
+.film-page .why-stage[data-layout="wide"],
+.film-page .why-stage:not([data-layout]) {
+  width: var(--stage-w);
+}
+
+.film-page .actions {
+  justify-content: center;
+  margin-top: 22px;
+}
+
+.chapters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chapter {
+  position: relative;
+  min-height: 40px;
+  padding: 4px 10px;
+  border: 0;
+  background: none;
+  color: var(--fg-muted);
+  font: inherit;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.chapter:hover {
+  color: var(--accent);
+}
+
+.chapter[aria-current="true"] {
+  color: var(--fg);
+  font-weight: 600;
+}
+
+/* 播到哪一段，底下一道荧光笔（和导航的当前项同一笔） */
+.chapter[aria-current="true"]::after {
+  content: "";
+  position: absolute;
+  right: 7px;
+  bottom: 9px;
+  left: 7px;
+  z-index: -1;
+  height: 8px;
+  border-radius: 5px 9px 4px 8px;
+  background: var(--fill);
+  opacity: 0.45;
+  transform: rotate(-1deg);
+}
+
+@media (max-width: 767px) {
+  .film-page .why-stage:not([data-layout]) {
+    width: min(100%, 480px);
+  }
+
+  .chapters {
+    gap: 0;
+    margin: 0 -10px;
+  }
 }

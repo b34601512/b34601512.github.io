@@ -25,6 +25,15 @@ function noscriptOverview() {
 // 五个平台窗口：键名与 platform-chat.js 的皮肤一致，第一个是打开页面时的那家。
 const PLATFORMS = [["tm", "千牛"], ["wx", "微信"], ["jd", "京东"], ["pdd", "拼多多"], ["dy", "抖音"]];
 
+// 场景按钮：点哪个，就在工作台上把那套操作真的演一遍（demo-tour.js 的 SCENES，键名一致）；访客一动手就停。
+// how 是同一套操作的文字版，给结构化数据和没有 JavaScript 的浏览器。
+const SCENES = [
+  { key: "edit", name: "改一句同步", how: "右键话术，选「编辑话术」，改完保存；再到每个聊天窗口点纸飞机，发出去的都是新的。" },
+  { key: "send", name: "双击与纸飞机", how: "双击话术，贴进聊天输入框，改两个字再发；点话术左边的纸飞机，直接发送（粘贴 + 回车）。" },
+  { key: "search", name: "搜索与数字发", how: "按 Alt+Q 定位搜索栏，输入关键词；按 Tab 固定结果，再按数字直接发送那一条。" },
+  { key: "bar", name: "吸附搜索栏", how: "搜索栏贴在聊天窗口下面，不用切回主界面：输入关键词，按回车发送第一条。" },
+];
+
 // 整幅工作台：左边平台聊天窗口（外壳是画布，消息、输入框、发送键是真的 HTML），右边停靠话术精灵。
 function stage() {
   const set = demoData.SCOPES.team.sets[0];
@@ -33,12 +42,18 @@ function stage() {
   const at = (name) => `id="demo-${name}"`;
   return `<div class="stage client" id="demo">
     <div class="stage-bar">
+      <div class="scenes" role="group" aria-label="点一下，看这一步怎么做">
+        ${SCENES.map(({ key, name }) => `<button class="scene" type="button" data-scene="${key}" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.2v9.6L12.6 8Z" /></svg>${name}</button>`).join("\n        ")}
+      </div>
+      <button class="stage-btn" id="demo-reset" type="button" hidden>重置</button>
+      <a class="stage-btn" href="${siteData.tutorialUrl}" target="_blank" rel="noopener">使用帮助文档</a>
+    </div>
+    <div class="stage-bar stage-bar--live">
       <div class="stage-tabs" id="demo-chat-tabs" role="tablist" aria-label="切换聊天窗口">
         ${PLATFORMS.map(([key, name], index) => `<button class="stage-tab" type="button" role="tab" data-platform="${key}" aria-selected="${index === 0}"${index ? ' tabindex="-1"' : ""}>${name}</button>`).join("\n        ")}
       </div>
+      <kbd class="stage-key" id="demo-key" hidden></kbd>
       <p class="stage-caption" id="demo-caption" aria-live="polite">点话术左边的纸飞机，就发到聊天窗口里</p>
-      <button class="stage-btn" id="demo-reset" type="button" hidden>重置</button>
-      <button class="stage-btn" id="demo-play" type="button" hidden>播放演示</button>
     </div>
 
     <div class="stage-desk">
@@ -137,6 +152,13 @@ export const indexPage = {
         downloadUrl: siteData.downloadUrl,
         publisher: { "@type": "Person", name: siteData.authorName },
       },
+      {
+        "@type": "HowTo",
+        name: "话术精灵怎么用",
+        inLanguage: "zh-CN",
+        tool: { "@type": "HowToTool", name: siteData.siteName },
+        step: SCENES.map(({ name, how }, index) => ({ "@type": "HowToStep", position: index + 1, name, text: how, url: `${siteData.siteUrl}#demo` })),
+      },
     ],
   }),
   main: `<section class="home">
@@ -151,7 +173,10 @@ export const indexPage = {
   ${stage()}
 
   <noscript>
-    <p>演示需要浏览器执行 JavaScript。下面是演示里内置的话术，装好客户端后就是这些内容。</p>
+    <p>演示需要浏览器执行 JavaScript。下面是四种用法，和演示里内置的话术。</p>
+    <ol>
+${SCENES.map(({ name, how }) => `      <li><strong>${name}</strong>：${how}</li>`).join("\n")}
+    </ol>
 ${noscriptOverview()}
   </noscript>
 </section>`,

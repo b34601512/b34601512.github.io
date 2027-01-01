@@ -1,6 +1,6 @@
 // why.html 的无框舞台（issue #28 / #29）：没有播放器外框、封面、进度条与声音；一打开就自动循环（系统要求减少动效时停在定格画面）；跟着网站主题换色；
 // 桌面是原生 16:9 宽屏构图、手机是 9:16；舞台下面只有一颗「下一步」按钮（issue #33）；
-// 不再有 MP4 出片与声音；15 秒以内讲到解法，每句字幕都停够读完；freight / guide 不受影响，diff 见 diff-stage.test.mjs。
+// 不再有 MP4 出片与声音；15 秒以内讲到解法，每句字幕都停够读完；diff 见 diff-stage.test.mjs。
 // 读的是已提交的构建产物与源文件；真实播放、换色、四角透明由浏览器验收（docs/ai-context/build-test-deploy.md）。
 // 运行：node --test tests/
 import assert from "node:assert/strict";
@@ -164,7 +164,6 @@ test("舞台样式：画布透明、没有边框；桌面是原生 16:9 宽屏�
   assert.match(css, /\.why-stage\[data-layout="wide"\][^{]*\{[^}]*16 \/ 9/);
   assert.match(css, /\.why-stage\[data-layout="portrait"\]/);
   assert.match(css, /@media \(max-width: 767px\)/);
-  assert.doesNotMatch(css, /\.actions/);
 });
 
 test("why-film 宽屏：原生 1600×900 另编排，不再把 9:16 画面贴在右边、字幕放左栏", () => {
@@ -236,10 +235,3 @@ test("why-film 节奏：不再挤进 32 秒，每句字幕都停够读完，时�
   assert.ok(span(f.T.end + 2.1, f.SCRIPT) >= 3, "片尾账号");
 });
 
-test("freight / guide 不受影响：不加载舞台脚本与样式", () => {
-  for (const file of ["freight.html", "guide.html"]) {
-    const html = read(file);
-    assert.doesNotMatch(html, /film-stage\.js|why-stage\.css/, file);
-  }
-  assert.match(read("freight.html"), /promo promo--tall/);
-});

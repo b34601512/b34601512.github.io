@@ -43,7 +43,9 @@
     event.preventDefault();
     const { copy: text, copyDone, copyFail } = target.dataset;
     const ok = await copy(text);
-    say(ok ? (copyDone ?? `已复制 ${text}`) : (copyFail ?? `没复制上，请长按选中 ${text}`));
+    // 页面自己有地方说「已复制」的（定价页：那句话贴进微信）就听这个，preventDefault 掉提示条
+    const handled = !target.dispatchEvent(new CustomEvent("copied", { bubbles: true, cancelable: true, detail: { text, ok } }));
+    if (!handled) say(ok ? (copyDone ?? `已复制 ${text}`) : (copyFail ?? `没复制上，请长按选中 ${text}`));
     // 复制走的是隐藏输入框时，焦点要还给刚才点的那一个
     target.focus({ preventScroll: true });
   });

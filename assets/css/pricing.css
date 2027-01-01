@@ -1,5 +1,5 @@
-/* 定价页：四张手绘的票（点一下复制微信）+ 云端三件事的小画。
-   小画静态就是演完的样子；动作只写在 .act--play 下面，由 assets/js/pricing.js 加上。 */
+/* 定价页：四张手绘的票（点一下复制开通的那句话，下面演它贴进微信）+ 云端三件事的小画。
+   小画静态就是演完的样子；动作只写在 .act--play / .paste--play 下面，由 assets/js/pricing.js 加上。 */
 
 /* ---------- 四张票 ---------- */
 .tickets {
@@ -125,11 +125,27 @@
 .ticket-stub {
   top: 90cqw;
   bottom: 3cqw;
-  display: grid;
-  place-items: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2.6cqw;
+  color: var(--fg-dim);
+  font-size: max(12px, 5.6cqw);
+  white-space: nowrap;
+}
+
+.ticket-stub svg {
+  flex: none;
+  width: max(14px, 7cqw);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.3;
+  stroke-linejoin: round;
+}
+
+.ticket:hover .ticket-stub,
+.ticket:focus-visible .ticket-stub {
   color: var(--accent);
-  font-size: max(13px, 6.2cqw);
-  font-weight: 600;
 }
 
 /* 推荐的那张：品牌橙的纸，盖一枚章 */
@@ -159,6 +175,170 @@
   font-size: max(12px, 5.6cqw);
   font-weight: 700;
   transform: rotate(7deg);
+}
+
+.ticket--pick:hover .ticket-stub,
+.ticket--pick:focus-visible .ticket-stub {
+  color: var(--on-fill);
+}
+
+/* ---------- 复制下来的那句话，和它贴进微信的样子 ---------- */
+.paste {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 20px 44px;
+  margin-top: 30px;
+  scroll-margin: calc(var(--nav-h) + 12px) 0 16px;
+}
+
+.paste-state {
+  color: var(--fg-muted);
+  font-size: 15px;
+}
+
+.paste-phrase {
+  margin-top: 6px;
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 1.55;
+  user-select: all;
+}
+
+.paste .copy-rows {
+  margin-top: 18px;
+}
+
+/* 微信电脑版的聊天窗口：标题、聊天记录、输入框；颜色是它自己的，不跟主题走 */
+.wechat {
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: #f5f5f5;
+  color: #1a1a1a;
+}
+
+[data-theme="dark"] .wechat {
+  filter: brightness(0.86) sepia(0.12);
+}
+
+.wechat-head {
+  padding: 9px 16px;
+  border-bottom: 1px solid #e3e3e3;
+  font-size: 15px;
+}
+
+.wechat-log {
+  height: 40px;
+}
+
+.wechat-box {
+  position: relative;
+  height: 150px;
+  padding: 10px 16px;
+  border-top: 1px solid #e3e3e3;
+  background: #fff;
+}
+
+.wechat-tools svg {
+  display: block;
+  height: 17px;
+  fill: none;
+  stroke: #5a5a5a;
+  stroke-width: 1.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.wechat-text {
+  margin-top: 8px;
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.wechat-caret {
+  display: inline-block;
+  width: 1.5px;
+  height: 17px;
+  margin-left: 2px;
+  background: #07c160;
+  vertical-align: -3px;
+}
+
+.wechat-send {
+  position: absolute;
+  right: 16px;
+  bottom: 12px;
+  padding: 4px 18px;
+  border-radius: 4px;
+  background: #07c160;
+  color: #fff;
+  font-size: 14px;
+}
+
+.wechat-key {
+  position: absolute;
+  bottom: 12px;
+  left: 16px;
+  padding: 2px 10px 3px;
+  border: 1.5px solid #2a1a12;
+  border-bottom-width: 4px;
+  border-radius: 7px;
+  font: 700 13px/1.5 var(--mono);
+}
+
+/* 先按下粘贴键，那句话从左边飞进输入框、落下时亮一下 */
+.paste--play .wechat-key {
+  animation: paste-key 0.3s 0.55s ease-in-out;
+}
+
+.paste--play .wechat-text {
+  animation: paste-fly 0.55s 0.75s cubic-bezier(0.3, 0, 0.2, 1) backwards;
+}
+
+.paste--play .wechat-text span {
+  animation: paste-flash 0.9s 1.3s ease-out;
+}
+
+.paste--play .wechat-caret {
+  animation: paste-blink 0.9s 1.3s 3 steps(1);
+}
+
+.paste--play .wechat-send {
+  animation: paste-nod 0.4s 2s ease-in-out;
+}
+
+@keyframes paste-key {
+  50% {
+    border-bottom-width: 1.5px;
+    background: #ff8a4e;
+    transform: translateY(2.5px);
+  }
+}
+
+@keyframes paste-fly {
+  from {
+    opacity: 0;
+    transform: translate(-60px, -50px);
+  }
+}
+
+@keyframes paste-flash {
+  from {
+    background: #ffd2b5;
+  }
+}
+
+@keyframes paste-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+@keyframes paste-nod {
+  50% {
+    transform: scale(1.08);
+  }
 }
 
 /* ---------- 云端三件事的小画 ---------- */
@@ -347,6 +527,10 @@
   .tickets {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 14px;
+  }
+
+  .paste {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .acts {
