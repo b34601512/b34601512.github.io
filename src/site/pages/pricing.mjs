@@ -37,35 +37,21 @@ const ticket = (plan) => `<li>
         </button>
       </li>`;
 
-// 云端三件事各一张会动的小画（动作在 pricing.css 的 .act--play 下面，由 pricing.js 加上；静态就是演完的样子）。
-// 画里看不见的细节写在 aria-label 里，读屏和搜索引擎读得到原话。
-const pc = (x, body) =>
-  `<g transform="translate(${x} 56)"><path class="act-paper" d="M2 3C26 1 52 4 74 2L75 46C50 48 26 45 3 47Z" /><path d="M31 47 29 57M46 47 48 57M20 58C32 57 46 59 57 58" />${body}</g>`;
-const CLOUD = `<path class="act-paper act-cloud" d="M100 43C87 43 86 28 98 27 98 14 116 10 121 20 131 13 143 20 140 29 152 31 150 43 139 43Z" />`;
-const picture = (cls) =>
-  `<g class="${cls}"><path class="act-paper" d="M0 1C8 0 18 1 26 0L27 22C18 23 8 22 1 23Z" /><path class="act-fill" d="M3 20 10 10 15 15 19 11 24 20Z" /></g>`;
-const file = (cls) =>
-  `<g class="${cls}"><path class="act-paper" d="M1 0 14 1 21 8 20 27C14 28 7 27 0 27Z" /><path d="M14 1V8H21" /><path class="act-mark" d="M5 15H15" /><path d="M5 21H13" /></g>`;
-const person = (x, y, cls = "") =>
-  `<g transform="translate(${x} ${y})"><g${cls ? ` class="${cls}"` : ""}><path class="act-paper" d="M0 31C0 13 26 13 26 31Z" /><circle class="act-paper" cx="13" cy="9" r="8" /></g></g>`;
-
-const cloud = [
-  {
-    name: "云同步",
-    text: "团队话术与个人话术在多台电脑之间同步，一处修改，其他电脑自动更新。",
-    art: `<path class="act-way" d="M46 52C48 36 64 30 84 32M156 32C176 30 192 36 194 52" />${CLOUD}${pc(8, `<path class="act-line" d="M12 14H52M12 36H42" /><path class="act-mark act-edit" d="M12 25H60" />`)}${pc(156, `<path class="act-line" d="M12 14H52M12 36H42" /><path class="act-mark act-arrive" d="M12 25H60" />`)}<circle class="act-dot" cx="194" cy="52" r="4.5" />`,
-  },
-  {
-    name: "工号协作",
-    text: "一个账号就是一个团队：可创建多个工号，分超级管理员和只读工号，团队话术与个人话术两栏权限分开设置。",
-    art: `<path class="act-way" d="M150 50C160 40 168 34 178 32M150 72C160 82 168 86 178 88" />${person(14, 42)}<path class="act-fill" d="M18 43 16 32 23 37 27 30 31 37 38 32 36 43Z" /><text class="act-text" x="27" y="90">超级管理员</text><path class="act-paper" d="M76 20C100 18 126 21 148 19L149 104C124 106 100 103 77 105Z" /><path class="act-line" d="M89 38H134M89 54H126M89 88H118" /><path class="act-mark act-edit" d="M89 71H134" /><path class="act-fill act-pen" d="M134 71 137 62 153 46 160 53 144 69Z" />${person(184, 10, "act-seat")}<text class="act-text" x="197" y="55">只读工号</text>${person(184, 68, "act-seat act-seat--late")}<text class="act-text" x="197" y="113">只读工号</text>`,
-  },
-  {
-    name: "云附件",
-    text: "一条话术最多带 9 张图片、9 个附件（PDF、表格等）；附件存云端，多台电脑都能下载（含共享空间与下载流量）。",
-    art: `<path class="act-way" d="M62 48C66 36 76 32 86 32M156 32C176 30 192 36 194 52" />${CLOUD}<path class="act-paper" d="M10 46C28 44 46 47 62 45L63 112C46 114 28 111 11 113Z" /><path class="act-line" d="M20 58H46M20 68H52" /><path d="M52 52V40C52 33 43 33 43 40V55C43 59 48 59 48 55V43" /><g transform="translate(17 78)">${picture("act-item")}</g><g transform="translate(47 77) scale(.62)">${file("act-item")}</g><text class="act-text" x="27" y="125">图片 ×9</text><text class="act-text" x="72" y="125">附件 ×9</text>${pc(156, `<g transform="translate(10 13)">${picture("act-drop")}</g><g transform="translate(45 11)">${file("act-drop act-drop--late")}</g>`)}`,
-  },
-];
+// 对照表前三行各嵌一张会动的小画（issue #46）：静态就是演完的样子，动作在 pricing.css 的 .act--play 下面，由 pricing.js 加上。
+// 手机上只有一百来像素宽，所以画里不写字、线条少；意思旁边的原话已经说了，读屏不念画。
+const CLOUD = "M100 43C87 43 86 28 98 27 98 14 116 10 121 20 131 13 143 20 140 29 152 31 150 43 139 43Z";
+const pc = (x, mark) =>
+  `<g transform="translate(${x} 29)"><path class="act-paper" d="M1 2C17 0 35 3 50 1L51 31C34 33 18 30 2 32Z" /><path d="M21 32 20 39M31 32 32 39M13 40C22 39 31 41 40 40" /><path class="act-line" d="M10 11H32" /><path class="act-mark ${mark}" d="M10 21H41" /></g>`;
+const person = (x, y, cls, extra = "") =>
+  `<g transform="translate(${x} ${y})"><g${cls ? ` class="${cls}"` : ""}><path class="act-paper" d="M0 31C0 13 26 13 26 31Z" /><circle class="act-paper" cx="13" cy="9" r="8" />${extra}</g></g>`;
+const acts = {
+  // 戴王冠的主管改一句，两个只读工号跟着收到
+  share: `<path class="act-way" d="M113 31C122 24 130 20 139 19M113 43C122 50 130 54 139 55" />${person(5, 27, "", `<path class="act-fill" d="M4 1 2-10 9-5 13-12 17-5 24-10 22 1Z" />`)}<path class="act-paper" d="M49 8C68 6 88 9 107 7L108 64C88 66 68 63 50 65Z" /><path class="act-line" d="M60 21H84M60 52H90" /><path class="act-mark act-edit" d="M60 37H91" /><path class="act-fill act-pen" d="M92 37 94.5 29.5 108 16 114 22 100.5 35.5Z" /><circle class="act-dot act-pass" cx="139" cy="19" r="4" /><circle class="act-dot act-pass act-pass--down" cx="139" cy="55" r="4" />${person(145, 3, "act-seat")}${person(145, 39, "act-seat")}`,
+  // 公司的电脑 → 云 → 家里的电脑
+  sync: `<path class="act-way" d="M30 27C31 17 44 12 58 14M118 14C132 12 145 17 146 27" /><g transform="translate(-13 -6) scale(.85)" stroke-width="1.8"><path class="act-paper act-cloud" d="${CLOUD}" /></g>${pc(4, "act-edit")}${pc(120, "act-arrive")}<circle class="act-dot act-carry" cx="146" cy="27" r="4" />`,
+  // 只有一台电脑：写下的那句直接存进自己的主机，旁边的云划掉了，用不着
+  local: `<g transform="translate(69 3) scale(.66)" stroke-width="2.2"><path class="act-off" d="${CLOUD}" /></g><path class="act-off" d="M130 36 166 6" /><path class="act-paper" d="M26 5C45 3 64 6 84 4L85 38C65 40 46 37 27 39Z" /><path d="M49 39 48 45M62 39 63 45" /><path class="act-line" d="M37 15H62" /><path class="act-mark act-edit" d="M37 27H73" /><path class="act-paper" d="M15 46C40 44 70 47 95 45L96 66C70 68 41 65 16 67Z" /><path class="act-mark act-store" d="M27 56H65" /><circle class="act-fill act-lamp" cx="83" cy="56" r="3.5" /><circle class="act-dot act-save" cx="55" cy="56" r="4" />`,
+};
 
 // 付费会员 vs 免费版（issue #45）：四行都是作者定的原话，一个字都不要改，也不要加行、加脚注。
 const YES = `<svg class="versus-yes" viewBox="0 0 36 32" role="img" aria-label="支持"><path d="M5 17.5C8 19.5 11 23 13.2 27.2C17.5 17.5 23.5 9.5 32 4.2" /><path class="versus-again" d="M7.6 17.2C10 19 12 21.4 13.6 24.2C18 15.6 23 9.8 29 5.2" /></svg>`;
@@ -73,9 +59,9 @@ const NO = `<svg class="versus-no" viewBox="0 0 36 32" role="img" aria-label="�
 // 「付费会员」头上歪戴的一顶小王冠：橙色填得比墨线偏一点，像先涂色后勾线；纯装饰，读屏不念。
 const CROWN = `<svg class="versus-crown" viewBox="0 0 48 40" aria-hidden="true"><path class="versus-crown-fill" d="M9 34.5 5.6 14.6 16.2 22.4 24.6 7.6 32.4 22 43.6 13.6 40.4 34.8C30 36.6 19 36.4 9 34.5Z" /><path d="M8.2 33.4C7.4 26.8 6 20.4 4.4 13.8C8 17 11.6 19.6 15.4 21.6C18.6 17 21.2 12.2 23.6 7C26.2 12 28.8 16.8 32 21.2C36 19.2 39.6 16.4 43.2 13C41.8 19.8 40.6 26.4 40 33.2C29.6 35.4 18.6 35.6 8.2 33.4Z" /><path d="M8.4 28.2C18.8 30.2 29.8 30 40.4 27.8" /><path class="versus-crown-gem" d="M4.2 13.6C.8 13.4 1 8.6 4.2 8.6C7.6 8.8 7.4 13.6 4.2 13.6ZM23.4 6.8C19.8 6.6 20 1.6 23.6 1.6C27.2 1.8 27 6.8 23.4 6.8ZM43.6 12.8C40.2 12.6 40.4 7.8 43.8 7.8C47.2 8 47 12.8 43.6 12.8Z" /><path class="versus-again" d="M7 35.4C18 37.6 30 37.4 41.4 34.8M31 25.8 33.4 22.8M34 25.6 37.4 21.4M36.8 25.4 39.4 22.2" /></svg>`;
 const versus = [
-  { name: "话术共享", note: "（主管新增话术，客服立即共享使用）", paid: YES, free: NO },
-  { name: "云同步", note: "（在公司修改的话术，回到家里照样使用）", paid: YES, free: NO },
-  { name: "离线使用", note: "（话术保存在本机）", paid: YES, free: YES },
+  { name: "话术共享", note: "（主管新增话术，客服立即共享使用）", act: acts.share, paid: YES, free: NO },
+  { name: "云同步", note: "（在公司修改的话术，回到家里照样使用）", act: acts.sync, paid: YES, free: NO },
+  { name: "离线使用", note: "（话术保存在本机）", act: acts.local, paid: YES, free: YES },
   { name: "适合人群", paid: "团队 / 多电脑个人", free: "个人使用" },
 ];
 
@@ -88,8 +74,14 @@ const WAVES = [
 ];
 const wave = (index) =>
   `<svg class="versus-rule" viewBox="0 0 1000 10" preserveAspectRatio="none" aria-hidden="true"><path d="${WAVES[index]}" /></svg>`;
+// 小画本身就是播放键；没有脚本时点了没用，所以先 disabled，由 pricing.js 打开。「适合人群」没有画，留白收尾。
+const versusHead = (row) => {
+  const text = `${row.name}${row.note ? `<br /><span class="versus-note">${row.note}</span>` : ""}`;
+  if (!row.act) return text;
+  return `<div class="versus-cell"><div class="versus-text">${text}</div><button class="act" type="button" aria-label="播放动画：${row.name}" disabled><svg class="act-art" viewBox="0 0 176 72" aria-hidden="true">${row.act}</svg></button></div>`;
+};
 const versusRow = (row, index) => `<tr>
-            <th scope="row">${row.name}${row.note ? `<br /><span class="versus-note">${row.note}</span>` : ""}${index < versus.length - 1 ? wave(index + 1) : ""}</th>
+            <th scope="row">${versusHead(row)}${index < versus.length - 1 ? wave(index + 1) : ""}</th>
             <td>${row.paid}</td>
             <td>${row.free}</td>
           </tr>`;
@@ -129,6 +121,25 @@ export const pricingPage = {
   </section>
 
   <section class="section section--slim">
+    <h2 id="versus-title">付费会员 vs 免费版</h2>
+    <div class="versus">
+      <svg class="versus-paid" viewBox="0 0 200 400" preserveAspectRatio="none" aria-hidden="true"><path class="versus-tint" d="M12 7C66 3 134 9 190 5Q198 6 197 16C194 120 199 270 196 386Q196 396 186 396C130 393 70 399 13 395Q4 395 5 384C8 270 3 130 6 17Q5 8 12 7Z" /><path d="M11 3C70 5 130 1 187 4Q196 4 196 14C199 130 194 280 197 384Q197 395 187 394C128 398 66 393 12 397Q3 396 3 386C1 262 6 132 3 15Q3 4 11 3Z" /><path class="versus-again" d="M16 6C76 1 126 7 182 2M199 22C195 150 200 250 194 378M180 397C120 394 72 399 20 394" /></svg>
+      <table class="versus-table" aria-labelledby="versus-title">
+        <thead>
+          <tr>
+            <th scope="col">项目${wave(0)}</th>
+            <th scope="col"><span class="versus-member">${CROWN}付费会员</span></th>
+            <th scope="col">免费版</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${versus.map(versusRow).join("\n          ")}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
     <h2>云端协作价格</h2>
     <ul class="tickets">
       ${plans.map(ticket).join("\n      ")}
@@ -157,39 +168,6 @@ export const pricingPage = {
       </div>
     </div>
     <p class="note">注册团队账号赠送 1 个月会员，之后可用礼品卡充值。</p>
-  </section>
-
-  <section class="section">
-    <h2 id="versus-title">付费会员 vs 免费版</h2>
-    <div class="versus">
-      <svg class="versus-paid" viewBox="0 0 200 400" preserveAspectRatio="none" aria-hidden="true"><path class="versus-tint" d="M12 7C66 3 134 9 190 5Q198 6 197 16C194 120 199 270 196 386Q196 396 186 396C130 393 70 399 13 395Q4 395 5 384C8 270 3 130 6 17Q5 8 12 7Z" /><path d="M11 3C70 5 130 1 187 4Q196 4 196 14C199 130 194 280 197 384Q197 395 187 394C128 398 66 393 12 397Q3 396 3 386C1 262 6 132 3 15Q3 4 11 3Z" /><path class="versus-again" d="M16 6C76 1 126 7 182 2M199 22C195 150 200 250 194 378M180 397C120 394 72 399 20 394" /></svg>
-      <table class="versus-table" aria-labelledby="versus-title">
-        <thead>
-          <tr>
-            <th scope="col">项目${wave(0)}</th>
-            <th scope="col"><span class="versus-member">${CROWN}付费会员</span></th>
-            <th scope="col">免费版</th>
-          </tr>
-        </thead>
-        <tbody>
-          ${versus.map(versusRow).join("\n          ")}
-        </tbody>
-      </table>
-    </div>
-  </section>
-
-  <section class="section">
-    <h2>云端包含</h2>
-    <div class="acts">
-      ${cloud
-        .map(
-          (item) => `<figure data-act>
-        <svg class="act-art" viewBox="0 0 240 130" role="img" aria-label="${item.text}">${item.art}</svg>
-        <figcaption class="act-name"><h3>${item.name}</h3><button class="ctl-btn" type="button" aria-label="播放动画：${item.name}" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.2v9.6L12.6 8Z" /></svg></button></figcaption>
-      </figure>`,
-        )
-        .join("\n      ")}
-    </div>
   </section>
 </div>`,
   bodyEnd: `<script src="assets/js/pricing.js" defer></script>`,

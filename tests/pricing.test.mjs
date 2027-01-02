@@ -1,4 +1,4 @@
-// 定价页（issue #33）：四张票的价格与年限不能错，云端三件事是三张小画不是三段话，微信在本页就能点一下复制。
+// 定价页（issue #33）：四张票的价格与年限不能错，微信在本页就能点一下复制；先讲付费和免费差在哪，再讲价格（issue #46）。
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
@@ -69,7 +69,6 @@ test("付费会员 vs 免费版：四行一字不差，勾叉是手绘的、读�
     ["离线使用\n（话术保存在本机）", "[支持]", "[支持]"],
     ["适合人群", "团队 / 多电脑个人", "个人使用"],
   ]);
-  assert.ok(main.indexOf("<table") > main.indexOf('id="paste"') && main.indexOf("<table") < main.indexOf("云端包含"));
 });
 
 test("「付费会员」头上有一顶手绘王冠：只此一顶，读屏跳过，颜色跟着主题走（issue #45）", () => {
@@ -83,27 +82,48 @@ test("「付费会员」头上有一顶手绘王冠：只此一顶，读屏跳�
   assert.match(css, /\.versus-crown-fill \{[^}]*fill: var\(--fill\);/);
 });
 
-test("云端三件事是三张小画，没有介绍长段，原话留给读屏", () => {
-  const acts = [...main.matchAll(/<figure data-act>[\s\S]*?<\/figure>/g)].map(([act]) => act);
-  assert.deepEqual(acts.map((act) => act.match(/<h3>(.*?)<\/h3>/)[1]), ["云同步", "工号协作", "云附件"]);
-  for (const act of acts) {
-    assert.match(act, /role="img" aria-label="[^"]{20,}"/);
-    assert.match(act, /<button class="ctl-btn" type="button" aria-label="播放动画：[^"]+" hidden>/);
-    assert.doesNotMatch(act, /<p[ >]/);
+test("先对照、后价格，不再单列「云端包含」（issue #46）", () => {
+  const titles = [...main.matchAll(/<h([1-6])[^>]*>([\s\S]*?)<\/h\1>/g)].map(([, , title]) => title);
+  assert.deepEqual(titles, ["本地永久免费<br />云端按工号付费", "付费会员 vs 免费版", "云端协作价格"]);
+  assert.ok(main.indexOf("<table") < main.indexOf('class="tickets"'));
+  assert.doesNotMatch(html, /云端包含/);
+  assert.match(main, /注册团队账号赠送 1 个月会员，之后可用礼品卡充值。/);
+});
+
+test("前三行各嵌一张小画，「适合人群」没有画；小画就是播放键，画里不写字（issue #46）", () => {
+  const rows = [...main.match(/<tbody>([\s\S]*?)<\/tbody>/)[1].matchAll(/<tr>([\s\S]*?)<\/tr>/g)];
+  assert.deepEqual(
+    rows.map(([, row]) => row.match(/<button class="act" type="button" aria-label="([^"]+)" disabled>/)?.[1]),
+    [
+      "播放动画：话术共享",
+      "播放动画：云同步",
+      "播放动画：离线使用",
+      undefined,
+    ],
+  );
+  const arts = [...main.matchAll(/<svg class="act-art"[^>]*aria-hidden="true">[\s\S]*?<\/svg>/g)].map(([art]) => art);
+  assert.equal(arts.length, 3);
+  assert.equal(new Set(arts).size, 3);
+  for (const art of arts) {
+    assert.match(art, /act-mark act-edit/);
+    assert.doesNotMatch(art, /<text|#[0-9a-f]{3,6}/i);
   }
-  assert.doesNotMatch(main, /class="lead"/);
+  assert.doesNotMatch(rows[3][1], /act-|<button/);
 });
 
 test("页尾不再放下载按钮和回首页的链接：导航里都有（issue #39）", () => {
   assert.doesNotMatch(main, /class="btn|class="actions"|下载体验|href="index\.html|kdocs\.cn/);
 });
 
-test("动作只在 .act--play 和 .paste--play 下面，减少动效时不自动演、播放键还在", () => {
+test("动作只在 .act--play 和 .paste--play 下面，都只演有限遍；一次只演一行", () => {
   const rules = css.replace(/\/\*[\s\S]*?\*\//g, "");
   for (const [, selector, body] of rules.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
     if (/animation(-delay)?:/.test(body)) assert.match(selector, /\.(?:act|paste)--play/, selector);
   }
-  const quiet = js.indexOf('if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;');
-  assert.ok(quiet > js.indexOf("again.hidden = false"), "播放键要先露出来");
-  assert.ok(quiet < js.indexOf("new IntersectionObserver"), "自动演要排在减少动效的判断后面");
+  assert.doesNotMatch(rules, /infinite/);
+  // 不再滚到就自动演；减少动效时鼠标和焦点都不触发
+  assert.doesNotMatch(js, /IntersectionObserver/);
+  assert.match(js, /event\.pointerType === "mouse" && !reduced\.matches/);
+  assert.match(js, /matches\(":focus-visible"\) && !reduced\.matches/);
+  assert.match(js, /for \(const other of rows\) other\.classList\.remove\("act--play"\)/);
 });

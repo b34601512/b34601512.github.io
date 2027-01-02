@@ -1,5 +1,399 @@
-/* 定价页：四张手绘的票（点一下复制开通的那句话，下面演它贴进微信）+ 付费会员与免费版的对照 + 云端三件事的小画。
+/* 定价页：付费会员与免费版的对照（前三行各嵌一张小画）+ 四张手绘的票（点一下复制开通的那句话，下面演它贴进微信）。
    小画静态就是演完的样子；动作只写在 .act--play / .paste--play 下面，由 assets/js/pricing.js 加上。 */
+
+/* ---------- 付费会员 vs 免费版 ---------- */
+/* 不画格子：行间一道起伏的墨线，付费会员那一列垫一张淡橙的纸。纸按两列的宽度摆，列宽只在这里改。 */
+.versus {
+  --paid: min(250px, 25vw);
+  --free: min(210px, 21vw);
+  position: relative;
+  isolation: isolate;
+  margin-top: 26px;
+  container-type: inline-size;
+}
+
+.versus-paid {
+  position: absolute;
+  top: -6px;
+  right: var(--free);
+  z-index: -1;
+  width: var(--paid);
+  height: calc(100% + 12px);
+  overflow: visible;
+}
+
+.versus-paid path,
+.versus-rule path {
+  fill: none;
+  stroke: var(--fill);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.versus-paid .versus-tint {
+  fill: var(--accent-soft);
+  stroke: none;
+}
+
+.versus-again {
+  opacity: 0.45;
+}
+
+.versus-paid .versus-again {
+  stroke-width: 1;
+}
+
+.versus-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.versus-table th,
+.versus-table td {
+  padding: 20px 10px;
+  font-size: 16px;
+  line-height: 1.5;
+  text-align: center;
+  vertical-align: middle;
+  word-break: keep-all;
+}
+
+.versus-table th:first-child {
+  position: relative;
+  padding-left: 4px;
+  font-size: 17px;
+  font-weight: 600;
+  text-align: left;
+  word-break: normal;
+}
+
+.versus-table th:nth-child(2) {
+  width: var(--paid);
+}
+
+.versus-table th:nth-child(3) {
+  width: var(--free);
+}
+
+.versus-table thead th {
+  padding-block: 14px;
+  color: var(--fg-muted);
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.versus-table thead th:first-child {
+  color: var(--fg-dim);
+  font-size: 15px;
+  font-weight: 400;
+}
+
+.versus-table td:nth-child(2) {
+  font-weight: 600;
+}
+
+.versus-table td:nth-child(3) {
+  color: var(--fg-muted);
+}
+
+/* 表头的「付费会员」底下一道荧光笔，和导航当前项同一支 */
+.versus-member {
+  position: relative;
+  z-index: 0;
+  color: var(--fg);
+  font-weight: 700;
+}
+
+.versus-member::after {
+  content: "";
+  position: absolute;
+  right: -5px;
+  bottom: 0;
+  left: -5px;
+  z-index: -1;
+  height: 10px;
+  border-radius: 5px 9px 4px 8px;
+  background: var(--fill);
+  opacity: 0.45;
+  transform: rotate(-1.2deg);
+}
+
+/* 歪戴在「付」字头上，冠尖探出那张淡橙纸的上沿；按字号缩放，不占位置，表头不会被撑高 */
+.versus-crown {
+  position: absolute;
+  bottom: calc(100% - 0.08em);
+  left: -0.62em;
+  width: 1.75em;
+  overflow: visible;
+  fill: none;
+  stroke: var(--fg);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transform: rotate(-14deg);
+  pointer-events: none;
+}
+
+.versus-crown-fill {
+  fill: var(--fill);
+  stroke: none;
+}
+
+.versus-crown-gem {
+  fill: var(--paper);
+  stroke-width: 2;
+}
+
+.versus-crown .versus-again {
+  stroke-width: 1.5;
+}
+
+.versus-note {
+  display: inline-block;
+  color: var(--fg-dim);
+  font-size: 14px;
+  font-weight: 400;
+  text-indent: -0.5em;
+  text-wrap: balance;
+}
+
+.versus-rule {
+  position: absolute;
+  bottom: -5px;
+  left: 0;
+  width: 100cqw;
+  height: 10px;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.versus-rule path {
+  stroke: var(--line-strong);
+  stroke-width: 1.3;
+}
+
+.versus-table thead .versus-rule path {
+  stroke: var(--fg);
+  stroke-width: 1.6;
+}
+
+.versus-yes,
+.versus-no {
+  display: block;
+  width: 36px;
+  margin: 0 auto;
+  overflow: visible;
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 3.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.versus-yes .versus-again {
+  stroke-width: 1.4;
+}
+
+.versus-no {
+  width: 30px;
+  stroke: var(--fg-dim);
+  stroke-width: 2;
+  opacity: 0.75;
+}
+
+/* ---------- 对照表里的小画 ---------- */
+/* 默认接在那一行的字下面；表够宽时挪到字和「付费会员」那一列中间的空处。字占固定宽，三张画才上下对齐。 */
+.act {
+  display: block;
+  width: min(100%, 176px);
+  margin-top: 10px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+@container (min-width: 880px) {
+  .versus-cell {
+    display: flex;
+    align-items: center;
+    margin-block: -8px;
+  }
+
+  .versus-text {
+    flex: 0 0 272px;
+  }
+
+  .act {
+    flex: 0 1 200px;
+    min-width: 0;
+    margin: 0 auto;
+  }
+}
+
+.act-art {
+  display: block;
+  width: 100%;
+  overflow: visible;
+  fill: none;
+  stroke: var(--fg);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* 只给 path：写在 g 上会连带改掉画里 scale() 的原点，云就跑偏了 */
+.act-art path {
+  transform-box: fill-box;
+}
+
+.act-paper {
+  fill: var(--paper);
+}
+
+.act-fill,
+.act-dot {
+  fill: var(--fill);
+}
+
+.act-way,
+.act-off {
+  stroke: var(--line-strong);
+}
+
+.act-way {
+  stroke-dasharray: 3 5;
+}
+
+.act-line {
+  stroke: var(--line-strong);
+  stroke-width: 4;
+}
+
+.act-mark {
+  stroke: var(--fill);
+  stroke-width: 5;
+}
+
+.act-dot {
+  opacity: 0;
+}
+
+/* ---------- 动作：改一处 → 送过去 → 另一边跟着变，演一遍就停 ---------- */
+.act--play .act-edit,
+.act--play .act-arrive,
+.act--play .act-store {
+  transform-origin: left;
+  animation: act-write 0.5s 0.15s ease-in-out backwards;
+}
+
+.act--play .act-pen {
+  animation: act-pen 0.5s 0.15s ease-in-out backwards;
+}
+
+.act--play .act-pass {
+  --from: -26px, 12px;
+  animation: act-send 0.6s 0.75s ease-in-out;
+}
+
+.act--play .act-pass--down {
+  --from: -26px, -12px;
+}
+
+.act--play .act-seat {
+  animation: act-nod 0.45s 1.35s 2;
+}
+
+.act--play .act-carry {
+  animation: act-carry 1.2s 0.7s ease-in-out;
+}
+
+.act--play .act-cloud {
+  transform-origin: center;
+  animation: act-puff 0.4s 1.1s;
+}
+
+.act--play .act-arrive {
+  animation-delay: 1.85s;
+}
+
+.act--play .act-save {
+  --from: 0, -29px;
+  animation: act-send 0.5s 0.75s ease-in;
+}
+
+.act--play .act-store {
+  animation-delay: 1.2s;
+}
+
+.act--play .act-lamp {
+  animation: act-blink 0.4s 1.7s 2;
+}
+
+@keyframes act-write {
+  from {
+    opacity: 0;
+    transform: scaleX(0.05);
+  }
+}
+
+@keyframes act-pen {
+  from {
+    transform: translateX(-31px);
+  }
+}
+
+@keyframes act-send {
+  0% {
+    opacity: 1;
+    transform: translate(var(--from));
+  }
+
+  99% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes act-carry {
+  0% {
+    opacity: 1;
+    transform: translate(-116px, 0);
+  }
+
+  45%,
+  55% {
+    opacity: 1;
+    transform: translate(-58px, -12px);
+  }
+
+  99% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes act-puff {
+  50% {
+    transform: scale(1.1);
+  }
+}
+
+@keyframes act-nod {
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+@keyframes act-blink {
+  50% {
+    opacity: 0.15;
+  }
+}
 
 /* ---------- 四张票 ---------- */
 .tickets {
@@ -341,391 +735,6 @@
   }
 }
 
-/* ---------- 付费会员 vs 免费版 ---------- */
-/* 不画格子：行间一道起伏的墨线，付费会员那一列垫一张淡橙的纸。纸按两列的宽度摆，列宽只在这里改。 */
-.versus {
-  --paid: min(250px, 25vw);
-  --free: min(210px, 21vw);
-  position: relative;
-  isolation: isolate;
-  margin-top: 26px;
-  container-type: inline-size;
-}
-
-.versus-paid {
-  position: absolute;
-  top: -6px;
-  right: var(--free);
-  z-index: -1;
-  width: var(--paid);
-  height: calc(100% + 12px);
-  overflow: visible;
-}
-
-.versus-paid path,
-.versus-rule path {
-  fill: none;
-  stroke: var(--fill);
-  stroke-width: 1.8;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  vector-effect: non-scaling-stroke;
-}
-
-.versus-paid .versus-tint {
-  fill: var(--accent-soft);
-  stroke: none;
-}
-
-.versus-again {
-  opacity: 0.45;
-}
-
-.versus-paid .versus-again {
-  stroke-width: 1;
-}
-
-.versus-table {
-  width: 100%;
-  border-collapse: collapse;
-  table-layout: fixed;
-}
-
-.versus-table th,
-.versus-table td {
-  padding: 20px 10px;
-  font-size: 16px;
-  line-height: 1.5;
-  text-align: center;
-  vertical-align: middle;
-  word-break: keep-all;
-}
-
-.versus-table th:first-child {
-  position: relative;
-  padding-left: 4px;
-  font-size: 17px;
-  font-weight: 600;
-  text-align: left;
-  word-break: normal;
-}
-
-.versus-table th:nth-child(2) {
-  width: var(--paid);
-}
-
-.versus-table th:nth-child(3) {
-  width: var(--free);
-}
-
-.versus-table thead th {
-  padding-block: 14px;
-  color: var(--fg-muted);
-  font-size: 17px;
-  font-weight: 600;
-}
-
-.versus-table thead th:first-child {
-  color: var(--fg-dim);
-  font-size: 15px;
-  font-weight: 400;
-}
-
-.versus-table td:nth-child(2) {
-  font-weight: 600;
-}
-
-.versus-table td:nth-child(3) {
-  color: var(--fg-muted);
-}
-
-/* 表头的「付费会员」底下一道荧光笔，和导航当前项同一支 */
-.versus-member {
-  position: relative;
-  z-index: 0;
-  color: var(--fg);
-  font-weight: 700;
-}
-
-.versus-member::after {
-  content: "";
-  position: absolute;
-  right: -5px;
-  bottom: 0;
-  left: -5px;
-  z-index: -1;
-  height: 10px;
-  border-radius: 5px 9px 4px 8px;
-  background: var(--fill);
-  opacity: 0.45;
-  transform: rotate(-1.2deg);
-}
-
-/* 歪戴在「付」字头上，冠尖探出那张淡橙纸的上沿；按字号缩放，不占位置，表头不会被撑高 */
-.versus-crown {
-  position: absolute;
-  bottom: calc(100% - 0.08em);
-  left: -0.62em;
-  width: 1.75em;
-  overflow: visible;
-  fill: none;
-  stroke: var(--fg);
-  stroke-width: 2.4;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  transform: rotate(-14deg);
-  pointer-events: none;
-}
-
-.versus-crown-fill {
-  fill: var(--fill);
-  stroke: none;
-}
-
-.versus-crown-gem {
-  fill: var(--paper);
-  stroke-width: 2;
-}
-
-.versus-crown .versus-again {
-  stroke-width: 1.5;
-}
-
-.versus-note {
-  display: inline-block;
-  color: var(--fg-dim);
-  font-size: 14px;
-  font-weight: 400;
-  text-indent: -0.5em;
-  text-wrap: balance;
-}
-
-.versus-rule {
-  position: absolute;
-  bottom: -5px;
-  left: 0;
-  width: 100cqw;
-  height: 10px;
-  overflow: visible;
-  pointer-events: none;
-}
-
-.versus-rule path {
-  stroke: var(--line-strong);
-  stroke-width: 1.3;
-}
-
-.versus-table thead .versus-rule path {
-  stroke: var(--fg);
-  stroke-width: 1.6;
-}
-
-.versus-yes,
-.versus-no {
-  display: block;
-  width: 36px;
-  margin: 0 auto;
-  overflow: visible;
-  fill: none;
-  stroke: var(--accent);
-  stroke-width: 3.2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.versus-yes .versus-again {
-  stroke-width: 1.4;
-}
-
-.versus-no {
-  width: 30px;
-  stroke: var(--fg-dim);
-  stroke-width: 2;
-  opacity: 0.75;
-}
-
-/* ---------- 云端三件事的小画 ---------- */
-.acts {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 32px;
-  margin-top: 22px;
-}
-
-.act-art {
-  display: block;
-  width: 100%;
-  overflow: visible;
-  fill: none;
-  stroke: var(--fg);
-  stroke-width: 1.5;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.act-art path,
-.act-art g,
-.act-dot {
-  transform-box: fill-box;
-}
-
-.act-paper {
-  fill: var(--paper);
-}
-
-.act-fill,
-.act-dot {
-  fill: var(--fill);
-}
-
-.act-way {
-  stroke: var(--line-strong);
-  stroke-dasharray: 3 5;
-}
-
-.act-line {
-  stroke: var(--line-strong);
-  stroke-width: 4;
-}
-
-.act-mark {
-  stroke: var(--fill);
-  stroke-width: 5;
-}
-
-.act-dot {
-  opacity: 0;
-}
-
-.act-text {
-  fill: var(--fg-muted);
-  stroke: none;
-  font-size: 9.5px;
-  text-anchor: middle;
-}
-
-.act-name {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  margin-top: 10px;
-}
-
-.act-name h3 {
-  font-size: 17px;
-}
-
-/* ---------- 动作：改一处 → 走云端 → 另一边跟着变，演一遍就停 ---------- */
-.act--play .act-edit,
-.act--play .act-arrive {
-  transform-origin: left;
-  animation: act-write 0.5s 0.3s ease-in-out backwards;
-}
-
-.act--play .act-arrive {
-  animation-delay: 2.1s;
-}
-
-.act--play .act-dot {
-  animation: act-carry 1.2s 0.85s ease-in-out;
-}
-
-.act--play .act-cloud {
-  transform-origin: center;
-  animation: act-puff 0.4s 1.25s;
-}
-
-.act--play .act-pen {
-  animation: act-pen 0.5s 0.3s ease-in-out backwards;
-}
-
-.act--play .act-seat {
-  animation: act-nod 0.45s 1.1s 2;
-}
-
-.act--play .act-seat--late {
-  animation-delay: 1.3s;
-}
-
-.act--play .act-item {
-  animation: act-upload 0.9s 0.3s ease-in;
-}
-
-.act--play .act-drop {
-  animation: act-download 0.7s 1.5s cubic-bezier(0.3, 0, 0.3, 1.3) backwards;
-}
-
-.act--play .act-drop--late {
-  animation-delay: 1.75s;
-}
-
-@keyframes act-write {
-  from {
-    opacity: 0;
-    transform: scaleX(0.05);
-  }
-}
-
-@keyframes act-carry {
-  0% {
-    opacity: 1;
-    transform: translate(-148px, 0);
-  }
-
-  45%,
-  55% {
-    opacity: 1;
-    transform: translate(-74px, -22px);
-  }
-
-  99% {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-@keyframes act-puff {
-  50% {
-    transform: scale(1.1);
-  }
-}
-
-@keyframes act-pen {
-  from {
-    transform: translateX(-45px);
-  }
-}
-
-@keyframes act-nod {
-  50% {
-    transform: translateY(-5px);
-  }
-}
-
-@keyframes act-upload {
-  60% {
-    opacity: 1;
-  }
-
-  80% {
-    opacity: 0;
-    transform: translate(62px, -58px) scale(0.5);
-  }
-
-  81% {
-    opacity: 0;
-    transform: none;
-  }
-}
-
-@keyframes act-download {
-  from {
-    opacity: 0;
-    transform: translate(-60px, -52px) scale(0.4);
-  }
-}
-
 @media (max-width: 767px) {
   .versus {
     --paid: clamp(88px, 27vw, 180px);
@@ -767,12 +776,6 @@
 
   .paste {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .acts {
-    grid-template-columns: minmax(0, 340px);
-    justify-content: center;
-    gap: 26px;
   }
 }
 

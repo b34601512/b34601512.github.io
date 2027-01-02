@@ -17,32 +17,34 @@
   });
 })();
 
-// 「云端包含」的三张小画：看见时各演一遍，之后点播放键再演。动作全在 pricing.css 的 .act--play 下面。
-// 系统要求减少动效时不自动演：停在演完的画面上，点播放键才演。
+// 对照表前三行的小画：平时停在演完的画面上；鼠标移到哪一行、点哪一行、键盘走到哪张画，就把那一张从头演完一遍。
+// 同一时间只演一张。系统要求减少动效时不跟着鼠标和焦点演，只有点了画（它就是播放键）才演。
 (() => {
-  const play = (act) => {
-    act.classList.remove("act--play");
-    void act.offsetWidth; // 重排一次，动作才会从头来
-    act.classList.add("act--play");
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  const buttons = [...document.querySelectorAll(".act")];
+  const rows = buttons.map((button) => button.closest("tr"));
+
+  const play = async (row) => {
+    if (row.classList.contains("act--play")) return; // 正在演，让它演完
+    for (const other of rows) other.classList.remove("act--play");
+    row.classList.add("act--play");
+    const moves = row.getAnimations({ subtree: true }).filter((move) => move instanceof CSSAnimation);
+    await Promise.allSettled(moves.map((move) => move.finished));
+    // 中途被别的行打断又重新演起来时，旧的这一轮不能把新的一轮停掉
+    if (moves.every((move) => move.playState === "finished")) row.classList.remove("act--play");
   };
 
-  const acts = [...document.querySelectorAll("[data-act]")];
-  for (const act of acts) {
-    const again = act.querySelector("button");
-    again.hidden = false;
-    again.addEventListener("click", () => play(act));
+  for (const [index, row] of rows.entries()) {
+    const button = buttons[index];
+    button.disabled = false;
+    row.addEventListener("pointerenter", (event) => {
+      if (event.pointerType === "mouse" && !reduced.matches) play(row);
+    });
+    button.addEventListener("focus", () => {
+      if (button.matches(":focus-visible") && !reduced.matches) play(row);
+    });
+    row.addEventListener("click", (event) => {
+      if (!reduced.matches || button.contains(event.target)) play(row);
+    });
   }
-
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  const seen = new IntersectionObserver(
-    (entries) => {
-      for (const entry of entries) {
-        if (!entry.isIntersecting) continue;
-        seen.unobserve(entry.target);
-        play(entry.target);
-      }
-    },
-    { threshold: 0.7 },
-  );
-  acts.forEach((act) => seen.observe(act));
 })();
