@@ -50,6 +50,28 @@ test("票下面写着那句话，也先摆好贴进微信的样子；点了票�
   assert.ok(js.indexOf("if (!ok || reduced) return;") < js.indexOf('paste.classList.add("paste--play")'));
 });
 
+test("付费会员 vs 免费版：四行一字不差，勾叉是手绘的、读屏念得出来（issue #45）", () => {
+  const tables = [...main.matchAll(/<table[\s\S]*?<\/table>/g)].map(([table]) => table);
+  assert.equal(tables.length, 1);
+  const read = (cell) =>
+    cell
+      .replace(/<svg[^>]*role="img" aria-label="([^"]+)"[\s\S]*?<\/svg>/g, "[$1]")
+      .replace(/<svg[\s\S]*?<\/svg>/g, "")
+      .replace(/<br \/>/g, "\n")
+      .replace(/<[^>]+>/g, "");
+  const rows = [...tables[0].matchAll(/<tr>([\s\S]*?)<\/tr>/g)].map(([, row]) =>
+    [...row.matchAll(/<t([hd])[^>]*>([\s\S]*?)<\/t\1>/g)].map(([, , cell]) => read(cell)),
+  );
+  assert.deepEqual(rows, [
+    ["项目", "付费会员", "免费版"],
+    ["话术共享\n（主管新增话术，客服立即共享使用）", "[支持]", "[不支持]"],
+    ["云同步\n（在公司修改的话术，回到家里照样使用）", "[支持]", "[不支持]"],
+    ["离线使用\n（话术保存在本机）", "[支持]", "[支持]"],
+    ["适合人群", "团队 / 多电脑个人", "个人使用"],
+  ]);
+  assert.ok(main.indexOf("<table") > main.indexOf('id="paste"') && main.indexOf("<table") < main.indexOf("云端包含"));
+});
+
 test("云端三件事是三张小画，没有介绍长段，原话留给读屏", () => {
   const acts = [...main.matchAll(/<figure data-act>[\s\S]*?<\/figure>/g)].map(([act]) => act);
   assert.deepEqual(acts.map((act) => act.match(/<h3>(.*?)<\/h3>/)[1]), ["云同步", "工号协作", "云附件"]);

@@ -66,7 +66,7 @@ try { const t = localStorage.getItem("softtalk-theme") || (matchMedia("(prefers-
 </script>
 <link rel="icon" href="assets/favicon.png" />
 <link rel="stylesheet" href="assets/css/site.css?v=8f22931f" />
-<link rel="stylesheet" href="assets/css/pricing.css?v=9d7b2d52" />
+<link rel="stylesheet" href="assets/css/pricing.css?v=3bc6d412" />
 <script src="assets/js/theme.js?v=39c2044a" defer></script>
 <script src="assets/js/copy.js?v=7d5dae82" defer></script>
 </head>
@@ -162,6 +162,44 @@ try { const t = localStorage.getItem("softtalk-theme") || (matchMedia("(prefers-
       </div>
     </div>
     <p class="note">注册团队账号赠送 1 个月会员，之后可用礼品卡充值。</p>
+  </section>
+
+  <section class="section">
+    <h2 id="versus-title">付费会员 vs 免费版</h2>
+    <div class="versus">
+      <svg class="versus-paid" viewBox="0 0 200 400" preserveAspectRatio="none" aria-hidden="true"><path class="versus-tint" d="M12 7C66 3 134 9 190 5Q198 6 197 16C194 120 199 270 196 386Q196 396 186 396C130 393 70 399 13 395Q4 395 5 384C8 270 3 130 6 17Q5 8 12 7Z" /><path d="M11 3C70 5 130 1 187 4Q196 4 196 14C199 130 194 280 197 384Q197 395 187 394C128 398 66 393 12 397Q3 396 3 386C1 262 6 132 3 15Q3 4 11 3Z" /><path class="versus-again" d="M16 6C76 1 126 7 182 2M199 22C195 150 200 250 194 378M180 397C120 394 72 399 20 394" /></svg>
+      <table class="versus-table" aria-labelledby="versus-title">
+        <thead>
+          <tr>
+            <th scope="col">项目<svg class="versus-rule" viewBox="0 0 1000 10" preserveAspectRatio="none" aria-hidden="true"><path d="M2 5C70 2 130 8 214 5S372 2 468 6 640 8 742 4 900 3 998 6" /></svg></th>
+            <th scope="col"><span class="versus-member">付费会员</span></th>
+            <th scope="col">免费版</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">话术共享<br /><span class="versus-note">（主管新增话术，客服立即共享使用）</span><svg class="versus-rule" viewBox="0 0 1000 10" preserveAspectRatio="none" aria-hidden="true"><path d="M4 6C96 8 168 3 262 4S430 8 540 5 716 2 812 5 930 7 995 4" /></svg></th>
+            <td><svg class="versus-yes" viewBox="0 0 36 32" role="img" aria-label="支持"><path d="M5 17.5C8 19.5 11 23 13.2 27.2C17.5 17.5 23.5 9.5 32 4.2" /><path class="versus-again" d="M7.6 17.2C10 19 12 21.4 13.6 24.2C18 15.6 23 9.8 29 5.2" /></svg></td>
+            <td><svg class="versus-no" viewBox="0 0 36 32" role="img" aria-label="不支持"><path d="M10.5 8.2C15 12.6 20.4 18.4 26 24.4M25.6 7.6C20.6 12.4 15.4 18.6 10 24.8" /></svg></td>
+          </tr>
+          <tr>
+            <th scope="row">云同步<br /><span class="versus-note">（在公司修改的话术，回到家里照样使用）</span><svg class="versus-rule" viewBox="0 0 1000 10" preserveAspectRatio="none" aria-hidden="true"><path d="M1 4C84 3 150 7 246 6S410 2 502 4 668 8 770 6 918 3 999 5" /></svg></th>
+            <td><svg class="versus-yes" viewBox="0 0 36 32" role="img" aria-label="支持"><path d="M5 17.5C8 19.5 11 23 13.2 27.2C17.5 17.5 23.5 9.5 32 4.2" /><path class="versus-again" d="M7.6 17.2C10 19 12 21.4 13.6 24.2C18 15.6 23 9.8 29 5.2" /></svg></td>
+            <td><svg class="versus-no" viewBox="0 0 36 32" role="img" aria-label="不支持"><path d="M10.5 8.2C15 12.6 20.4 18.4 26 24.4M25.6 7.6C20.6 12.4 15.4 18.6 10 24.8" /></svg></td>
+          </tr>
+          <tr>
+            <th scope="row">离线使用<br /><span class="versus-note">（话术保存在本机）</span><svg class="versus-rule" viewBox="0 0 1000 10" preserveAspectRatio="none" aria-hidden="true"><path d="M5 5C76 8 176 6 250 3S424 4 522 7 690 5 786 3 926 6 996 5" /></svg></th>
+            <td><svg class="versus-yes" viewBox="0 0 36 32" role="img" aria-label="支持"><path d="M5 17.5C8 19.5 11 23 13.2 27.2C17.5 17.5 23.5 9.5 32 4.2" /><path class="versus-again" d="M7.6 17.2C10 19 12 21.4 13.6 24.2C18 15.6 23 9.8 29 5.2" /></svg></td>
+            <td><svg class="versus-yes" viewBox="0 0 36 32" role="img" aria-label="支持"><path d="M5 17.5C8 19.5 11 23 13.2 27.2C17.5 17.5 23.5 9.5 32 4.2" /><path class="versus-again" d="M7.6 17.2C10 19 12 21.4 13.6 24.2C18 15.6 23 9.8 29 5.2" /></svg></td>
+          </tr>
+          <tr>
+            <th scope="row">适合人群</th>
+            <td>团队 / 多电脑个人</td>
+            <td>个人使用</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
   </section>
 
   <section class="section">
