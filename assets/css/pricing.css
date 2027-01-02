@@ -461,6 +461,36 @@
   transform: rotate(-1.2deg);
 }
 
+/* 歪戴在「付」字头上，冠尖探出那张淡橙纸的上沿；按字号缩放，不占位置，表头不会被撑高 */
+.versus-crown {
+  position: absolute;
+  bottom: calc(100% - 0.08em);
+  left: -0.62em;
+  width: 1.75em;
+  overflow: visible;
+  fill: none;
+  stroke: var(--fg);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transform: rotate(-14deg);
+  pointer-events: none;
+}
+
+.versus-crown-fill {
+  fill: var(--fill);
+  stroke: none;
+}
+
+.versus-crown-gem {
+  fill: var(--paper);
+  stroke-width: 2;
+}
+
+.versus-crown .versus-again {
+  stroke-width: 1.5;
+}
+
 .versus-note {
   display: inline-block;
   color: var(--fg-dim);

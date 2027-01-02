@@ -70,6 +70,8 @@ const cloud = [
 // 付费会员 vs 免费版（issue #45）：四行都是作者定的原话，一个字都不要改，也不要加行、加脚注。
 const YES = `<svg class="versus-yes" viewBox="0 0 36 32" role="img" aria-label="支持"><path d="M5 17.5C8 19.5 11 23 13.2 27.2C17.5 17.5 23.5 9.5 32 4.2" /><path class="versus-again" d="M7.6 17.2C10 19 12 21.4 13.6 24.2C18 15.6 23 9.8 29 5.2" /></svg>`;
 const NO = `<svg class="versus-no" viewBox="0 0 36 32" role="img" aria-label="不支持"><path d="M10.5 8.2C15 12.6 20.4 18.4 26 24.4M25.6 7.6C20.6 12.4 15.4 18.6 10 24.8" /></svg>`;
+// 「付费会员」头上歪戴的一顶小王冠：橙色填得比墨线偏一点，像先涂色后勾线；纯装饰，读屏不念。
+const CROWN = `<svg class="versus-crown" viewBox="0 0 48 40" aria-hidden="true"><path class="versus-crown-fill" d="M9 34.5 5.6 14.6 16.2 22.4 24.6 7.6 32.4 22 43.6 13.6 40.4 34.8C30 36.6 19 36.4 9 34.5Z" /><path d="M8.2 33.4C7.4 26.8 6 20.4 4.4 13.8C8 17 11.6 19.6 15.4 21.6C18.6 17 21.2 12.2 23.6 7C26.2 12 28.8 16.8 32 21.2C36 19.2 39.6 16.4 43.2 13C41.8 19.8 40.6 26.4 40 33.2C29.6 35.4 18.6 35.6 8.2 33.4Z" /><path d="M8.4 28.2C18.8 30.2 29.8 30 40.4 27.8" /><path class="versus-crown-gem" d="M4.2 13.6C.8 13.4 1 8.6 4.2 8.6C7.6 8.8 7.4 13.6 4.2 13.6ZM23.4 6.8C19.8 6.6 20 1.6 23.6 1.6C27.2 1.8 27 6.8 23.4 6.8ZM43.6 12.8C40.2 12.6 40.4 7.8 43.8 7.8C47.2 8 47 12.8 43.6 12.8Z" /><path class="versus-again" d="M7 35.4C18 37.6 30 37.4 41.4 34.8M31 25.8 33.4 22.8M34 25.6 37.4 21.4M36.8 25.4 39.4 22.2" /></svg>`;
 const versus = [
   { name: "话术共享", note: "（主管新增话术，客服立即共享使用）", paid: YES, free: NO },
   { name: "云同步", note: "（在公司修改的话术，回到家里照样使用）", paid: YES, free: NO },
@@ -165,7 +167,7 @@ export const pricingPage = {
         <thead>
           <tr>
             <th scope="col">项目${wave(0)}</th>
-            <th scope="col"><span class="versus-member">付费会员</span></th>
+            <th scope="col"><span class="versus-member">${CROWN}付费会员</span></th>
             <th scope="col">免费版</th>
           </tr>
         </thead>

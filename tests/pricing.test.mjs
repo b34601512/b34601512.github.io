@@ -72,6 +72,17 @@ test("付费会员 vs 免费版：四行一字不差，勾叉是手绘的、读�
   assert.ok(main.indexOf("<table") > main.indexOf('id="paste"') && main.indexOf("<table") < main.indexOf("云端包含"));
 });
 
+test("「付费会员」头上有一顶手绘王冠：只此一顶，读屏跳过，颜色跟着主题走（issue #45）", () => {
+  const crowns = [...main.matchAll(/<svg class="versus-crown"[^>]*>[\s\S]*?<\/svg>/g)].map(([crown]) => crown);
+  assert.equal(crowns.length, 1);
+  assert.match(crowns[0], /^<svg[^>]* aria-hidden="true">/);
+  assert.match(crowns[0], /<path class="versus-crown-fill" d="M/);
+  assert.doesNotMatch(crowns[0], /role=|aria-label|<title|#[0-9a-f]{3,6}/i);
+  assert.ok(main.includes(`<th scope="col"><span class="versus-member">${crowns[0]}付费会员</span></th>`));
+  assert.match(css, /\.versus-crown \{[^}]*position: absolute;[^}]*stroke: var\(--fg\);/);
+  assert.match(css, /\.versus-crown-fill \{[^}]*fill: var\(--fill\);/);
+});
+
 test("云端三件事是三张小画，没有介绍长段，原话留给读屏", () => {
   const acts = [...main.matchAll(/<figure data-act>[\s\S]*?<\/figure>/g)].map(([act]) => act);
   assert.deepEqual(acts.map((act) => act.match(/<h3>(.*?)<\/h3>/)[1]), ["云同步", "工号协作", "云附件"]);
